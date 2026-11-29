@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useShareFile } from '@/features/chat'
 import { ProfileTab, useMyProfile } from '@/features/my'
-import { ProfileAction, profileShareMessage, useFollow, useProfile, useViewerId } from '@/features/hub'
+import { offerState, ProfileAction, profileShareMessage, useFollow, useProfile, useViewerId } from '@/features/hub'
 import { DetailWebView, FloatingHeader, Glass, Text, NativeTopBar, useFloatingHeader, useNativeTopBarInset, type DetailFrom } from '@/shared/components'
 import { shareMessage } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
@@ -20,6 +20,7 @@ const ProfileDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) =>
   const follow = useFollow(id)
   const following = follow.isPending ? follow.variables : !!p?.following
   const self = me === id
+  const offer = self ? 'hidden' : offerState(p)
   const floating = useFloatingHeader()
   const { onHeight } = floating
   const inset = useNativeTopBarInset(floating.inset)
@@ -41,7 +42,14 @@ const ProfileDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) =>
         </Pressable>
       )}
       <ProfileAction icon="share" label="공유" onPress={() => void shareMessage({ message: profileShareMessage(id, p) })} />
-      {self ? null : <ProfileAction icon="paper" label="제안하기" onPress={() => router.push({ pathname: '/proposal', params: { userId: id } })} />}
+      {offer === 'hidden' ? null : (
+        <ProfileAction
+          icon="paper"
+          label={offer === 'sent' ? '제안 보냄' : '제안하기'}
+          disabled={offer === 'sent'}
+          onPress={() => router.push({ pathname: '/proposal', params: { userId: id } })}
+        />
+      )}
     </View>
   )
 
