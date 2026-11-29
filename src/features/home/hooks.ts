@@ -1,13 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import type { SectionKind } from '@/features/jobs'
+import { useEffect, useRef } from 'react'
+import { create } from 'zustand'
 import { useSession } from '@/shared/infrastructure'
+import { onSessionCleared } from '@/shared/utility/session-reset'
 import { createSnapshotPersistGate, persistHomeSnapshotIfCurrent } from './utils/snapshot-persist'
 import { hydrateHomeQueries } from './utils/snapshot-hydrate'
 import { isHomeQueryKey, removeHomeQueries } from './utils/snapshot-query-keys'
 import { clearHomeSnapshot, readHomeSnapshot } from './utils/snapshot-store'
-
-export const useHomeSections = (): SectionKind[] => ['latest', 'deadline', 'popular']
 
 const schedulePersist = (
   userId: string,
@@ -27,13 +26,22 @@ const schedulePersist = (
   )
 }
 
+const useHydrated = create<{ userId: string | null; unread: number }>(() => ({ userId: null, unread: 0 }))
+onSessionCleared(() => useHydrated.setState({ userId: null, unread: 0 }))
+export const useSeededUnread = () => useHydrated((s) => s.unread)
+
+export const useHomeSnapshotReady = () => {
+  const userId = useSession((s) => s.session?.user.id ?? null)
+  const hydratedUser = useHydrated((s) => s.userId)
+  return !userId || hydratedUser === userId
+}
+
 export const useHomeSnapshotSync = () => {
   const qc = useQueryClient()
   const userId = useSession((s) => s.session?.user.id ?? null)
-  const [hydratedUser, setHydratedUser] = useState<string | null>(null)
+  const ready = useHomeSnapshotReady()
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const gate = useRef(createSnapshotPersistGate(() => useSession.getState().session?.user.id))
-  const ready = !userId || hydratedUser === userId
 
   useEffect(() => {
     return useSession.subscribe((next, prev) => {
@@ -56,7 +64,7 @@ export const useHomeSnapshotSync = () => {
       const snapshot = await readHomeSnapshot(userId)
       if (cancelled) return
       if (snapshot) hydrateHomeQueries(qc, snapshot)
-      if (!cancelled) setHydratedUser(userId)
+      useHydrated.setState({ userId, unread: snapshot?.unreadCount ?? 0 })
     })()
     return () => {
       cancelled = true

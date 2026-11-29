@@ -13,11 +13,6 @@ vi.mock('@/shared/infrastructure', () => ({ api, botApi, http: {}, API_MOCK: fal
 vi.mock('@/shared/infrastructure/sources', () => ({ sourcesApi: { upload: vi.fn(), list: vi.fn() } }))
 vi.mock('../api/fetchers', () => ({
   chatApi: {},
-  fetchConversationMessages: (id: string) => api.conversations.messages(id, { limit: 50 }),
-  fetchConversationTurns: (id: string) => api.conversations.turns(id, { limit: 50 }),
-  followConversation: (...args: [string, unknown, AbortSignal]) => api.conversations.follow(...args),
-  resolveConversationApproval: (...args: unknown[]) => api.conversations.resolveApproval(...(args as [string, string, string])),
-  streamConversation: (...args: unknown[]) => api.conversations.stream(...(args as [string, object, AbortSignal])),
 }))
 vi.mock('@/shared/components/toast-store', () => ({ showToast }))
 
@@ -47,6 +42,21 @@ describe('stop', () => {
     expect(useChatStore.getState().chats.c1!.working?.verbs).toEqual(['중지하는 중'])
     await settled()
     expect(useChatStore.getState().chats.c1!.working?.verbs).toEqual(['생각하는 중…'])
+  })
+
+  it('keeps the chat idle when the cancel fails after the run already ended', async () => {
+    prime()
+    let fail: ((error: Error) => void) | undefined
+    botApi.bots.cancel.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject
+      }),
+    )
+    stop('c1')
+    useChatStore.setState((s) => ({ chats: { ...s.chats, c1: { ...s.chats.c1!, working: null, runStartedAt: null } } }))
+    fail?.(new Error('offline'))
+    await settled()
+    expect(useChatStore.getState().chats.c1!.working).toBeNull()
   })
 
   it('cancels the server job once, then clears the local run', async () => {

@@ -43,7 +43,7 @@ export type Bot = PushBot | CompanyBot
 
 export type BotRef = { id: BotId; kind: BotKind; name: string; color: BotColor | null }
 
-export type AllowedSite = { id: string; host: string; allowedAt: Date; kind: 'posting' | 'company' }
+export type AllowedSite = { id: string; host: string; allowedAt: Date; kind: 'posting' | 'company' | 'other' }
 
 export type BotProfile = {
   bot: Bot
@@ -95,3 +95,9 @@ export type BotRow = {
   time: string
   accessibilityLabel: string
 }
+
+export type ScheduleCadence = BotContract.BotScheduleCadence
+
+export type BotSchedule = { id: string; prompt: string; cadence: ScheduleCadence; hour: number; weekday: number | null; enabled: boolean; lastError: string | null }
+
+export type NewSchedule = { prompt: string; cadence: ScheduleCadence; hour: number; weekday?: number }

@@ -21,13 +21,6 @@ export const myApi = {
     c
       .get<DataEnvelope<{ calendarStatus: string }>>('integrations/google')
       .then((r) => r.data.calendarStatus === 'CONNECTED', () => false),
-  calendar: async (from: string, to: string) => {
-    const [events, connected] = await Promise.all([
-      c.get<ListEnvelope<CalendarEvent>>('calendar/events', { query: { from, to, limit: 100 } }),
-      myApi.googleConnected(),
-    ])
-    return { data: events.data, google: { connected } }
-  },
   addEvent: async (body: Pick<CalendarEvent, 'type' | 'title' | 'startsAt'>) => {
     const endsAt = new Date(Date.parse(body.startsAt) + 3_600_000).toISOString()
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -59,6 +52,14 @@ export const updateMarketingConsent = (marketing: boolean) => api.me.updateMarke
 
 export const updateSettings = api.me.updateSettings
 
+export const fetchMemories = () => api.me.memories()
+
+export const updateMemory = ({ id, text }: { id: string; text: string }) => api.me.updateMemory(id, text)
+
+export const removeMemory = (id: string) => api.me.removeMemory(id)
+
+export const clearMemories = () => api.me.clearMemories()
+
 export const grantReferenceAccess = async () => {
   const consents = await updateReferenceConsent(true)
   await updateSettings({ allowAiReadMyFiles: true })
@@ -68,10 +69,6 @@ export const grantReferenceAccess = async () => {
 export const fetchBookmarkList = () => api.me.bookmarks({ limit: 100 })
 
 export const fetchLinks = () => api.me.links(undefined, { limit: 100 })
-
-export const deleteLink = api.me.deleteLink
-
-export const restoreLink = api.me.restoreLink
 
 export const addLink = api.me.addLink
 

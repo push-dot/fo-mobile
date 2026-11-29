@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { ApiError } from '@push/api-client'
-import type { Bot, BotAddress, BotColor, BotId, BotLimit, BotProfile, CompanyBot } from '../types'
+import { showToast } from '@/shared/components/toast-store'
+import type { Bot, BotAddress, BotColor, BotId, BotLimit, BotProfile, BotSchedule, CompanyBot, NewSchedule } from '../types'
+import { botErrorCopy } from '../utils/bot-errors'
 import { pollIntervalOf } from '../utils/live-state'
-import { createBot, deleteBot, fetchBotProfile, fetchBots, markBotRead, revokeAllowedSite, searchBots, updateBot } from './fetchers'
+import { createBot, createSchedule, deleteBot, deleteSchedule, fetchBotProfile, fetchBots, fetchSchedules, markBotRead, revokeAllowedSite, searchBots, setScheduleEnabled, updateBot } from './fetchers'
 
 type BotList = { bots: Bot[]; limit: BotLimit | undefined }
 
@@ -11,8 +12,10 @@ const BOTS = ['bots'] as const
 const LIST = [...BOTS, 'list'] as const
 const detailKey = (address: BotAddress) => [...BOTS, 'detail', address] as const
 
+export const botListQuery = queryOptions({ queryKey: LIST, queryFn: fetchBots })
+
 export const useBots = ({ live = false }: { live?: boolean } = {}) => {
-  const q = useQuery({ queryKey: LIST, queryFn: fetchBots, refetchInterval: (query) => pollIntervalOf(query.state.data?.bots, live) })
+  const q = useQuery({ ...botListQuery, refetchInterval: (query) => pollIntervalOf(query.state.data?.bots, live) })
   const { refetch } = q
   const wasLive = useRef(live)
   useEffect(() => {
@@ -27,11 +30,11 @@ const listed = (list: BotList | undefined, address: BotAddress) =>
 
 export const useBotProfile = (address: BotAddress) => {
   const q = useQuery({ queryKey: detailKey(address), queryFn: () => fetchBotProfile(address) })
-  return { data: q.data, isLoading: q.isLoading, isError: q.isError, refetch: () => void q.refetch() }
+  return { data: q.data, isLoading: q.isLoading, isFetching: q.isFetching, isError: q.isError, refetch: () => void q.refetch() }
 }
 
 export const useBot = (address: BotAddress) => {
-  const list = useQuery({ queryKey: LIST, queryFn: fetchBots })
+  const list = useQuery(botListQuery)
   const cached = listed(list.data, address)
   const one = useQuery({ queryKey: detailKey(address), queryFn: () => fetchBotProfile(address), enabled: !cached })
   const data = cached ?? one.data?.bot
@@ -40,7 +43,7 @@ export const useBot = (address: BotAddress) => {
 
 export const useBotSearch = (q: string) => {
   const query = q.trim()
-  const r = useQuery({ queryKey: [...BOTS, 'search', query], queryFn: () => searchBots(query), enabled: query !== '' })
+  const r = useQuery({ queryKey: [...BOTS, 'search', query], queryFn: () => searchBots(query), enabled: query !== '', placeholderData: keepPreviousData })
   return { data: r.data, isLoading: r.isLoading }
 }
 
@@ -70,10 +73,18 @@ const writeBot = (qc: QueryClient, id: BotId, update: (bot: Bot) => Bot | null) 
   })
 }
 
+const onBotError = (error: unknown) => showToast({ message: botErrorCopy(error).title, tone: 'error' })
+
+const latestRevision = (qc: QueryClient, bot: Bot) =>
+  listed(qc.getQueryData<BotList>(LIST), bot.id)?.revision ??
+  qc.getQueriesData<BotProfile>({ queryKey: [...BOTS, 'detail'] }).find(([, data]) => data?.bot.id === bot.id)?.[1]?.bot.revision ??
+  bot.revision
+
 type Patch = { bot: Bot; patch: { notificationsMuted?: boolean; color?: BotColor } }
 
 export const patchBotMutation = (qc: QueryClient) => ({
-  mutationFn: ({ bot, patch }: Patch) => updateBot(bot.id, { expectedRevision: bot.revision, ...patch }),
+  scope: { id: 'bots:patch' },
+  mutationFn: ({ bot, patch }: Patch) => updateBot(bot.id, { expectedRevision: latestRevision(qc, bot), ...patch }),
   onMutate: async ({ bot, patch }: Patch) => {
     await qc.cancelQueries({ queryKey: BOTS })
     const before = snapshot(qc)
@@ -85,21 +96,22 @@ export const patchBotMutation = (qc: QueryClient) => ({
   },
   onError: (error: unknown, _vars: Patch, before: Snapshot | undefined) => {
     if (before) restore(qc, before)
-    if (error instanceof ApiError && error.code === 'REVISION_CONFLICT') void qc.invalidateQueries({ queryKey: BOTS })
+    void qc.invalidateQueries({ queryKey: BOTS })
+    onBotError(error)
   },
   onSuccess: (server: Bot) => writeBot(qc, server.id, () => server),
 })
 
-const usePatchBot = () => useMutation(patchBotMutation(useQueryClient())).mutateAsync
+const usePatchBot = () => useMutation(patchBotMutation(useQueryClient()))
 
 export const useSetBotColor = () => {
-  const patch = usePatchBot()
-  return async (bot: CompanyBot, color: BotColor) => void (await patch({ bot, patch: { color } }))
+  const m = usePatchBot()
+  return { setColor: async (bot: CompanyBot, color: BotColor) => void (await m.mutateAsync({ bot, patch: { color } })), isPending: m.isPending }
 }
 
 export const useSetBotMuted = () => {
-  const patch = usePatchBot()
-  return async (bot: Bot, muted: boolean) => void (await patch({ bot, patch: { notificationsMuted: muted } }))
+  const m = usePatchBot()
+  return (bot: Bot, muted: boolean) => m.mutate({ bot, patch: { notificationsMuted: muted } })
 }
 
 export const useDeleteBot = () => {
@@ -112,8 +124,12 @@ export const useDeleteBot = () => {
       writeBot(qc, bot.id, () => null)
       return before
     },
-    onError: (_error, _bot, before) => before && restore(qc, before),
+    onError: (error, _bot, before) => {
+      if (before) restore(qc, before)
+      onBotError(error)
+    },
     onSuccess: (_v, bot) => qc.removeQueries({ queryKey: detailKey(bot.id) }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: LIST }),
   })
   return async (bot: CompanyBot) => void (await m.mutateAsync(bot))
 }
@@ -130,7 +146,10 @@ export const useRevokeAllowedSite = () => {
       )
       return before
     },
-    onError: (_error, _vars, before) => before && restore(qc, before),
+    onError: (error, _vars, before) => {
+      if (before) restore(qc, before)
+      onBotError(error)
+    },
   })
   return async (bot: Bot, host: string) => void (await m.mutateAsync({ bot, host }))
 }
@@ -147,5 +166,59 @@ export const useMarkBotRead = () => {
     },
     onError: (_error, _bot, before) => before && restore(qc, before),
   })
-  return async (bot: Bot) => void (await m.mutateAsync(bot))
+  return (bot: Bot) => m.mutate(bot)
+}
+
+const schedulesKey = (id: BotId | undefined) => [...BOTS, 'schedules', id] as const
+
+export const useBotSchedules = (id: BotId | undefined) => {
+  const q = useQuery({ queryKey: schedulesKey(id), queryFn: id ? () => fetchSchedules(id) : skipToken })
+  return { data: q.data, isLoading: q.isLoading, isFetching: q.isFetching, isError: q.isError, refetch: () => void q.refetch() }
+}
+
+export const useCreateSchedule = (id: BotId) => {
+  const qc = useQueryClient()
+  const m = useMutation({
+    mutationFn: (body: NewSchedule) => createSchedule(id, body),
+    onSuccess: (made) => qc.setQueryData<BotSchedule[]>(schedulesKey(id), (prev) => [...(prev ?? []), made]),
+  })
+  return { create: m.mutateAsync, isPending: m.isPending }
+}
+
+const useScheduleEdit = <V extends { scheduleId: string }>(
+  id: BotId,
+  send: (vars: V) => Promise<unknown>,
+  edit: (list: BotSchedule[], vars: V) => BotSchedule[],
+) => {
+  const qc = useQueryClient()
+  const key = schedulesKey(id)
+  return useMutation({
+    mutationFn: send,
+    onMutate: async (vars: V) => {
+      await qc.cancelQueries({ queryKey: key })
+      const before = qc.getQueryData<BotSchedule[]>(key)
+      qc.setQueryData<BotSchedule[]>(key, (prev) => prev && edit(prev, vars))
+      return before
+    },
+    onError: (_error, _vars, before) => qc.setQueryData(key, before),
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  }).mutateAsync
+}
+
+export const useToggleSchedule = (id: BotId) => {
+  const toggle = useScheduleEdit(
+    id,
+    ({ scheduleId, enabled }: { scheduleId: string; enabled: boolean }) => setScheduleEnabled(id, scheduleId, enabled),
+    (list, { scheduleId, enabled }) => list.map((s) => (s.id === scheduleId ? { ...s, enabled } : s)),
+  )
+  return async (scheduleId: string, enabled: boolean) => void (await toggle({ scheduleId, enabled }))
+}
+
+export const useDeleteSchedule = (id: BotId) => {
+  const remove = useScheduleEdit(
+    id,
+    ({ scheduleId }: { scheduleId: string }) => deleteSchedule(id, scheduleId),
+    (list, { scheduleId }) => list.filter((s) => s.id !== scheduleId),
+  )
+  return async (scheduleId: string) => void (await remove({ scheduleId }))
 }

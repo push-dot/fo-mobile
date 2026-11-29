@@ -8,17 +8,18 @@ import { API_MOCK, botApi, hapticImpactLight, hapticNotify, mockUploadFailing } 
 import { sourcesApi, type PickedFile } from '@/shared/infrastructure/sources'
 import { chatApi } from './api/fetchers'
 import type { RunInput } from './api/schemas'
-import { CHAT_STOP_FAILED, CHAT_STOP_FORBIDDEN, DEFAULT_ACCESS_MODE, DISCONNECT_REASON, GATED_STEP, STOPPING_TEXT, UPLOAD_ERROR_CODE, UPLOAD_ERROR_TEXT } from './constants'
+import { CHAT_STOP_FAILED, CHAT_STOP_FORBIDDEN, DISCONNECT_REASON, GATED_STEP, STOPPING_TEXT, UPLOAD_ERROR_CODE, UPLOAD_ERROR_TEXT } from './constants'
 import type { ChatEvent, ChatItem, ChatState, ReviewPageRequest } from './types'
 import { isConsentRequired } from '@/shared/utility/consent-error'
 import { fromFirst, prependOlder } from './utils/find'
 import { applyEvent, emptyChat } from './utils/reducer'
+import { isStopping } from './utils/status-line'
 import { errorText, fromStream, type StreamEnd } from './utils/stream'
 import { createTokenBatch } from './utils/token-batch'
 import { openPieceId, restoreBotTurns } from './utils/turns'
 import { withMaterial } from './utils/usage'
 
-export const useConsentPrompt = create<{ open: boolean; dismissed: boolean }>(() => ({ open: false, dismissed: false }))
+export const useConsentPrompt = create<{ open: boolean }>(() => ({ open: false }))
 
 export type PendingOpen = { title: string; message: string; attachment?: string | PickedFile; intent?: ChatIntent; context?: RunInput['context'] }
 
@@ -27,15 +28,13 @@ let pendingOpen: PendingOpen | null = null
 let pendingRetry: (() => void) | null = null
 let openChat: ((p: PendingOpen) => void) | null = null
 
-export const askConsent = (force = false) => {
-  const s = useConsentPrompt.getState()
-  if (!(force || !s.dismissed) || s.open) return
-  useConsentPrompt.setState({ open: true })
+export const askConsent = () => {
+  if (!useConsentPrompt.getState().open) useConsentPrompt.setState({ open: true })
 }
 
 export const askConsentThen = (retry: () => void) => {
   pendingRetry = retry
-  askConsent(true)
+  askConsent()
 }
 
 export const holdOpen = (p: PendingOpen) => {
@@ -50,13 +49,13 @@ export const laterConsent = () => {
   pendingConsent.clear()
   pendingOpen = null
   pendingRetry = null
-  useConsentPrompt.setState({ open: false, dismissed: true })
+  useConsentPrompt.setState({ open: false })
 }
 
-export const consentTurnedOff = () => useConsentPrompt.setState({ dismissed: false, open: false })
+export const consentTurnedOff = () => useConsentPrompt.setState({ open: false })
 
 export const takeConsent = () => {
-  useConsentPrompt.setState({ open: false, dismissed: true })
+  useConsentPrompt.setState({ open: false })
   const held = [...pendingConsent.values()]
   pendingConsent.clear()
   const open = pendingOpen
@@ -70,7 +69,7 @@ export const resetConsent = () => {
   pendingConsent.clear()
   pendingOpen = null
   pendingRetry = null
-  useConsentPrompt.setState({ open: false, dismissed: false })
+  useConsentPrompt.setState({ open: false })
 }
 
 export const LOCAL_DRAFT = 'local'
@@ -141,8 +140,6 @@ export const attach = (botId: BotId, attachment: Attachment) => attachDraftChip(
 export const resetDrafts = () => useDraftStore.setState({ byBot: {} })
 
 export const useChatStore = create<{ chats: Record<string, ChatState> }>(() => ({ chats: {} }))
-export const useChat = (id: string) => useChatStore((s) => s.chats[id] ?? emptyChat)
-
 type Outgoing = RunInput & { file?: PickedFile; reattach?: boolean }
 
 const posted = ({ file: _, ...rest }: Outgoing): RunInput => rest
@@ -207,6 +204,7 @@ const dispatch = (id: string, e: ChatEvent) => {
   }
   tokenBatch.flushNow(id)
   setChatEvent(id, e)
+  if (e.type === 'done') void queryClient.invalidateQueries({ queryKey: ['chat', 'account'] })
 }
 
 const sleep = (ms: number, signal: AbortSignal) =>
@@ -254,7 +252,6 @@ const streamed = (input: RunInput, signal: AbortSignal, end: StreamEnd | undefin
   const attachments = attachmentsOf(input)
   const body: BotContract.SendBody = {
     text: input.text ?? '',
-    accessMode: DEFAULT_ACCESS_MODE,
     ...(intent ? { intent } : {}),
     ...(attachments.length ? { attachments } : {}),
   }
@@ -285,6 +282,11 @@ const resolved = async function* (input: RunInput, signal: AbortSignal, end: Str
   }
   if (!resumed) return
   yield* followed(input, signal, end, seen)
+}
+
+const streamingPiece = (id: string) => {
+  const last = get(id).items.at(-1)
+  return last?.type === 'agentText' ? last.id : undefined
 }
 
 const clearWorking = (id: string) => {
@@ -329,6 +331,7 @@ const startRun = async (input: Outgoing) => {
   let run: RunInput | undefined
   try {
     run = await withUpload(input)
+    if (ctrl.signal.aborted) return
     if (!run) {
       dispatch(id, { type: 'error', id: `err-${Date.now()}`, text: UPLOAD_ERROR_TEXT, code: UPLOAD_ERROR_CODE })
       release = true
@@ -341,8 +344,10 @@ const startRun = async (input: Outgoing) => {
             ? followed(run, ctrl.signal, end, seen)
             : streamed(run, ctrl.signal, end, seen)
       for await (const e of events) {
+        if (ctrl.signal.aborted) return
         dispatch(id, e.type === 'done' ? { ...e, at: Date.now() } : e)
       }
+      if (ctrl.signal.aborted) return
       if (end.reason === 'reattach-empty') {
         clearWorking(id)
         release = true
@@ -353,13 +358,13 @@ const startRun = async (input: Outgoing) => {
     if (isConsentRequired(err)) {
       pendingConsent.set(id, run ?? posted(input))
       clearWorking(id)
-      askConsent(true)
+      askConsent()
       return
     }
     const apiError = err instanceof ApiError ? err : undefined
     if (!apiError) {
       if (seen.seq !== undefined && !input.reattach) {
-        void startRun({ conversationId: id, follow: true, after: seen.seq, piece: input.piece, reattach: true })
+        void startRun({ conversationId: id, follow: true, after: seen.seq, piece: streamingPiece(id) ?? input.piece, reattach: true })
         return
       }
       dispatch(id, { type: 'error', id: `err-${Date.now()}`, text: errorText(), reason: DISCONNECT_REASON })
@@ -448,7 +453,7 @@ const reportCancel = (id: string) => {
         return
       }
       halting.delete(id)
-      if (before) dispatch(id, { type: 'status', verbs: before })
+      if (before && isStopping(get(id).working)) dispatch(id, { type: 'status', verbs: before })
       showToast({ message: error instanceof ApiError && error.status === 403 ? CHAT_STOP_FORBIDDEN : CHAT_STOP_FAILED })
     },
   )
@@ -475,6 +480,7 @@ export const loadOlder = (id: string) => {
   if (running) return running
   const job = (async () => {
     const page = await botApi.bots.transcript(id, { cursor })
+    if (olderCursor.get(id) !== cursor) return
     olderCursor.set(id, page.page.nextCursor)
     const older = restoreBotTurns(page.data).items
     useChatStore.setState((s) => {
@@ -486,13 +492,16 @@ export const loadOlder = (id: string) => {
   return job
 }
 
+let chatEpoch = 0
+
 const busy = (id: string) => runs.has(id) || !!get(id).working || get(id).items.length > 0
 
 export const openBot = async (address: string) => {
+  const epoch = chatEpoch
   const id = address === 'push' ? (await botApi.bots.get(address)).id : address
-  if (busy(id)) return id
+  if (epoch !== chatEpoch || busy(id)) return id
   const page = await botApi.bots.transcript(id)
-  if (busy(id)) return id
+  if (epoch !== chatEpoch || busy(id)) return id
   olderCursor.set(id, page.page.nextCursor)
   useChatStore.setState((s) => ({ chats: { ...s.chats, [id]: restoreBotTurns(page.data, page.live) } }))
   if (page.live && !API_MOCK) void startRun({ conversationId: id, follow: true, after: page.live.lastSeq, piece: openPieceId(page.data, page.live) })
@@ -523,6 +532,7 @@ export const forget = (id: string) => {
 }
 
 export const dropRun = (id: string) => {
+  tokenBatch.flushNow(id)
   runs.get(id)?.abort()
   runs.delete(id)
   heldQueues.delete(id)
@@ -550,6 +560,7 @@ export const deleteCompanyBot = async (id: string, kind: 'push' | 'company') => 
 }
 
 export const resetChat = () => {
+  chatEpoch += 1
   for (const id of new Set([...runs.keys(), ...Object.keys(useChatStore.getState().chats)])) tokenBatch.flushNow(id)
   for (const ctrl of runs.values()) ctrl.abort()
   runs.clear()

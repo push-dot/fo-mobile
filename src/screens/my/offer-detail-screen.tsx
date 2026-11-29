@@ -7,22 +7,24 @@ import {
   counterpart,
   Logo,
   OFFER_DECLINE,
+  OFFER_MENU_COPY,
   OfferPostingCard,
   offerBadge,
   personLine,
+  RETRY_LABEL,
   useOffer,
   useOfferDecision,
   useOfferMenu,
   useViewerBox,
 } from '@/features/my'
 import { openPostingBot } from '@/features/bots'
-import { CtaBar, Badge, Button, Chip, GlassButton, Icon, Skeleton, Text, TopBar } from '@/shared/components'
+import { CtaBar, Badge, Button, Chip, emptyNoteStyle, Icon, Skeleton, StatusNote, Text, NativeTopBar } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
 
 type Box = 'received' | 'sent'
 
 const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: Box }) => {
-  const { data: o, isLoading } = useOffer(id)
+  const { data: o, isLoading, isError, refetch } = useOffer(id)
   const box = useViewerBox(o, hint)
   const { decline } = useOfferDecision(id, '', () => undefined)
   const menu = useOfferMenu(o, box)
@@ -30,12 +32,18 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
   if (isLoading || !o) {
     return (
       <View style={styles.root}>
-        <TopBar onBack={() => router.back()} />
+        <NativeTopBar onBack={() => router.back()} />
         {isLoading ? (
           <View style={styles.loading}>
             <Skeleton width="60%" height={24} />
             <Skeleton width="100%" height={96} />
           </View>
+        ) : isError ? (
+          <StatusNote
+            lines={[OFFER_MENU_COPY.failed]}
+            action={{ label: RETRY_LABEL, onPress: () => void refetch() }}
+            style={emptyNoteStyle(140)}
+          />
         ) : null}
       </View>
     )
@@ -50,19 +58,9 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
 
   return (
     <View style={styles.root}>
-      <TopBar
+      <NativeTopBar
         onBack={() => router.back()}
-        right={
-          <GlassButton
-            actions={[
-              {
-                icon: 'more',
-                label: '더 보기',
-                menu: menu ?? [],
-              },
-            ]}
-          />
-        }
+        actions={menu ? [{ icon: 'more', label: '더 보기', menu }] : undefined}
       />
       <ScrollView
         contentContainerStyle={styles.content}
@@ -79,7 +77,7 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
               <Text v="h3" accessibilityRole="header" numberOfLines={1} style={styles.name}>
                 {who.displayName}
               </Text>
-              <Badge label={badge.label} tone={badge.tone} />
+              <Badge label={badge.label} solid={badge.solid} />
             </View>
             {personLine(who) ? (
               <Text v="c1" color="t3">

@@ -80,6 +80,17 @@ describe('useSession.set', () => {
     off()
     expect(listener).toHaveBeenCalledTimes(1)
   })
+
+  it('signs out even when the keychain delete fails', async () => {
+    const { useSession } = await import('./session-store')
+    useSession.setState({ session, ready: true })
+    deleteItemAsync.mockRejectedValueOnce(new Error('keychain'))
+
+    await useSession.getState().set(null)
+
+    expect(useSession.getState().session).toBeNull()
+    expect(clearSpy).toHaveBeenCalled()
+  })
 })
 
 describe('useSession.load', () => {
@@ -102,5 +113,47 @@ describe('useSession.load', () => {
     await useSession.getState().load()
 
     expect(useSession.getState()).toMatchObject({ session, ready: true })
+  })
+
+  it('boots signed out without deleting the session when the keychain read fails', async () => {
+    const { useSession } = await import('./session-store')
+    useSession.setState({ session: null, ready: false })
+    deleteItemAsync.mockClear()
+    getItemAsync.mockRejectedValue(new Error('locked'))
+
+    await useSession.getState().load()
+
+    expect(useSession.getState()).toMatchObject({ session: null, ready: true })
+    expect(deleteItemAsync).not.toHaveBeenCalled()
+  })
+
+  it('drops a stored session with the wrong shape', async () => {
+    const { useSession } = await import('./session-store')
+    useSession.setState({ session: null, ready: false })
+    deleteItemAsync.mockClear()
+    getItemAsync.mockResolvedValue(JSON.stringify({ accessToken: 'at' }))
+
+    await useSession.getState().load()
+
+    expect(useSession.getState()).toMatchObject({ session: null, ready: true })
+    expect(deleteItemAsync).toHaveBeenCalled()
+  })
+})
+
+describe('expiresSoon', () => {
+  it('flags a session within a minute of expiry', async () => {
+    const { expiresSoon } = await import('./session-store')
+    const now = 1_000_000
+    expect(expiresSoon({ ...session, expiresAt: now + 30_000 }, now)).toBe(true)
+    expect(expiresSoon({ ...session, expiresAt: now + 120_000 }, now)).toBe(false)
+    expect(expiresSoon(session, now)).toBe(false)
+  })
+
+  it('stamps the expiry when a session is saved', async () => {
+    const { useSession } = await import('./session-store')
+    useSession.setState({ session: null, ready: true })
+    const before = Date.now()
+    await useSession.getState().set(session)
+    expect(useSession.getState().session?.expiresAt).toBeGreaterThanOrEqual(before + 3_600_000)
   })
 })

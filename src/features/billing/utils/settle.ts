@@ -1,5 +1,5 @@
 import { ApiError } from '@push/api-client'
-import { IAP_ALREADY_OWNED_MESSAGE, IAP_FAILED_MESSAGE, IAP_PRODUCT_TOPUP, PAYMENTS_CLOSED_MESSAGE } from '../constants'
+import { IAP_ALREADY_OWNED_MESSAGE, IAP_FAILED_MESSAGE, IAP_OTHER_ACCOUNT_MESSAGE, IAP_PRODUCT_TOPUP, PAYMENTS_CLOSED_MESSAGE } from '../constants'
 import type { PurchaseFeedback, StorePlatform, StorePurchase, SubscriptionProduct, VerifyPurchaseBody } from '../types'
 
 export const verifyBody = (platform: StorePlatform, productId: string, token: string): VerifyPurchaseBody =>
@@ -26,20 +26,25 @@ export const settlePurchase = async <T extends StorePurchase>(purchase: T, deps:
 }
 
 export const settleRestored = async <T extends StorePurchase>(purchases: T[], deps: SettleDeps<T>) => {
+  const errors: unknown[] = []
   for (const purchase of purchases) {
     if (!purchase.purchaseToken) continue
-    await settlePurchase(purchase, deps)
+    await settlePurchase(purchase, deps).catch((error: unknown) => errors.push(error))
   }
+  if (errors.length) throw errors[0]
 }
 
 export const outcomeFromCode = (code: string | undefined): PurchaseFeedback => {
   const value = (code ?? '').toLowerCase()
-  if (value.includes('cancel')) return { kind: 'cancelled' }
+  if (value.includes('cancel') || value.includes('deferred') || value === 'pending') return { kind: 'cancelled' }
   if (value.includes('already') && value.includes('own')) return { kind: 'already-owned', message: IAP_ALREADY_OWNED_MESSAGE }
   return { kind: 'failed', message: IAP_FAILED_MESSAGE }
 }
 
 export const paymentsOpen = (status: { paymentsEnabled?: boolean } | undefined) => status !== undefined && status.paymentsEnabled !== false
 
-export const verifyFailedMessage = (error: unknown) =>
-  error instanceof ApiError && error.code === 'PAYMENTS_DISABLED' ? PAYMENTS_CLOSED_MESSAGE : IAP_FAILED_MESSAGE
+export const verifyFailedMessage = (error: unknown) => {
+  if (!(error instanceof ApiError)) return IAP_FAILED_MESSAGE
+  if (error.code === 'PAYMENTS_DISABLED') return PAYMENTS_CLOSED_MESSAGE
+  return error.code === 'CONFLICT' ? IAP_OTHER_ACCOUNT_MESSAGE : IAP_FAILED_MESSAGE
+}

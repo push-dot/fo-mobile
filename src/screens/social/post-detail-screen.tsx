@@ -1,14 +1,22 @@
 import { router } from 'expo-router'
 import { LegendList } from '@legendapp/list/react-native'
 import { useRef, useState, type ComponentRef } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native'
-import { CommentComposer, CommentRow, PostHeader, postShareMessage, postUrl, saveMenuAction, threadComments, useComments, usePost, useTogglePostSave } from '@/features/social'
-import { Glass, Icon, Menu, TOAST_ABOVE, Text, TopBar, showToast } from '@/shared/components'
+import { ActivityIndicator, KeyboardAvoidingView, TextInput, View } from 'react-native'
+import {
+  CommentComposer,
+  CommentRow,
+  PostHeader,
+  postShareMessage,
+  postUrl,
+  saveMenuAction,
+  threadComments,
+  useComments,
+  usePost,
+  useTogglePostSave,
+} from '@/features/social'
+import { TOAST_ABOVE, Text, NativeTopBar, showToast } from '@/shared/components'
 import { copyText, shareMessage } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
-import { radius } from '@/theme'
-
-const moreButton = { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' } as const
 
 const PostDetailScreen = ({ id }: { id: string }) => {
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
@@ -18,50 +26,55 @@ const PostDetailScreen = ({ id }: { id: string }) => {
   const comments = useComments(id, !!post.data)
   const rows = threadComments(comments.data?.pages.flatMap((p) => p.data) ?? [])
   const renderComment = ({ item }: { item: (typeof rows)[number] }) => (
-      <CommentRow
-        comment={item}
-        reply={item.reply}
-        onReply={() => {
-          setReplyTo({ id: item.parentId ?? item.id, name: item.author.displayName })
-          inputRef.current?.focus()
-        }}
-      />
+    <CommentRow
+      comment={item}
+      reply={item.reply}
+      onReply={() => {
+        setReplyTo({ id: item.parentId ?? item.id, name: item.author.displayName })
+        inputRef.current?.focus()
+      }}
+    />
   )
 
   return (
     <View style={styles.screen}>
-      <TopBar
+      <NativeTopBar
         onBack={() => router.back()}
-        right={
-          <Menu
-            accessibilityLabel="더 보기"
-            actions={[
-              { key: 'save', actions: [saveMenuAction(!!post.data?.saved, () => toggleSave.mutate(!post.data?.saved))] },
+        actions={[
+          {
+            icon: 'more',
+            label: '더 보기',
+            menu: [
+              {
+                key: 'save',
+                actions: [
+                  saveMenuAction(!!post.data?.saved, () => toggleSave.mutate(!post.data?.saved)),
+                ],
+              },
               {
                 key: 'send',
                 actions: [
-                  { key: 'share', label: '공유하기', systemImage: 'square.and.arrow.up', onPress: () => void shareMessage({ message: postShareMessage(id, post.data) }) },
+                  {
+                    key: 'share',
+                    label: '공유하기',
+                    systemImage: 'square.and.arrow.up',
+                    onPress: () => void shareMessage({ message: postShareMessage(id, post.data) }),
+                  },
                   {
                     key: 'copy',
                     label: '링크 복사',
                     systemImage: 'link',
-                    onPress: () => void copyText(postUrl(id)).then(() => showToast({ message: '링크를 복사했어요', bottom: TOAST_ABOVE.cta })),
+                    onPress: () =>
+                      void copyText(postUrl(id)).then(
+                        () => showToast({ message: '링크를 복사했어요', bottom: TOAST_ABOVE.cta }),
+                        () => undefined,
+                      ),
                   },
                 ],
               },
-            ]}
-          >
-            {Platform.OS === 'ios' ? (
-              <Glass interactive style={moreButton}>
-                <Icon name="more" size={22} color="t1" />
-              </Glass>
-            ) : (
-              <View style={moreButton}>
-                <Icon name="more" size={22} color="t1" />
-              </View>
-            )}
-          </Menu>
-        }
+            ],
+          },
+        ]}
       />
       {post.data ? (
         <KeyboardAvoidingView style={styles.body} behavior="padding">
@@ -75,10 +88,21 @@ const PostDetailScreen = ({ id }: { id: string }) => {
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
-            onEndReached={() => comments.hasNextPage && !comments.isFetchingNextPage && comments.fetchNextPage()}
-            ListFooterComponent={comments.isPending || comments.isFetchingNextPage ? <ActivityIndicator style={styles.footer} /> : undefined}
+            onEndReached={() =>
+              comments.hasNextPage && !comments.isFetchingNextPage && comments.fetchNextPage()
+            }
+            ListFooterComponent={
+              comments.isPending || comments.isFetchingNextPage ? (
+                <ActivityIndicator style={styles.footer} />
+              ) : undefined
+            }
           />
-          <CommentComposer postId={id} replyTo={replyTo} onClearReply={() => setReplyTo(null)} inputRef={inputRef} />
+          <CommentComposer
+            postId={id}
+            replyTo={replyTo}
+            onClearReply={() => setReplyTo(null)}
+            inputRef={inputRef}
+          />
         </KeyboardAvoidingView>
       ) : (
         <View style={styles.center}>

@@ -13,6 +13,7 @@ import {
   deleteConfirm,
   deleteDocCopy,
   ListSkeleton,
+  LOAD_FAILED,
   hubProfile,
   type ProfileSection,
   PROFILE_ACTIONS_TOP,
@@ -34,7 +35,19 @@ import {
   JOB_CATEGORIES,
 } from '@/features/my'
 import { showChoiceModal } from '@/shared/navigation'
-import { CtaBar, askConfirm, Badge, Button, GlassButton, Icon, showToast, TOAST_ABOVE, Text, TopBar } from '@/shared/components'
+import {
+  CtaBar,
+  askConfirm,
+  Badge,
+  Button,
+  emptyNoteStyle,
+  Icon,
+  showToast,
+  StatusNote,
+  TOAST_ABOVE,
+  Text,
+  NativeTopBar,
+} from '@/shared/components'
 import { spacing } from '@/theme'
 
 const HUB_BADGE = '지원용 프로필'
@@ -134,19 +147,21 @@ const PushDocScreen = ({ id, jobId }: { id: string; jobId?: string }) => {
 
   return (
     <View style={styles.screen}>
-      <TopBar
+      <NativeTopBar
         title={application ? undefined : '지원용 프로필'}
         onBack={() => router.back()}
-        right={
-          <GlassButton
-            actions={[
-              { icon: 'share', label: '공유', onPress: () => share.mutate({ documentId: id }) },
-              ...(application ? [{ icon: 'more' as const, label: '더 보기', menu }] : []),
-            ]}
-          />
-        }
+        actions={[
+          { icon: 'share', label: '공유', onPress: () => share.mutate({ documentId: id }) },
+          ...(application ? [{ icon: 'more' as const, label: '더 보기', menu }] : []),
+        ]}
       />
-      {doc.isLoading || !item || !lines ? (
+      {doc.isError && !item ? (
+        <StatusNote
+          lines={[LOAD_FAILED]}
+          action={{ label: RETRY_LABEL, onPress: () => void doc.refetch() }}
+          style={emptyNoteStyle(140)}
+        />
+      ) : doc.isLoading || !item || !lines ? (
         <ListSkeleton />
       ) : (
         <ScrollView contentContainerStyle={[styles.content, !!application && styles.contentWithCta]}>
@@ -161,8 +176,8 @@ const PushDocScreen = ({ id, jobId }: { id: string; jobId?: string }) => {
               </Text>
             ) : null}
             <View style={styles.badges}>
-              {jobLine ? <Badge label={jobLine} tone="grey" /> : null}
-              {application ? null : <Badge label={HUB_BADGE} tone="ac" />}
+              {jobLine ? <Badge label={jobLine} /> : null}
+              {application ? null : <Badge label={HUB_BADGE} />}
             </View>
             {application ? (
               <View style={styles.actions}>
@@ -236,7 +251,7 @@ const PushDocScreen = ({ id, jobId }: { id: string; jobId?: string }) => {
             <Section title="기술 스택" onEdit={editable('skills')} gap={spacing[3]}>
               <View style={styles.skills}>
                 {profile.skills.map((s) => (
-                  <Badge key={s} label={s} tone="grey" />
+                  <Badge key={s} label={s} />
                 ))}
               </View>
             </Section>

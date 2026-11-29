@@ -14,8 +14,7 @@ const BotHomeScreen = () => {
   const setMuted = useSetBotMuted()
   const local = useLocalActivity()
   const consent = useReferenceConsent()
-  if (!consent.data) return null
-  if (consent.data.referenceData === false) return <Redirect href={`${botChatPath('push')}?instant=1`} />
+  if (consent.data?.referenceData === false) return <Redirect href={`${botChatPath('push')}?instant=1`} />
   return (
     <BotHomeView
       bots={list.data}
@@ -27,8 +26,8 @@ const BotHomeScreen = () => {
       plan={account.data?.plan}
       onRetry={list.refetch}
       onDelete={remove}
-      onRead={(bot) => void markRead(bot)}
-      onMute={(bot, muted) => void setMuted(bot, muted)}
+      onRead={markRead}
+      onMute={setMuted}
       onForget={forget}
     />
   )

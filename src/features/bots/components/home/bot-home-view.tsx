@@ -9,9 +9,10 @@ import { useColors } from '../../../../theme'
 import { useBotSearch } from '../../api/hooks'
 import { confirmDeleteBot } from '../profile/confirm-delete-bot'
 import { useXlBoardText, XlBoardChrome } from '@/shared/components/xl-chrome'
+import { useDebouncedQuery } from '@/shared/utility/use-debounced-query'
 import type { Bot, CompanyBot, LocalActivity } from '../../types'
 import { botRow } from '../../utils/live-state'
-import { accountLabel, companyMenu, dropDeleted, rowMotion, splitHome, type HomeMenuKey } from '../../utils/home-rows'
+import { accountLabel, companyMenu, rowMotion, splitHome, type HomeMenuKey } from '../../utils/home-rows'
 import { openBotNew } from '../../utils/open-bot-new'
 import { accountPath, botChatAtPath, botChatPath, botProfilePath, materialsPath } from '../../utils/paths'
 import BotHomeBar from './bot-home-bar'
@@ -22,6 +23,7 @@ import BotHomeLoading from './bot-home-loading'
 import BotHomeRow from './bot-home-row'
 import BotHomeSearch from './bot-home-search'
 import { FIRST_SCREEN, LIST_BOTTOM } from './copy'
+import { SEARCH_DEBOUNCE_MS } from '../new/copy'
 import { barLift } from './bar-lift'
 import { homeChrome, type HomeChrome } from './metrics'
 
@@ -65,12 +67,13 @@ type HomeRowProps = {
 }
 
 const HomeRow = ({ bot, activity, now, chrome, index, onMenu }: HomeRowProps) => {
-  const [seen, setSeen] = useState<boolean | null>(null)
-  useViewability((token) => setSeen(token.isViewable))
+  const [seen, setSeen] = useState<{ id: string; viewable: boolean } | null>(null)
+  useViewability((token) => setSeen({ id: token.key, viewable: token.isViewable }))
+  const viewable = seen?.id === bot.id ? seen.viewable : null
   const row = botRow(bot, activity, now)
   const actions = menuActions(bot, onMenu)
   const onPress = () => openChat(bot)
-  return <BotHomeRow row={row} chrome={chrome} index={index} held={seen === null ? index >= FIRST_SCREEN : !seen} actions={actions} onPress={onPress} />
+  return <BotHomeRow row={row} chrome={chrome} index={index} held={viewable === null ? index >= FIRST_SCREEN : !viewable} actions={actions} onPress={onPress} />
 }
 
 const BotHomeView = ({
@@ -106,10 +109,10 @@ const BotHomeView = ({
   const xl = useXlBoardText()
   const chrome = homeChrome(xl)
   const ios = Platform.OS === 'ios'
-  const [query, setQuery] = useState<string | null>(null)
+  const [searching, setSearching] = useState(false)
+  const { text, q, setText } = useDebouncedQuery(SEARCH_DEBOUNCE_MS)
   const [scrolled, setScrolled] = useState(false)
-  const searching = query !== null
-  const found = useBotSearch(query ?? '')
+  const found = useBotSearch(q)
   const now = new Date()
   const home = splitHome(bots ?? [])
   const push = home.push ?? (fallbackPush?.kind === 'push' ? fallbackPush : undefined)
@@ -136,7 +139,7 @@ const BotHomeView = ({
     if (key === 'delete')
       confirmDeleteBot(bot.name, () => {
         void onDelete(bot)
-          .then(() => dropDeleted(home.companies, bot.id, onForget))
+          .then(() => onForget(bot.id))
           .catch(() => undefined)
       })
   }
@@ -144,15 +147,7 @@ const BotHomeView = ({
   const renderItem = ({ item, index }: { item: Bot; index: number }) => <HomeRow bot={item} activity={local[item.id]} now={now} chrome={chrome} index={index} onMenu={run} />
 
   const hero = push ? (
-    <BotHomeHero
-      chrome={chrome}
-      state={botRow(push, local[push.id], now).mascot}
-      unread={botRow(push, local[push.id], now).unreadDot}
-      motion={rowMotion(0, false)}
-      row={botRow(push, local[push.id], now)}
-      actions={menuActions(push, run)}
-      onPress={() => openChat(push)}
-    />
+    <BotHomeHero chrome={chrome} motion={rowMotion(0, false)} row={botRow(push, local[push.id], now)} actions={menuActions(push, run)} onPress={() => openChat(push)} />
   ) : null
 
   return (
@@ -170,7 +165,8 @@ const BotHomeView = ({
         />
         {searching ? (
           <BotHomeSearch
-            query={query}
+            query={q}
+            hint={text.trim() === ''}
             data={found.data}
             pending={found.isLoading}
             local={local}
@@ -180,7 +176,7 @@ const BotHomeView = ({
             bottom={lift + chrome.control}
             bots={bots ?? []}
             onOpenBot={openChat}
-            onOpenMessage={(id, messageId) => router.push(botChatAtPath(id as Bot['id'], messageId))}
+            onOpenMessage={(id, messageId) => router.push(botChatAtPath(id, messageId))}
           />
         ) : loading && !bots ? (
           <BotHomeLoading chrome={chrome} top={top} />
@@ -216,11 +212,17 @@ const BotHomeView = ({
           chrome={chrome}
           lift={lift}
           searching={searching}
-          query={query ?? ''}
-          onSearch={() => setQuery('')}
+          query={text}
+          onSearch={() => {
+            setText('')
+            setSearching(true)
+          }}
           onMaterials={openMaterials}
-          onChange={setQuery}
-          onClose={() => setQuery(null)}
+          onChange={setText}
+          onClose={() => {
+            setText('')
+            setSearching(false)
+          }}
         />
       </View>
     </XlBoardChrome>

@@ -1,6 +1,6 @@
 import { ApiError } from '@push/api-client'
 import { describe, expect, it, vi } from 'vitest'
-import { IAP_ALREADY_OWNED_MESSAGE, IAP_FAILED_MESSAGE, IAP_PRODUCT_PRO, IAP_PRODUCT_TOPUP, IAP_PRODUCT_ULTRA, PAYMENTS_CLOSED_MESSAGE } from '../constants'
+import { IAP_ALREADY_OWNED_MESSAGE, IAP_FAILED_MESSAGE, IAP_OTHER_ACCOUNT_MESSAGE, IAP_PRODUCT_PRO, IAP_PRODUCT_TOPUP, IAP_PRODUCT_ULTRA, PAYMENTS_CLOSED_MESSAGE } from '../constants'
 import { androidOfferToken, outcomeFromCode, paymentsOpen, settlePurchase, settleRestored, verifyBody, verifyFailedMessage } from './settle'
 
 const purchase = (productId: string, purchaseToken: string | null) => ({ productId, purchaseToken })
@@ -46,6 +46,11 @@ describe('outcomeFromCode', () => {
     expect(outcomeFromCode('E_USER_CANCELED')).toEqual({ kind: 'cancelled' })
   })
 
+  it('stays quiet while a payment waits for approval', () => {
+    expect(outcomeFromCode('deferred-payment')).toEqual({ kind: 'cancelled' })
+    expect(outcomeFromCode('pending')).toEqual({ kind: 'cancelled' })
+  })
+
   it('names an already owned plan', () => {
     expect(outcomeFromCode('already-owned')).toEqual({ kind: 'already-owned', message: IAP_ALREADY_OWNED_MESSAGE })
   })
@@ -70,6 +75,19 @@ describe('settleRestored', () => {
     expect(order).toEqual(['verify:push.pro.monthly', 'finish:push.pro.monthly', 'verify:push.credits.topup', 'finish:push.credits.topup'])
     expect(finish).toHaveBeenNthCalledWith(1, kept[0], false)
     expect(finish).toHaveBeenNthCalledWith(2, kept[2], true)
+  })
+
+  it('settles the rest after one fails and throws the first error', async () => {
+    const verify = vi.fn(async (body: { productId: string }) => {
+      if (body.productId === IAP_PRODUCT_PRO) throw new Error('first')
+      if (body.productId === IAP_PRODUCT_ULTRA) throw new Error('second')
+    })
+    const finish = vi.fn(async () => undefined)
+    const kept = [purchase(IAP_PRODUCT_PRO, 'jws-pro'), purchase(IAP_PRODUCT_TOPUP, 'jws-topup'), purchase(IAP_PRODUCT_ULTRA, 'jws-ultra')]
+    await expect(settleRestored(kept, { platform: 'ios', verify, finish })).rejects.toThrow('first')
+    expect(verify).toHaveBeenCalledTimes(3)
+    expect(finish).toHaveBeenCalledTimes(1)
+    expect(finish).toHaveBeenCalledWith(kept[1], true)
   })
 })
 
@@ -101,7 +119,12 @@ describe('verifyFailedMessage', () => {
     expect(PAYMENTS_CLOSED_MESSAGE).toBe('지금은 결제할 수 없어요. 잠시 뒤에 다시 해 주세요.')
   })
 
+  it('says the subscription belongs to another account for 409 CONFLICT', () => {
+    expect(verifyFailedMessage(new ApiError('taken', 'CONFLICT', 409))).toBe(IAP_OTHER_ACCOUNT_MESSAGE)
+  })
+
   it('keeps the generic failure for anything else', () => {
+    expect(verifyFailedMessage(new ApiError('subscribed', 'ALREADY_SUBSCRIBED', 409))).toBe(IAP_FAILED_MESSAGE)
     expect(verifyFailedMessage(new ApiError('boom', 'INTERNAL', 500))).toBe(IAP_FAILED_MESSAGE)
     expect(verifyFailedMessage(new Error('offline'))).toBe(IAP_FAILED_MESSAGE)
   })

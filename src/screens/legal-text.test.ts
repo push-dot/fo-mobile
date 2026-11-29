@@ -12,7 +12,7 @@ vi.mock('react-native', () => ({ ScrollView: 'ScrollView', View: 'View' }))
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 vi.mock('expo-router', () => ({ router: { back: vi.fn() }, useLocalSearchParams: () => ({ term: h.term }) }))
 vi.mock('@/theme', () => ({ HIT_TARGET: 44, spacing: Array(12).fill(0), useColors: () => ({}) }))
-vi.mock('@/shared/components', () => ({ Button: 'Button', CtaBar: 'CtaBar', SegmentedControl: 'SegmentedControl', TopBar: 'TopBar' }))
+vi.mock('@/shared/components', () => ({ Button: 'Button', CtaBar: 'CtaBar', SegmentedControl: 'SegmentedControl', TopBar: 'TopBar', NativeTopBar: 'NativeTopBar' }))
 vi.mock('@/features/auth', async () => ({
   ...(await import('@/features/auth/constants')),
   LegalDocument: 'LegalDocument',
@@ -58,7 +58,9 @@ describe('legal text the app shows', () => {
   it.each(screens)('$name shows the app rendering, which never says the web-only word', ({ render }) => {
     const documents = shown(render())
     expect(documents).toHaveLength(1)
-    expect(documents[0]).toEqual(APP[documents[0].key])
-    expect(legalMarkdown(documents[0])).not.toContain(WEB_WORD)
+    for (const doc of documents) {
+      expect(doc).toEqual(APP[doc.key])
+      expect(legalMarkdown(doc)).not.toContain(WEB_WORD)
+    }
   })
 })

@@ -8,6 +8,7 @@ import type {
   ProfileChange,
   Settings,
   Source,
+  UserMemory,
   UserRef,
 } from '@push/api-client'
 import type { ApplicationDetail, CalendarEvent, HubDocument, ResumeDraft } from '@/features/my'
@@ -921,6 +922,30 @@ mock('PATCH', 'me/settings', ({ body }) => {
   return { data: settings }
 })
 
+let memories: UserMemory[] = [
+  { id: 'mem-remote', text: '주 2일 이상 재택근무를 원해요.', createdAt: on(11, 24, 9), updatedAt: on(11, 24, 9) },
+  { id: 'mem-stack', text: 'TypeScript와 React Native를 주로 써요.', createdAt: on(11, 18, 14), updatedAt: on(11, 21, 10) },
+  { id: 'mem-size', text: '50명 이하 스타트업을 선호해요.', createdAt: on(11, 12, 20), updatedAt: on(11, 12, 20) },
+]
+const MEMORY_MAX = 300
+mock('GET', 'me/memories', () => ({ data: [...memories].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) }))
+mock('PATCH', 'me/memories/:id', ({ params, body }) => {
+  const raw = (body as { text?: unknown } | null)?.text
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  if (!text || text.length > MEMORY_MAX) return { status: 400, body: { error: { code: 'VALIDATION_ERROR', message: 'mock: bad memory text', details: { field: 'text' } } } }
+  const row = memories.find((m) => m.id === params.id)
+  if (!row) return { status: 404, body: { error: { code: 'NOT_FOUND', message: 'mock: memory' } } }
+  const next = { ...row, text, updatedAt: new Date().toISOString() }
+  memories = memories.map((m) => (m.id === next.id ? next : m))
+  return { data: next }
+})
+mock('DELETE', 'me/memories/:id', ({ params }) => {
+  memories = memories.filter((m) => m.id !== params.id)
+})
+mock('DELETE', 'me/memories', () => {
+  memories = []
+})
+
 const devices = new Map<string, 'ios' | 'android'>()
 
 mock('POST', 'me/devices', ({ body }) => {
@@ -936,4 +961,32 @@ mock('POST', 'me/devices', ({ body }) => {
 
 mock('DELETE', 'me/devices/:id', ({ params }) => {
   devices.delete(params.id ?? '')
+})
+
+const contact: { phone: string | null; email: string | null; loginEmail: string | null } = { phone: null, email: null, loginEmail: 'seojun@push.app' }
+let mailTo: string | null = null
+const contactError = (status: number, code: string, details?: Record<string, unknown>) => ({ status, body: { error: { code, message: code, details } } })
+const codeOf = (body: unknown) => (body as { code?: string } | undefined)?.code ?? ''
+mock('GET', 'me/contact', () => ({ data: contact }))
+mock('POST', 'me/contact/phone', ({ body }) => {
+  const b = body as { phone: string; moveDocuments?: boolean }
+  if (codeOf(body) === '111111') return contactError(400, 'PHONE_CODE_INVALID', { attemptsLeft: 4 })
+  if (codeOf(body) === '222222' && !b.moveDocuments) return contactError(409, 'PHONE_TAKEN', { conflict: 'PHONE', provider: 'phone', canMoveDocuments: true })
+  contact.phone = b.phone
+  return { data: b.moveDocuments ? { phone: b.phone, moved: { documents: 2, files: 1 } } : { phone: b.phone } }
+})
+mock('POST', 'me/contact/email/send', ({ body }) => {
+  const email = String((body as { email?: string } | undefined)?.email ?? '').trim().toLowerCase()
+  if (email === contact.loginEmail) {
+    contact.email = email
+    return { data: { email, verified: true } }
+  }
+  mailTo = email
+  return { status: 202, body: { data: { cooldownSeconds: 60, expiresAt: new Date(Date.now() + 600_000).toISOString() } } }
+})
+mock('POST', 'me/contact/email', ({ body }) => {
+  const email = String((body as { email?: string } | undefined)?.email ?? '')
+  if (email !== mailTo || codeOf(body) === '111111') return contactError(400, 'EMAIL_CODE_INVALID', { attemptsLeft: 4 })
+  contact.email = email
+  return { data: { email, verified: true } }
 })

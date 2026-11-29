@@ -5,20 +5,39 @@ import { hydrateHomeQueries } from './snapshot-hydrate'
 import { createSnapshotPersistGate, persistHomeSnapshotIfCurrent } from './snapshot-persist'
 import type { HomeSnapshot } from '../types'
 
+vi.mock('../api/fetchers', () => ({ fetchHomePostings: vi.fn() }))
+
 const disk = vi.hoisted(() => new Map<string, string>())
 
-vi.mock('expo-file-system/legacy', () => ({
-  documentDirectory: 'file:///docs/',
-  getInfoAsync: async (uri: string) => ({ exists: disk.has(uri), uri, isDirectory: false }),
-  makeDirectoryAsync: async () => undefined,
-  writeAsStringAsync: async (uri: string, contents: string) => {
-    disk.set(uri, contents)
-  },
-  readAsStringAsync: async (uri: string) => disk.get(uri) ?? '',
-  deleteAsync: async (uri: string) => {
-    disk.delete(uri)
-  },
-}))
+vi.mock('expo-file-system', () => {
+  const join = (parts: unknown[]) => parts.map((p) => (typeof p === 'string' ? p : (p as { uri: string }).uri).replace(/\/$/, '')).join('/')
+  class Directory {
+    uri: string
+    constructor(...parts: unknown[]) {
+      this.uri = join(parts)
+    }
+    create() {}
+  }
+  class File {
+    uri: string
+    constructor(...parts: unknown[]) {
+      this.uri = join(parts)
+    }
+    get exists() {
+      return disk.has(this.uri)
+    }
+    async text() {
+      return disk.get(this.uri) ?? ''
+    }
+    async write(contents: string) {
+      disk.set(this.uri, contents)
+    }
+    delete() {
+      disk.delete(this.uri)
+    }
+  }
+  return { Directory, File, Paths: { document: new Directory('file:///docs/') } }
+})
 
 const snapshot: HomeSnapshot = {
   version: HOME_SNAPSHOT_VERSION,
@@ -39,6 +58,8 @@ describe('snapshot persist gate', () => {
     const gate = createSnapshotPersistGate(() => current)
     const qc = new QueryClient()
     hydrateHomeQueries(qc, snapshot)
+    for (const kind of ['latest', 'deadline', 'popular'] as const) qc.setQueryData(['postings', 'home', kind], qc.getQueryData(['postings', 'home', kind]))
+    qc.setQueryData(['notifications'], { data: [], page: { nextCursor: null, hasMore: false } })
     const gen = gate.currentGeneration()
     await persistHomeSnapshotIfCurrent(qc, 'u1', gen, gate)
     expect(disk.size).toBe(1)

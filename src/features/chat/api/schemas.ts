@@ -5,7 +5,6 @@ export type ConversationRow = Conversation & { status?: 'NEEDS_APPROVAL' | 'RUNN
 export type ChatDoc = { id: string; fileName: string; size: number; createdAt: string; aiMade?: boolean }
 
 export type Account = {
-  email: string | null
   plan: 'FREE' | 'PRO' | 'ULTRA'
   credits: { used: number; total: number } | null
   paymentsEnabled?: boolean
@@ -20,7 +19,7 @@ export type QsItem = {
   sub?: string
   logo?: { text: string; color: string }
   avatar?: { text: string; color: string }
-  badge?: { label: string; tone: 'ac' | 'grey' | 'red' | 'green' | 'orange' }
+  badge?: { label: string; solid?: boolean }
   meta?: string
   body?: string
   date?: { dow: string; day: string; color: 'red' | 'orange' | 'green' }

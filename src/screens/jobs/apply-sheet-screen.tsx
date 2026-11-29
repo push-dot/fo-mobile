@@ -1,14 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Alert } from 'react-native'
-import { ApplySheet, applyBody, splitApplyDocs, useApplyDocs, useApplyPosting, usePosting } from '@/features/jobs'
+import { ApplySheet, applyBody, contactMissing, contactRequired, splitApplyDocs, useApplyDocs, useApplyPosting, useContact, usePosting } from '@/features/jobs'
 import { StyleSheet } from 'react-native-unistyles'
 import { Sheet, SheetScroll, TOAST_ABOVE, showToast, useSheetScrollMax } from '@/shared/components'
-
-const param = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
+import { firstParam } from '@/shared/utility'
 
 const ApplySheetScreen = () => {
-  const postingId = param(useLocalSearchParams<{ postingId?: string }>().postingId)
+  const postingId = firstParam(useLocalSearchParams<{ postingId?: string }>().postingId)
   const posting = usePosting(postingId ?? '')
   const docs = useApplyDocs(!!postingId).data ?? []
   const { main, extras } = splitApplyDocs(docs)
@@ -26,11 +25,13 @@ const ApplySheetScreen = () => {
     if (!postingId) router.back()
   }, [postingId])
 
+  const contact = useContact()
+  const needsContact = contactMissing(contact.data).length > 0 || contactRequired(apply.error) !== null
   useEffect(() => {
-    if (apply.isError) Alert.alert('지원하지 못했어요', '잠시 후 다시 눌러 주세요.', [{ text: '닫기', style: 'cancel' }])
-  }, [apply.isError])
+    if (postingId && needsContact) router.replace({ pathname: '/contact', params: { postingId } })
+  }, [postingId, needsContact])
 
-  if (!postingId) return null
+  if (!postingId || needsContact) return null
 
   const p = posting.data
   return (
@@ -40,8 +41,14 @@ const ApplySheetScreen = () => {
       description={p ? `${p.company} · ${p.title}` : undefined}
       action={{
         label: apply.isPending ? '지원하는 중…' : '이 서류로 지원하기',
-        onPress: () => apply.mutate(applyBody(doc, chosen)),
-        disabled: !doc,
+        onPress: () =>
+          apply.mutate(applyBody(doc, chosen), {
+            onError: (error) => {
+              if (contactRequired(error)) return
+              Alert.alert('지원하지 못했어요', '잠시 후 다시 눌러 주세요.', [{ text: '닫기', style: 'cancel' }])
+            },
+          }),
+        disabled: !doc || !contact.data,
         pending: apply.isPending,
       }}
     >

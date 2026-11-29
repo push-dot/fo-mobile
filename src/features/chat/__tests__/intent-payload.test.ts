@@ -46,6 +46,11 @@ describe('quick start intent payloads', () => {
       message: '모아페이 백엔드 공고와 내 프로필을 비교해서 적합도와 부족한 점을 알려 주세요',
       context: { documentId: DOC },
     })
+    expect(start('gap', { picked: [job], doc: '이력서.pdf', documentId: DOC })).toMatchObject({
+      intent: 'gaps',
+      message: '모아페이 백엔드 공고 요건에 비해 내 프로필에서 부족한 점을 알려 주세요',
+      context: { documentId: DOC },
+    })
     expect(start('boost', { picked: [job], doc: '이력서.pdf', documentId: DOC })).toMatchObject({
       intent: 'boost',
       context: { documentId: DOC },
@@ -56,6 +61,13 @@ describe('quick start intent payloads', () => {
       message: 'Kafka 운영을 보여 줄 작은 프로젝트를 기획해 주세요',
     })
     expect(made?.context).toBeUndefined()
+  })
+
+  it('asks the calendar for the task chip the user picked', () => {
+    expect(start('calendar', { task: '이번 주 정리하기', picked: [] })).toMatchObject({ title: '이번 주 일정 정리', message: '이번 주 정리하기: 이번 주 일정을 정리해 주세요' })
+    expect(start('calendar', { task: '마감일 넣기', picked: [job] })).toMatchObject({ title: '마감일 넣기', message: '마감일 넣기: 북마크한 공고의 마감일을 캘린더에 넣어 주세요' })
+    expect(start('calendar', { task: '면접·커피챗 잡기', picked: [job] })).toMatchObject({ title: '면접·커피챗 잡기', message: '면접·커피챗 잡기: 면접과 커피챗 일정을 캘린더에 잡아 주세요' })
+    expect(start('calendar', { task: '준비 알림 만들기', picked: [job] })).toMatchObject({ title: '준비 알림 만들기', message: '준비 알림 만들기: 다가오는 일정마다 준비할 일을 알림으로 만들어 주세요' })
   })
 
   it('sends each tool intent in the seed sentence and no extra context keys', () => {
@@ -92,7 +104,7 @@ describe('quick start intent payloads', () => {
     const fit = QUICK_STARTS.find((q) => q.key === 'fit')!
     expect(gap).toMatchObject({ openList: true, label: '부족한 점 찾기', title: '어떤 공고와 비교할까요?', description: '공고 요건과 내 서류를 비교해요.', action: '부족한 점 찾기', listLabel: '공고', readsHub: true })
     expect(fit!.openList).toBe(true)
-    expect(fit).toMatchObject({ label: '적합도 보기', title: '어떤 공고와 비교할까요?', description: '공고 요건과 내 서류를 비교해요.', listLabel: '공고', readsHub: true })
+    expect(fit).toMatchObject({ label: '적합도 보기', title: '어떤 공고와 비교할까요?', description: '적합도를 보고, 이어서 점수를 올려요.', listLabel: '공고', readsHub: true })
     expect(fit.docLabel).toBeUndefined()
     expect(gap.docLabel).toBeUndefined()
   })

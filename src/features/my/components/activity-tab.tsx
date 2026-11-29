@@ -4,16 +4,10 @@ import { StyleSheet } from 'react-native-unistyles'
 import { monthDay } from '@push/shared'
 import { Badge, Chip, ChipRow, Icon, Text } from '@/shared/components'
 import { spacing } from '../../../theme'
-import {
-  useAppliedApplications,
-  useMyCommentedPosts,
-  useMyFollowers,
-  useMyFollows,
-  useMyPosts,
-} from '../api/hooks'
+import { useAppliedApplications, useMyFollowers, useMyFollows, usePostsList } from '../api/hooks'
 import { ACTIVITY_LIST_PAD, FOLLOW_PREVIEW, POST_CATEGORIES, POST_PREVIEW } from '../constants'
 import type { ActivitySub, ScrollUnderBar } from '../types'
-import { appliedOnly, commentedSee, emptyCta, followSeeAll, followerSee, postsSeeAll, postedAt, stageBadge, stageTone } from '../utils'
+import { appliedOnly, commentedSee, emptyCta, followSeeAll, followerSee, postsSeeAll, postedAt, stageBadge, stageSolid } from '../utils'
 import ActivityBookmarks from './activity-bookmarks'
 import CalendarView from './calendar-view'
 import Empty, { TAB_EMPTY_LIFT } from './empty'
@@ -65,7 +59,7 @@ const Applications = () => {
               {a.company} · {monthDay(a.appliedAt ?? a.createdAt)}
             </Text>
           </View>
-          <Badge label={stageBadge(a.stage)} tone={stageTone(a.stage)} />
+          <Badge label={stageBadge(a.stage)} solid={stageSolid(a.stage)} />
         </Row>
       ))}
     </>
@@ -118,8 +112,8 @@ const Follows = () => {
 }
 
 const Posts = () => {
-  const mine = useMyPosts()
-  const commented = useMyCommentedPosts()
+  const mine = usePostsList('mine', 'latest')
+  const commented = usePostsList('commented', 'latest')
   const posts = mine.data?.data ?? []
   const postCount = mine.data?.page.total ?? posts.length
   const commentCount = commented.data?.page.total ?? commented.data?.data.length ?? 0

@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { Alert, Platform } from 'react-native'
 import {
-  deepLinkToSubscriptions,
   fetchProducts,
   finishTransaction,
   getAvailablePurchases,
+  getPendingTransactionsIOS,
   initConnection,
   purchaseErrorListener,
   purchaseUpdatedListener,
@@ -12,18 +12,24 @@ import {
   restorePurchases,
   type Purchase,
 } from 'expo-iap'
-import Constants from 'expo-constants'
 import { queryClient } from '@/providers/query-client'
 import { verifyPurchase } from './api/fetchers'
-import { IAP_FAILED_MESSAGE, IAP_PRODUCT_PRO, IAP_PRODUCT_TOPUP, IAP_PRODUCT_ULTRA } from './constants'
+import { IAP_DEFERRED_PRO_MESSAGE, IAP_FAILED_MESSAGE, IAP_OTHER_ACCOUNT_MESSAGE, IAP_PRODUCT_PRO, IAP_PRODUCT_TOPUP, IAP_PRODUCT_ULTRA } from './constants'
 import type { StorePurchase, SubscriptionProduct } from './types'
 import { androidOfferToken, outcomeFromCode, settlePurchase, settleRestored, verifyFailedMessage } from './utils/settle'
+
+type Plan = 'PRO' | 'ULTRA'
+
+const PLAN_OF_PRODUCT: Record<string, Plan> = { [IAP_PRODUCT_PRO]: 'PRO', [IAP_PRODUCT_ULTRA]: 'ULTRA' }
 
 let pending = false
 const listeners = new Set<() => void>()
 const claimed = new Set<string>()
 let connecting: Promise<unknown> | null = null
 let started = false
+let lastSku: string | null = null
+let deferring = false
+let recovering: Promise<string[]> | null = null
 
 const setPending = (value: boolean) => {
   pending = value
@@ -53,23 +59,38 @@ const refreshAccount = () => {
   void queryClient.invalidateQueries({ queryKey: ['chat', 'account'] })
 }
 
-const report = (code?: string) => {
+const fail = (message: string) => {
+  if (!pending) return
   setPending(false)
+  Alert.alert(message)
+}
+
+const report = (code?: string) => {
+  deferring = false
   const outcome = outcomeFromCode(code)
-  if (outcome.kind === 'cancelled') return
-  Alert.alert(outcome.message ?? IAP_FAILED_MESSAGE)
+  if (outcome.kind === 'cancelled') return setPending(false)
+  if (outcome.kind === 'already-owned' && lastSku === IAP_PRODUCT_TOPUP) {
+    if (!pending) return
+    void recoverPurchases().then((settled) => (settled.includes(IAP_PRODUCT_TOPUP) ? setPending(false) : fail(IAP_FAILED_MESSAGE)))
+    return
+  }
+  fail(outcome.message ?? IAP_FAILED_MESSAGE)
 }
 
 const accept = async (purchase: Purchase) => {
   if (purchase.purchaseState === 'pending') return setPending(false)
+  if (!purchase.purchaseToken) return fail(IAP_FAILED_MESSAGE)
   if (!claim(purchase)) return
+  const deferred = deferring && purchase.productId in PLAN_OF_PRODUCT
+  if (deferred) deferring = false
   try {
     await settlePurchase(purchase, deps)
     refreshAccount()
+    if (deferred) Alert.alert(IAP_DEFERRED_PRO_MESSAGE)
   } catch (error) {
-    release(purchase)
-    Alert.alert(verifyFailedMessage(error))
+    fail(verifyFailedMessage(error))
   } finally {
+    release(purchase)
     setPending(false)
   }
 }
@@ -77,9 +98,12 @@ const accept = async (purchase: Purchase) => {
 const ready = () => {
   if (!started) {
     started = true
-    purchaseUpdatedListener((purchase) => {
-      void accept(purchase)
-    })
+    purchaseUpdatedListener(
+      (purchase) => {
+        void accept(purchase)
+      },
+      { dedupeTransactionIOS: false },
+    )
     purchaseErrorListener((error) => report(error.code))
   }
   connecting ??= initConnection().catch((error: unknown) => {
@@ -89,18 +113,35 @@ const ready = () => {
   return connecting
 }
 
-const buy = async (sku: string, type: 'in-app' | 'subs') => {
+const buy = async (sku: string, type: 'in-app' | 'subs', serverPlan?: Plan | 'FREE') => {
   if (pending) return
   setPending(true)
+  lastSku = sku
+  deferring = false
   try {
     await ready()
     if (type === 'subs' && Platform.OS === 'android') {
       const products = await fetchProducts({ skus: [sku], type: 'subs' })
       const token = androidOfferToken(Array.isArray(products) ? (products as SubscriptionProduct[]) : [], sku)
       if (!token) throw new Error('missing offer')
+      const owned = (await getAvailablePurchases()).find(
+        (p) => p.productId !== sku && p.productId in PLAN_OF_PRODUCT && p.purchaseState !== 'pending' && p.purchaseToken,
+      )
+      if (owned && PLAN_OF_PRODUCT[owned.productId] !== serverPlan) return fail(IAP_OTHER_ACCOUNT_MESSAGE)
+      const deferred = sku !== IAP_PRODUCT_ULTRA
+      const replacement = owned && {
+        purchaseToken: owned.purchaseToken,
+        subscriptionProductReplacementParams: {
+          oldProductId: owned.productId,
+          replacementMode: deferred ? ('deferred' as const) : ('charge-prorated-price' as const),
+        },
+      }
+      deferring = Boolean(owned && deferred)
       await requestPurchase({
         type: 'subs',
-        request: { google: { skus: [sku], subscriptionOffers: [{ sku, offerToken: token }] } },
+        request: {
+          google: { skus: [sku], subscriptionOffers: [{ sku, offerToken: token }], ...replacement },
+        },
       })
       return
     }
@@ -128,40 +169,77 @@ const restoreAll = async () => {
       if (claim(purchase)) fresh.push(purchase)
     }
     await settleRestored(fresh, deps)
-    refreshAccount()
   } catch (error) {
-    fresh.forEach(release)
-    Alert.alert(verifyFailedMessage(error))
+    fail(verifyFailedMessage(error))
   } finally {
+    fresh.forEach(release)
+    refreshAccount()
     setPending(false)
   }
 }
 
-export const usePersonalPurchase = () => {
-  const isPending = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => pending,
-    () => pending,
-  )
-
-  return {
-    pending: isPending,
-    buyPlan: (plan: 'PRO' | 'ULTRA') => {
-      void buy(plan === 'PRO' ? IAP_PRODUCT_PRO : IAP_PRODUCT_ULTRA, 'subs')
-    },
-    manage: (plan: 'PRO' | 'ULTRA') => {
-      void deepLinkToSubscriptions({ skuAndroid: plan === 'PRO' ? IAP_PRODUCT_PRO : IAP_PRODUCT_ULTRA, packageNameAndroid: Constants.expoConfig?.android?.package }).catch(() => Alert.alert(IAP_FAILED_MESSAGE))
-    },
-    buyCredits: () => {
-      void buy(IAP_PRODUCT_TOPUP, 'in-app')
-    },
-    restore: () => {
-      if (pending) return
-      setPending(true)
-      void restoreAll()
-    },
+const settleQuietly = async (purchase: Purchase) => {
+  if (!claim(purchase)) return false
+  try {
+    await settlePurchase(purchase, deps)
+    return true
+  } catch {
+    return false
+  } finally {
+    release(purchase)
   }
 }
+
+const unsettledPurchases = async (): Promise<Purchase[]> => {
+  if (Platform.OS === 'ios') return getPendingTransactionsIOS()
+  const purchases = await getAvailablePurchases()
+  return purchases.filter(
+    (purchase) =>
+      purchase.purchaseState !== 'pending' && 'isAcknowledgedAndroid' in purchase && purchase.isAcknowledgedAndroid === false,
+  )
+}
+
+const recoverOnce = async () => {
+  const settled: string[] = []
+  try {
+    await ready()
+    for (const purchase of await unsettledPurchases()) {
+      if (await settleQuietly(purchase)) settled.push(purchase.productId)
+    }
+  } catch {
+  }
+  if (settled.length) refreshAccount()
+  return settled
+}
+
+export const recoverPurchases = () => {
+  recovering ??= recoverOnce().finally(() => {
+    recovering = null
+  })
+  return recovering
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+const getPending = () => pending
+
+const buyPlan = (plan: Plan, serverPlan: Plan | 'FREE' | undefined) => {
+  void buy(plan === 'PRO' ? IAP_PRODUCT_PRO : IAP_PRODUCT_ULTRA, 'subs', serverPlan)
+}
+
+const buyCredits = () => {
+  void buy(IAP_PRODUCT_TOPUP, 'in-app')
+}
+
+const restore = () => {
+  if (pending) return
+  setPending(true)
+  void restoreAll()
+}
+
+export const usePersonalPurchase = () => ({ pending: useSyncExternalStore(subscribe, getPending, getPending), buyPlan, buyCredits, restore })
