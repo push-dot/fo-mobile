@@ -25,6 +25,7 @@ export const profiles: Profile[] = [
     headline: 'React로 사용자 경험을 다듬어요',
     tenureYears: 4,
     careerStatus: 'seeking',
+    verifiedCompany: { name: '누리클라우드' },
     intro: '커머스와 SaaS 제품에서 프론트엔드를 맡아 왔어요. 디자인 시스템을 만들고, 느린 화면을 빠르게 바꾸는 일을 좋아해요.',
     careers: [
       { company: '누리클라우드', role: '프론트엔드 개발자', startedOn: '2023-03-01', endedOn: null, description: '관리자 콘솔을 Next.js로 옮기고 디자인 시스템을 만들었어요.' },

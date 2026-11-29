@@ -9,10 +9,14 @@ describe('sendOfferError', () => {
     )
   })
 
+  it('says the person is not taking offers when the profile closed them', () => {
+    expect(sendOfferError(new ApiError('profile is not accepting offers', 'FORBIDDEN', 403))).toBe(
+      '이 사람은 지금 제안을 받지 않아요.',
+    )
+  })
+
   it('keeps the other messages', () => {
     expect(sendOfferError(new ApiError('dup', 'CONFLICT', 409))).toBe('이미 제안을 보냈어요.')
-    expect(sendOfferError(new ApiError('x', 'FORBIDDEN', 403))).toBe(
-      '제안을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',
-    )
+    expect(sendOfferError(new Error('x'))).toBe('제안을 보내지 못했어요. 잠시 후 다시 시도해 주세요.')
   })
 })
