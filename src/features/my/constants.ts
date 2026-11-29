@@ -145,3 +145,18 @@ export const PROFILE_NAME_TOP = 6
 export const PROFILE_ACTIONS_TOP = 10
 
 export const SUPPORT_MAIL = `mailto:${LEGAL_OPERATOR.contactEmail}`
+
+export const COMPANY_TITLE = '회사 인증'
+export const COMPANY_HEADING = '지금 다니는 회사의 메일로 인증해 주세요'
+export const COMPANY_BODY = '인증하면 같은 회사 사람에게 더 정확하게 숨길 수 있고, 프로필에 재직 인증 배지가 붙어요. 회사 메일 주소는 다른 사람에게 보이지 않아요.'
+export const COMPANY_EMAIL = '회사 메일'
+export const COMPANY_EMAIL_PLACEHOLDER = 'name@company.com'
+export const COMPANY_DONE = '회사 인증을 마쳤어요'
+export const COMPANY_REMOVE = '인증 해제하기'
+export const COMPANY_REMOVE_TITLE = '회사 인증을 해제할까요?'
+export const COMPANY_REMOVE_BODY = '재직 인증 배지가 사라지고, 회사 숨기기는 가입한 메일로만 판단해요.'
+export const COMPANY_REMOVED = '회사 인증을 해제했어요'
+export const COMPANY_EXPIRED_NOTE = '인증한 지 1년이 지나서 만료됐어요. 회사 메일로 다시 인증해 주세요.'
+export const COMPANY_NO_BADGE_NOTE = '이 회사는 아직 Push에 없어서 배지는 붙지 않아요. 회사 숨기기에는 바로 쓰여요.'
+export const COMPANY_FREE_MAIL = '회사 메일로만 인증할 수 있어요.'
+export const COMPANY_EMAIL_IN_USE = '다른 계정에서 이미 인증한 메일이에요.'

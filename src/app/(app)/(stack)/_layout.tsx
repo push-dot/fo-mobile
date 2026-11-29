@@ -43,6 +43,7 @@ const SignedInStack = () => {
         <Stack.Screen name="settings/index" options={bar} />
         <Stack.Screen name="settings/blocked" options={bar} />
         <Stack.Screen name="settings/career" options={bar} />
+        <Stack.Screen name="settings/company" options={bar} />
         <Stack.Screen name="settings/legal" options={bar} />
         <Stack.Screen name="docs/[id]" options={clearBar} />
         <Stack.Screen name="docs/push/index" options={bar} />

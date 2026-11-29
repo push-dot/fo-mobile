@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useMutation, useQ
 import type { JobCategory, ProfileFilters } from '@push/api-client'
 import { queryClient } from '@/providers/query-client'
 import { sendOfferError, type SheetFilters } from '../utils'
-import { fetchOfferPostings, fetchProfile, fetchProfileCount, fetchProfileList, followProfile, sendProfileOffer, unfollowProfile } from './fetchers'
+import { fetchProfile, fetchProfileCount, fetchProfileList, followProfile, sendProfileOffer, unfollowProfile } from './fetchers'
 
 export const profileListQuery = (category: JobCategory[], sheet: SheetFilters) =>
   infiniteQueryOptions({
@@ -17,18 +17,10 @@ export const useProfileList = (category: JobCategory[], sheet: SheetFilters) => 
 export const useProfileCount = (key: unknown[], query: ProfileFilters, enabled: boolean) =>
   useQuery({ queryKey: ['profiles', 'count', ...key], queryFn: () => fetchProfileCount(query), enabled }).data?.page.total
 
-export const useOfferPostings = (visible: boolean) =>
-  useQuery({
-    queryKey: ['company', 'postings', 'offer-pick'],
-    queryFn: fetchOfferPostings,
-    retry: false,
-    enabled: visible,
-  })
-
-export const useSendOffer = (userId: string, message: string, postingId: string | undefined, onDone: () => void, onFail: (message: string) => void) => {
+export const useSendOffer = (userId: string, message: string, onDone: () => void, onFail: (message: string) => void) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => sendProfileOffer(userId, message.trim(), postingId),
+    mutationFn: () => sendProfileOffer(userId, message.trim()),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['profiles'] })
       onDone()

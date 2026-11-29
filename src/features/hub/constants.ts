@@ -4,8 +4,6 @@ export { CAREER_STATUSES, HUB_CATEGORIES } from '@push/api-client'
 
 export const PROPOSAL_MAX = 500
 
-export const OFFER_POSTINGS_LIMIT = 10
-
 export const HUB_SKELETON: SkeletonRowsShape = {
   count: 5,
   lead: { size: 52, radius: 26 },

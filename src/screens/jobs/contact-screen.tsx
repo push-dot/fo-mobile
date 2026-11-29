@@ -19,9 +19,9 @@ import {
   CONTACT_TAKEN_TITLE,
   CONTACT_TITLE,
   CONTACT_USE_LOGIN,
+  MailCodeFields,
   canMoveDocuments,
   contactFailureLine,
-  contactMailSent,
   contactMoved,
   sendContactEmailCode,
   sendContactPhoneCode,
@@ -34,7 +34,6 @@ import { StyleSheet } from 'react-native-unistyles'
 
 const param = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 const CODE_RE = /^\d{6}$/
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const Done = () => (
   <Text v="b2" weight="700" color="ac">
@@ -188,38 +187,23 @@ const ContactScreen = () => {
               <Done />
             </View>
           ) : (
-            <>
-              <TextField
-                value={typed}
-                onChangeText={(v) => {
-                  setEmail(v)
-                  setMailSentTo(null)
-                }}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                placeholder="name@example.com"
-                accessibilityLabel={CONTACT_EMAIL}
-              />
-              {mailSentTo ? (
-                <>
-                  <Line text={contactMailSent(mailSentTo)} />
-                  <View style={styles.row}>
-                    <View style={styles.flex}>
-                      <TextField value={mailCode} onChangeText={(v) => setMailCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" textContentType="oneTimeCode" placeholder={CONTACT_CODE} accessibilityLabel={CONTACT_CODE} />
-                    </View>
-                    <Button label={CONTACT_CONFIRM} disabled={busy || !CODE_RE.test(mailCode)} onPress={confirmMail} />
-                  </View>
-                </>
-              ) : null}
-              <Button
-                label={isLogin ? CONTACT_USE_LOGIN : CONTACT_SEND}
-                variant={mailSentTo ? 'secondary' : undefined}
-                disabled={busy || !EMAIL_RE.test(typed)}
-                onPress={sendMail}
-              />
-              <Line text={mailError} alert />
-            </>
+            <MailCodeFields
+              label={CONTACT_EMAIL}
+              placeholder="name@example.com"
+              email={typed}
+              onEmail={(v) => {
+                setEmail(v)
+                setMailSentTo(null)
+              }}
+              sentTo={mailSentTo}
+              code={mailCode}
+              onCode={setMailCode}
+              sendLabel={isLogin ? CONTACT_USE_LOGIN : CONTACT_SEND}
+              busy={busy}
+              error={mailError}
+              onSend={sendMail}
+              onConfirm={confirmMail}
+            />
           )}
         </View>
       </ScrollView>
