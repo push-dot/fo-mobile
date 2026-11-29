@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import {
   ProposalSheet,
   proposalSubtitle,
-  useOfferPostings,
   useProfile,
   useSendOffer,
 } from '@/features/hub'
@@ -13,11 +12,9 @@ import { firstParam } from '@/shared/utility'
 const ProposalSheetScreen = () => {
   const userId = firstParam(useLocalSearchParams<{ userId?: string }>().userId)
   const profile = useProfile(userId ?? '')
-  const ownPostings = useOfferPostings(!!userId)
   const [message, setMessage] = useState('')
-  const [postingId, setPostingId] = useState<string>()
   const [error, setError] = useState<string | null>(null)
-  const send = useSendOffer(userId ?? '', message, postingId, () => router.back(), setError)
+  const send = useSendOffer(userId ?? '', message, () => router.back(), setError)
   const p = profile.data
   const bound = useSheetScrollMax()
 
@@ -40,13 +37,10 @@ const ProposalSheetScreen = () => {
         name={p?.displayName ?? ''}
         subtitle={p ? proposalSubtitle(p) : ''}
         message={message}
-        postingId={postingId}
-        postings={ownPostings.data ?? []}
         maxHeight={bound.maxHeight}
         onScrollLayout={bound.onScrollLayout}
         error={error}
         onMessage={setMessage}
-        onPosting={setPostingId}
         onError={setError}
       />
     </Sheet>

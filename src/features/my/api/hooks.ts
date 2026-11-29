@@ -2,8 +2,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Alert } from 'react-native'
-import { type LinkKind, type MyPostsSort, type Offer, type Profile, type Settings, type UserMemory } from '@push/api-client'
-import { DAY, NEXT_EVENT_DAYS } from '../constants'
+import { type CompanyVerification, type LinkKind, type MyPostsSort, type Offer, type Profile, type Settings, type UserMemory } from '@push/api-client'
+import { COMPANY_REMOVED, DAY, NEXT_EVENT_DAYS } from '../constants'
 import type { CalendarEvent, PickedFile } from '../types'
 import { askConfirm, showToast } from '@/shared/components'
 import { mockUploadHeldAt, useSession } from '@/shared/infrastructure'
@@ -64,6 +64,8 @@ import {
   updateMarketingConsent,
   updateReferenceConsent,
   updateSettings,
+  fetchCompanyVerification,
+  removeCompanyVerification,
 } from './fetchers'
 import { ingestEnabled } from '../utils/ingest-enabled'
 
@@ -75,6 +77,30 @@ export const settingsQuery = queryOptions({ queryKey: ['me', 'settings'], queryF
 export const useUnreadOffers = () => useQuery({ ...unreadOffersQuery, select: (r) => r.data.filter((o) => !o.readAt).length })
 
 export const useMyProfile = () => useQuery(myProfileQuery)
+
+export const COMPANY_VERIFICATION_KEY = ['me', 'company-verification'] as const
+
+export const useCompanyVerification = () => useQuery({ queryKey: COMPANY_VERIFICATION_KEY, queryFn: fetchCompanyVerification })
+
+export const useCompanyVerified = () => {
+  const qc = useQueryClient()
+  return (next: CompanyVerification | null) => {
+    qc.setQueryData(COMPANY_VERIFICATION_KEY, next)
+    void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
+    void qc.invalidateQueries({ queryKey: ['profiles'] })
+  }
+}
+
+export const useRemoveCompanyVerification = () => {
+  const verified = useCompanyVerified()
+  return useMutation({
+    mutationFn: removeCompanyVerification,
+    onSuccess: () => {
+      verified(null)
+      showToast({ message: COMPANY_REMOVED, tone: 'success' })
+    },
+  })
+}
 
 export const useReferenceConsent = () => {
   const qc = useQueryClient()

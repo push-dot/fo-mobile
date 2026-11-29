@@ -180,3 +180,11 @@ export const uploadAvatarImage = async (file: { uri: string; fileName?: string |
 export const signOutSession = () => signOut()
 
 export const deleteAccountSession = () => deleteAccount()
+
+export const fetchCompanyVerification = () => api.me.companyVerification()
+
+export const sendCompanyCode = (email: string) => api.me.sendCompanyVerificationEmail(email)
+
+export const verifyCompanyMail = (email: string, code: string) => api.me.verifyCompany(email, code)
+
+export const removeCompanyVerification = () => api.me.removeCompanyVerification()

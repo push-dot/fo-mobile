@@ -1,5 +1,6 @@
 import type {
   Application,
+  CompanyVerification,
   Offer,
   OfferMessage,
   Post,
@@ -989,4 +990,34 @@ mock('POST', 'me/contact/email', ({ body }) => {
   if (email !== mailTo || codeOf(body) === '111111') return contactError(400, 'EMAIL_CODE_INVALID', { attemptsLeft: 4 })
   contact.email = email
   return { data: { email, verified: true } }
+})
+
+const FREE_MAIL = new Set(['gmail.com', 'naver.com', 'daum.net', 'hanmail.net', 'kakao.com', 'icloud.com', 'outlook.com', 'hotmail.com', 'yahoo.com'])
+const MOCK_COMPANIES: Record<string, string> = { 'moapay.co.kr': '모아페이' }
+let companyMailTo: string | null = null
+let companyVerification: CompanyVerification | null = null
+mock('GET', 'me/company-verification', () => ({ data: companyVerification }))
+mock('POST', 'me/company-verification/email', ({ body }) => {
+  const email = String((body as { email?: string } | undefined)?.email ?? '').trim().toLowerCase()
+  if (FREE_MAIL.has(email.split('@')[1] ?? '')) return contactError(422, 'FREE_MAIL_DOMAIN', { field: 'email' })
+  if (email.startsWith('taken@')) return contactError(409, 'EMAIL_IN_USE')
+  companyMailTo = email
+  return { status: 202, body: { data: { cooldownSeconds: 60, expiresAt: new Date(Date.now() + 600_000).toISOString() } } }
+})
+mock('POST', 'me/company-verification', ({ body }) => {
+  const email = String((body as { email?: string } | undefined)?.email ?? '')
+  if (email !== companyMailTo || codeOf(body) === '111111') return contactError(400, 'EMAIL_CODE_INVALID', { attemptsLeft: 4 })
+  const domain = email.split('@')[1] ?? ''
+  const now = new Date()
+  const expires = new Date(now)
+  expires.setFullYear(now.getFullYear() + 1)
+  const companyName = MOCK_COMPANIES[domain] ?? null
+  companyVerification = { email, emailDomain: domain, companyName, verifiedAt: now.toISOString(), expiresAt: expires.toISOString(), expired: false }
+  profile = { ...profile, verifiedCompany: companyName ? { name: companyName } : null }
+  return { data: companyVerification }
+})
+mock('DELETE', 'me/company-verification', () => {
+  companyVerification = null
+  profile = { ...profile, verifiedCompany: null }
+  return { status: 204, body: null }
 })
