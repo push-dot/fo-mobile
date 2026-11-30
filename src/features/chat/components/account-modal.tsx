@@ -1,18 +1,16 @@
-import { brandColor } from '@push/shared'
 import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { spacing } from '../../../theme'
 import { Icon, Menu, SettingsGroup, Text } from '@/shared/components'
 import { type Account } from '../api/schemas'
-import { TONES, useMemories, useMySettings, useUpdateSettings } from '@/features/my'
+import { Avatar, TONES, useMemories, useMySettings, useUpdateSettings } from '@/features/my'
 import { useChatAccount, useMe } from '../api/hooks'
 import { ACCOUNT_REFERENCE_NOTE, DEFAULT_DOC, ACCOUNT_REFERENCE_TITLE } from '../constants'
 import { accessLabel, accessMenu } from '../utils/access-mode'
 import { currentRole, toneLabel, toneMenu, usagePercent } from '../utils/account-menus'
 import { MEMORIES_COPY, memoryCount } from '../utils/memories'
 import GroupTitle from './group-title'
-import Mark from './mark'
 import Note from './note'
 import PageModal from './page-modal'
 
@@ -67,7 +65,7 @@ const AccountPage = ({ account, onPlan, onUsage, onMemories }: { account?: Accou
   return (
     <>
       <View style={styles.profile}>
-        <Mark text={me.given} color={brandColor(me.name)} size={76} round />
+        <Avatar name={me.name} url={me.avatarUrl} size={76} />
         <Text v="h2" style={styles.name}>
           {me.name}
         </Text>

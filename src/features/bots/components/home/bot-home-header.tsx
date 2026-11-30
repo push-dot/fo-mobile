@@ -12,6 +12,7 @@ const BotHomeHeader = ({
   topInset,
   label,
   name,
+  avatarUrl,
   onAccount,
   onNew,
   scrolled,
@@ -21,6 +22,7 @@ const BotHomeHeader = ({
   topInset: number
   label: string
   name: string
+  avatarUrl: string | null
   onAccount: () => void
   onNew: () => void
   scrolled: boolean
@@ -29,7 +31,7 @@ const BotHomeHeader = ({
   const c = useColors()
   const avatar = (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onAccount}>
-      <Avatar name={name} size={chrome.avatar} />
+      <Avatar name={name} url={avatarUrl} size={chrome.avatar} />
     </Pressable>
   )
   if (nativeBarItems)

@@ -23,6 +23,7 @@ const BotHomeScreen = () => {
       loading={list.isLoading}
       error={list.isError}
       accountName={me.name}
+      accountAvatar={me.avatarUrl}
       plan={account.data?.plan}
       onRetry={list.refetch}
       onDelete={remove}

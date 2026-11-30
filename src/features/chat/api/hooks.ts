@@ -46,7 +46,7 @@ export const useMe = () => {
   const session = useSession((s) => s.session)
   const profile = useQuery({ queryKey: ['me', 'profile'], queryFn: fetchMyProfile })
   const name = profile.data?.displayName ?? session?.user.displayName ?? '나'
-  return { name, given: name.length > 2 ? name.slice(-2) : name, profile: profile.data }
+  return { name, given: name.length > 2 ? name.slice(-2) : name, avatarUrl: profile.data?.avatarUrl ?? null, profile: profile.data }
 }
 
 export const useChatDocs = (enabled = true) =>
