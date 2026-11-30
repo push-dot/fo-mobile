@@ -1,12 +1,12 @@
 import { router } from 'expo-router'
-import { Pressable } from 'react-native'
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Text } from '@/shared/components'
 import { useCompanyVerification } from '../api/hooks'
 import { COMPANY_TITLE } from '../constants'
 import { companyVerificationState, companyVerificationValue } from '../utils'
 
-const CompanyVerifyRow = () => {
+const CompanyVerifyRow = ({ onPress = () => router.push('/settings/company'), style }: { onPress?: () => void; style?: StyleProp<ViewStyle> }) => {
   const { data: v, isLoading } = useCompanyVerification()
   if (isLoading) return null
   const value = companyVerificationValue(v)
@@ -14,8 +14,8 @@ const CompanyVerifyRow = () => {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${COMPANY_TITLE}, ${value}`}
-      onPress={() => router.push('/settings/company')}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, style, pressed && styles.pressed]}
     >
       <Text v="b2" weight="600" style={styles.label}>
         {COMPANY_TITLE}

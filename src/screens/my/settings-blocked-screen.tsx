@@ -2,7 +2,7 @@ import type { BlockedUser } from '@push/api-client'
 import { router } from 'expo-router'
 import { ActivityIndicator, ScrollView, View } from 'react-native'
 import { Avatar, BLOCKED_COPY, blockedLine, OFFER_MENU_COPY, RETRY_LABEL, useBlocked, useUnblock } from '@/features/my'
-import { Button, emptyNoteStyle, SettingsGroup, NativeTopBar, StatusNote, Text } from '@/shared/components'
+import { Button, SettingsGroup, HeaderSpacer, NativeTopBar, StatusNote, Text } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
 import { HIT_TARGET } from '@/theme'
 
@@ -40,13 +40,16 @@ const SettingsBlockedScreen = () => {
     <View style={styles.screen}>
       <NativeTopBar title={BLOCKED_COPY.title} onBack={() => router.back()} />
       {isPending ? (
-        <ActivityIndicator style={styles.spinner} />
+        <>
+          <HeaderSpacer />
+          <ActivityIndicator style={styles.spinner} />
+        </>
       ) : !rows ? (
-        <StatusNote lines={[OFFER_MENU_COPY.failed]} action={{ label: RETRY_LABEL, onPress: () => void refetch() }} style={emptyNoteStyle(140, false)} />
+        <StatusNote lines={[OFFER_MENU_COPY.failed]} action={{ label: RETRY_LABEL, onPress: () => void refetch() }} anchored />
       ) : rows.length === 0 ? (
-        <StatusNote lines={[BLOCKED_COPY.empty]} style={emptyNoteStyle(140, false)} />
+        <StatusNote lines={[BLOCKED_COPY.empty]} anchored />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <Text v="b2" color="t3" style={styles.intro}>
             {BLOCKED_COPY.intro}
           </Text>

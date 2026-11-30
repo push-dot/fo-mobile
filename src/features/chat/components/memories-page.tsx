@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { askConfirm, Button, emptyNoteStyle, GlassButton, SettingsGroup, StatusNote, Text, TextField } from '@/shared/components'
+import { askConfirm, Button, GlassButton, SettingsGroup, StatusNote, Text, TextField } from '@/shared/components'
 import { useClearMemories, useMemories, useRemoveMemory, useUpdateMemory } from '@/features/my'
 import { ago } from '../utils/ago'
 import { MEMORIES_COPY, MEMORY_MAX, memoryDraft } from '../utils/memories'
@@ -54,13 +54,13 @@ const MemoriesPage = () => {
       },
     })
   return (
-    <PageModal title={MEMORIES_COPY.title} tight page nav left={<GlassButton actions={[...back]} />}>
+    <PageModal title={MEMORIES_COPY.title} tight left={<GlassButton actions={[...back]} />}>
       {isPending ? (
         <ActivityIndicator style={styles.spinner} />
       ) : !data ? (
-        <StatusNote lines={[MEMORIES_COPY.failed]} action={{ label: MEMORIES_COPY.retry, onPress: () => void refetch() }} style={emptyNoteStyle(140, false)} />
+        <StatusNote lines={[MEMORIES_COPY.failed]} action={{ label: MEMORIES_COPY.retry, onPress: () => void refetch() }} anchored />
       ) : data.length === 0 ? (
-        <StatusNote lines={[MEMORIES_COPY.emptyTitle, MEMORIES_COPY.emptyBody]} style={emptyNoteStyle(140, false)} />
+        <StatusNote lines={[MEMORIES_COPY.emptyTitle, MEMORIES_COPY.emptyBody]} anchored />
       ) : (
         <>
           <Note style={styles.intro}>{MEMORIES_COPY.intro}</Note>

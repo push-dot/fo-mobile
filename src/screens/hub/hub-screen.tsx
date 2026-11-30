@@ -12,9 +12,9 @@ import {
   useProfileList,
   useViewerId,
 } from '@/features/hub'
-import { Badge, Button, Chip, ChipRow, FloatingHeader, GlassButton, SkeletonRows, StatusNote, Text, TopBar, emptyNoteStyle, useFloatingHeader } from '@/shared/components'
+import { Badge, Button, Chip, ChipRow, FloatingHeader, GlassButton, NativeTopBar, SkeletonRows, StatusNote, Text, headerActionItems, nativeBarItems, textBarItem, useFloatingHeader, type GlassAction } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
-import { spacing } from '@/theme'
+import { spacing, useColors } from '@/theme'
 
 const HEADER_GAP = Platform.OS === 'ios' ? 14 : 6
 
@@ -24,12 +24,16 @@ const HubScreen = () => {
   const setCategory = useHubFilterStore((s) => s.setCategory)
   const reset = useHubFilterStore((s) => s.reset)
 
-  const { scrolled, onHeight, onScroll, inset } = useFloatingHeader()
+  const { scrolled, onHeight, onScroll, inset: floatingInset } = useFloatingHeader()
+  const inset = Platform.OS === 'ios' ? 0 : floatingInset
+  const c = useColors()
   const viewerId = useViewerId()
   const list = useProfileList(category, sheet)
   const items = list.data?.pages.flatMap((p) => p.data) ?? []
   const summary = filterSummary(sheet)
   const emptyList = !list.isPending && !list.isError && items.length === 0
+
+  const search: GlassAction = { icon: 'search', label: '이름, 직무, 기술 검색', onPress: () => router.push({ pathname: '/search', params: { tab: 'people' } }) }
 
   const header = (
     <View>
@@ -52,8 +56,16 @@ const HubScreen = () => {
   return (
     <View style={styles.screen}>
       <FloatingHeader scrolled={scrolled} onHeight={onHeight}>
-      <TopBar
+      <NativeTopBar
         transparent
+        items={
+          nativeBarItems
+            ? [
+                ...(viewerId ? [textBarItem(c, '내 프로필', () => router.push(`/profiles/${viewerId}`), { separate: true })] : []),
+                ...(headerActionItems([search], c, true) ?? []),
+              ]
+            : undefined
+        }
         left={
           <Text v="h1" accessibilityRole="header">
             허브
@@ -64,7 +76,7 @@ const HubScreen = () => {
             {viewerId ? (
               <Button label="내 프로필" variant="secondary" size="sm" glass onPress={() => router.push(`/profiles/${viewerId}`)} />
             ) : null}
-            <GlassButton actions={[{ icon: 'search', label: '이름, 직무, 기술 검색', onPress: () => router.push({ pathname: '/search', params: { tab: 'people' } }) }]} />
+            <GlassButton actions={[search]} />
           </View>
         }
       />
@@ -87,7 +99,7 @@ const HubScreen = () => {
             <StatusNote
               lines={['조건에 맞는 프로필이 없어요.']}
               action={{ label: '필터 초기화', onPress: reset }}
-              style={emptyNoteStyle(140, false)}
+              anchored
             />
           )
         }

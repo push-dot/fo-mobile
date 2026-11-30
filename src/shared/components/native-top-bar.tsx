@@ -12,9 +12,12 @@ import TopBar from './top-bar'
 
 type Props = {
   title?: string
-  onBack: () => void
+  onBack?: () => void
+  left?: ReactElement
   right?: ReactNode
   actions?: GlassAction[]
+  items?: NativeStackHeaderItem[]
+  separate?: boolean
   titleView?: ReactElement
   transparent?: boolean
 }
@@ -51,35 +54,45 @@ const barItem = (a: GlassAction, c: Colors): NativeStackHeaderItem => {
   return { ...shared, type: 'menu', menu: { items } }
 }
 
-export const headerActionItems = (actions: GlassAction[], c: Colors): NativeStackHeaderItem[] | undefined =>
-  nativeBarItems && actions.every(headerSymbol) ? actions.map((a) => barItem(a, c)) : undefined
+export const headerActionItems = (actions: GlassAction[], c: Colors, separate = false): NativeStackHeaderItem[] | undefined =>
+  nativeBarItems && actions.every(headerSymbol) ? actions.map((a) => ({ ...barItem(a, c), ...(separate ? { sharesBackground: false } : {}) })) : undefined
 
-export const nativeHeaderOptions = (c: Colors, transparent = false): NativeStackNavigationOptions =>
+export const textBarItem = (c: Colors, label: string, onPress: () => void, opts: { fontSize?: number; disabled?: boolean; separate?: boolean; width?: number } = {}): NativeStackHeaderItem => ({
+  type: 'button',
+  label,
+  onPress,
+  disabled: opts.disabled,
+  width: opts.width,
+  ...(opts.separate ? { sharesBackground: false } : {}),
+  labelStyle: { ...fontFor('700'), fontWeight: '700', fontSize: opts.fontSize ?? 14, color: c.t1 },
+})
+
+export const nativeHeaderOptions = (c: Colors): NativeStackNavigationOptions =>
   ios
     ? {
         headerShown: true,
         title: '',
-        headerTransparent: transparent,
+        headerTransparent: true,
         headerBackButtonDisplayMode: 'minimal',
         headerShadowVisible: false,
         headerTintColor: c.t1,
-        headerStyle: transparent ? undefined : { backgroundColor: c.bg },
         headerTitleStyle: { ...fontFor('700'), fontSize: type.h3.fontSize, color: c.t1 },
       }
     : {}
 
-const NativeTopBar = ({ title, onBack, right, actions, titleView, transparent = false }: Props) => {
+const NativeTopBar = ({ title, onBack, left, right, actions, items: barItems, separate = false, titleView, transparent = false }: Props) => {
   const c = useColors()
   const glass = actions?.length ? <GlassButton actions={actions} /> : undefined
-  if (!ios) return <TopBar title={title} onBack={onBack} right={right ?? glass} left={titleView} transparent={transparent} />
-  const items = actions?.length ? headerActionItems(actions, c) : undefined
+  if (!ios) return <TopBar title={title} onBack={onBack} right={right ?? glass} left={left ?? titleView} transparent={transparent} />
+  const items = barItems ?? (actions?.length ? headerActionItems(actions, c, separate) : undefined)
   const custom = right ?? glass
   return (
     <Stack.Screen
       options={{
-        ...nativeHeaderOptions(c, transparent),
+        ...nativeHeaderOptions(c),
         title: title ?? '',
         headerTitle: titleView ? () => titleView : undefined,
+        unstable_headerLeftItems: left ? () => [{ type: 'custom', element: left, hidesSharedBackground: true }] : undefined,
         unstable_headerRightItems: items
           ? () => items
           : custom

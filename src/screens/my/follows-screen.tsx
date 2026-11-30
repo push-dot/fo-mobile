@@ -13,7 +13,8 @@ import {
   useMyFollowers,
   useMyFollows,
 } from '@/features/my'
-import { GlassField, Icon, Text, NativeTopBar } from '@/shared/components'
+import { GlassField, Icon, Text, HeaderSpacer,
+  NativeTopBar } from '@/shared/components'
 import { inputReset } from '@/shared/components/text-field-metrics'
 import { useXlChrome } from '@/shared/components/xl-chrome'
 import { StyleSheet } from 'react-native-unistyles'
@@ -52,34 +53,41 @@ const FollowsScreen = () => {
         onBack={() => router.back()}
         right={<View style={styles.spacer(button)} />}
       />
-      {following ? (
-        <GlassField style={styles.search}>
-          <Icon name="search" size={18} color="t3" />
-          <TextInput
-            accessibilityLabel="이름이나 직무로 찾기"
-            value={q}
-            onChangeText={setQ}
-            placeholder="이름이나 직무로 찾기"
-            placeholderTextColor={c.t4}
-            style={styles.input}
-          />
-        </GlassField>
-      ) : null}
       {query.isLoading ? (
-        <ListSkeleton />
+        <>
+          <HeaderSpacer />
+          <ListSkeleton />
+        </>
       ) : (
         <LegendList
+          recycleItems={false}
           data={people}
           keyExtractor={(p) => p.userId}
           renderItem={renderItem}
           estimatedItemSize={72}
           extraData={following}
           keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.list}
           ListHeaderComponent={
-            <Text v="c1" weight="600" color="t2" style={styles.count}>
-              {query.data?.page.total ?? people.length}명
-            </Text>
+            <>
+              {following ? (
+                <GlassField style={styles.search}>
+                  <Icon name="search" size={18} color="t3" />
+                  <TextInput
+                    accessibilityLabel="이름이나 직무로 찾기"
+                    value={q}
+                    onChangeText={setQ}
+                    placeholder="이름이나 직무로 찾기"
+                    placeholderTextColor={c.t4}
+                    style={styles.input}
+                  />
+                </GlassField>
+              ) : null}
+              <Text v="c1" weight="600" color="t2" style={styles.count}>
+                {query.data?.page.total ?? people.length}명
+              </Text>
+            </>
           }
           ListEmptyComponent={
             following ? (

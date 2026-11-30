@@ -17,7 +17,7 @@ const SettingsCareerScreen = () => {
     <View style={styles.root}>
       <NativeTopBar title="커리어 상태" onBack={() => router.back()} />
       {s ? (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <SettingsGroup note={current?.sub(count)}>
             <SettingsRow label={current?.label ?? ''} picker onPress={() => router.push({ pathname: '/settings/pick', params: { kind: 'career' } })} />
           </SettingsGroup>

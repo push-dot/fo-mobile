@@ -17,6 +17,7 @@ import { initialWindowMetrics, SafeAreaInsetsContext, useSafeAreaInsets } from '
 import type { Career, CareerStatus, JobCategory, Profile } from '@push/api-client'
 import {
   Avatar,
+  CompanyVerifyRow,
   careerDeleteBody,
   careerDeleteCopy,
   careerPeriod,
@@ -30,6 +31,7 @@ import {
   dateToYm,
   ymToDate,
   SheetHeader,
+  SheetPushed,
   SKILL_CATALOG,
   skillSuggestions,
   tenureLabel,
@@ -273,6 +275,13 @@ const EditBasic = ({ p }: { p: Profile }) => {
           </View>
           <Switch label="제안 받기" value={offers} onValueChange={setOffers} />
         </View>
+        <CompanyVerifyRow
+          style={styles.companyRow}
+          onPress={() => {
+            router.back()
+            router.push('/settings/company')
+          }}
+        />
       </ScrollView>
     </>
   )
@@ -644,7 +653,7 @@ const EditSkills = ({ p }: { p: Profile }) => {
   )
 }
 
-const EditProfileScreen = ({ section }: { section: ProfileSection }) => {
+const EditProfileScreen = ({ section, pushed = false }: { section: ProfileSection; pushed?: boolean }) => {
   const raw = useSafeAreaInsets()
   const insets = { ...raw, bottom: Platform.OS === 'ios' ? (initialWindowMetrics?.insets.bottom ?? 0) : raw.bottom }
   const keyboardUp = useKeyboardHeight() > 0
@@ -655,7 +664,7 @@ const EditProfileScreen = ({ section }: { section: ProfileSection }) => {
   return (
     <View style={styles.flex}>
       <KeyboardAvoidingView behavior="padding" style={styles.screen(insets.top, insets.bottom, keyboardUp)}>
-        {p ? <Form p={p} /> : <SkeletonRows {...LOADING_ROWS} />}
+        <SheetPushed value={pushed}>{p ? <Form p={p} /> : <SkeletonRows {...LOADING_ROWS} />}</SheetPushed>
       </KeyboardAvoidingView>
       {Platform.OS === 'ios' ? (
         <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
@@ -711,6 +720,7 @@ const styles = StyleSheet.create((theme) => ({
   headlineInput: { paddingRight: 44 },
   counter: { position: 'absolute', right: theme.spacing[4], top: 0, bottom: 0, justifyContent: 'center' },
   selectRow: { flexDirection: 'row', gap: theme.spacing[3] },
+  companyRow: { marginHorizontal: 0 },
   offerRow: {
     minHeight: 56,
     borderRadius: theme.radius.md,

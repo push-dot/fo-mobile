@@ -55,7 +55,7 @@ const IOS_PICKER = Platform.OS === 'ios'
 const Screen = ({ title, children }: { title: string; children: ReactNode }) => (
   <View style={styles.screen}>
     <NativeTopBar title={title} onBack={() => router.back()} />
-    <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>{children}</ScrollView>
   </View>
 )
 

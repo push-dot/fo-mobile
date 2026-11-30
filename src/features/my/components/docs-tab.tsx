@@ -1,17 +1,17 @@
 import { LegendList } from '@legendapp/list/react-native'
+import type { ReactNode } from 'react'
 import { router, useIsFocused } from 'expo-router'
 import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { useQueryClient } from '@tanstack/react-query'
 import { fileSize, monthDay } from '@push/shared'
-import { Button, Icon, Spinner, Text } from '@/shared/components'
+import { Button, EmptyArea, Icon, Spinner, Text } from '@/shared/components'
 import { displayName } from '@/shared/utility/display-name'
 import { useDocuments, useIngestJob, useMyApplications, useSources, useUpload } from '../api/hooks'
 import { INGEST_TEXT, PUSH_CARD_WIDTH } from '../constants'
 import { pickResume, showImportMenu, useFileMenu, useImportRequest, useUndoRemove } from '../hooks'
 import type { HubDocument, MySource, ScrollUnderBar } from '../types'
 import { isJobSettled, PUSH_DOCS_TITLE, pushCardLines, pushSeeAll, RETRY_LABEL, UPLOADS_TITLE } from '../utils'
-import { TAB_EMPTY_LIFT } from './empty'
 import FitRing from './fit-ring'
 import ListTitle from './list-title'
 import Row from './row'
@@ -131,13 +131,19 @@ const DocsTab = ({ top = 0, onScroll, lead }: ScrollUnderBar) => {
   useImportRequest(pickFile)
   const renderDoc = ({ item }: { item: MySource }) => <DocRow doc={item} live={focused} />
 
-  if (isLoading) return <ActivityIndicator style={styles.loading} />
+  const shell = (body: ReactNode) => (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.shell(top)}>
+      {lead}
+      {body}
+    </ScrollView>
+  )
+  if (isLoading) return shell(<ActivityIndicator style={styles.loading} />)
   const docs = (data?.data ?? []).filter((d) => !hidden.includes(d.id))
   const pushDocs = push.data?.data ?? []
   const preview = pushDocs.slice(0, 3)
   if (docs.length === 0 && preview.length === 0 && !upload && !push.isLoading) {
-    return (
-      <View style={styles.empty}>
+    return shell(
+      <EmptyArea style={styles.empty}>
         <Text v="h2" style={styles.center}>
           아직 Push 프로필이 없어요
         </Text>
@@ -148,13 +154,14 @@ const DocsTab = ({ top = 0, onScroll, lead }: ScrollUnderBar) => {
           <Button label="Bot 채팅에서 만들기" onPress={openChat} />
           <Button label="가진 이력서 올리기" variant="secondary" onPress={pickFile} />
         </View>
-      </View>
+      </EmptyArea>,
     )
   }
 
   return (
     <View style={styles.screen}>
       <LegendList
+        recycleItems={false}
         data={docs}
         keyExtractor={(d) => d.id}
         renderItem={renderDoc}
@@ -270,14 +277,13 @@ const styles = StyleSheet.create((theme) => ({
   empty: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: theme.spacing[2],
     paddingHorizontal: EMPTY_INSET,
-    paddingBottom: TAB_EMPTY_LIFT,
   },
   center: { textAlign: 'center' },
   emptyActions: { alignSelf: 'stretch', gap: theme.spacing[2], marginTop: 18 },
   screen: { flex: 1 },
+  shell: (top: number) => ({ flexGrow: 1, paddingTop: top }),
   list: (top: number) => ({ paddingTop: top, paddingBottom: theme.spacing[6] }),
   pushHead: {
     flexDirection: 'row',

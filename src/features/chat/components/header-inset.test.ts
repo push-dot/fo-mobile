@@ -20,8 +20,10 @@ describe('PageModal nav prop', () => {
     expect(read('page-modal.tsx')).not.toContain('left != null')
   })
 
-  it('marks only the plan page (PlanUltra, PlanUpgrade) as nav', () => {
-    expect(read('plan-page.tsx').match(/\bnav\b\s*(?:\n|left=)/g)).toHaveLength(1)
+  it('marks only the full-screen plan page as nav; pages inside the account sheet keep the sheet inset', () => {
+    expect(read('plan-page.tsx')).toContain('nav={!inSheet}')
+    expect(read('usage-page.tsx')).not.toMatch(/\bnav\b/)
+    expect(read('memories-page.tsx')).not.toMatch(/\bnav\b/)
   })
 
   it('draws the material picker as a regular modal whose list stops at the shared sheet max height', () => {

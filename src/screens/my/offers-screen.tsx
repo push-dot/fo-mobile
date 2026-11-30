@@ -34,7 +34,6 @@ const ArchivedRow = ({ count }: { count: number }) => (
   </View>
 )
 
-const LIST_END = 40
 
 const OffersScreen = () => {
   const [box, setBox] = useState<Box>('received')
@@ -48,30 +47,33 @@ const OffersScreen = () => {
   return (
     <View style={styles.screen}>
       <NativeTopBar title={box === 'received' ? '받은 제안' : '제안함'} onBack={() => router.back()} />
-      <View style={styles.segment}>
-        <SegmentedControl
-          items={[
-            { key: 'received', label: `받은 제안 ${n(received)}` },
-            { key: 'sent', label: `보낸 제안 ${n(sent)}` },
-          ]}
-          value={box}
-          onChange={setBox}
-        />
-      </View>
       <LegendList
+        recycleItems={false}
         data={q.data?.data ?? []}
         keyExtractor={(o) => o.id}
         renderItem={renderItem}
         estimatedItemSize={84}
         extraData={box}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <View style={styles.segment}>
+            <SegmentedControl
+              items={[
+                { key: 'received', label: `받은 제안 ${n(received)}` },
+                { key: 'sent', label: `보낸 제안 ${n(sent)}` },
+              ]}
+              value={box}
+              onChange={setBox}
+            />
+          </View>
+        }
         ListEmptyComponent={
           q.isLoading ? (
             <SkeletonRows {...OFFER_SKELETON} />
           ) : q.data ? (
             <Empty
               text={box === 'received' ? '아직 받은 제안이 없어요.' : '아직 보낸 제안이 없어요.'}
-              lift={LIST_END}
               action={box === 'received' ? OFFER_EMPTY_ACTION : undefined}
               onAction={box === 'received' ? () => router.push('/edit-profile/basic') : undefined}
             />

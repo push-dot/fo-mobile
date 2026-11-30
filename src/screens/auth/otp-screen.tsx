@@ -29,7 +29,7 @@ import {
   verifyPhoneCode,
 } from '@/features/auth'
 import { useSession } from '@/shared/infrastructure'
-import { Button, CtaBar, Text, NativeTopBar, useKeyboardHeight } from '@/shared/components'
+import { Button, CtaBar, Text, HeaderSpacer, NativeTopBar, useKeyboardHeight } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
 
 const OtpScreen = () => {
@@ -131,6 +131,7 @@ const OtpScreen = () => {
     return (
       <View style={styles.screen}>
         <NativeTopBar onBack={() => router.back()} />
+        <HeaderSpacer />
         <View style={styles.body}>
           <Text accessibilityRole="header" v="h1" style={styles.title}>
             {TOO_MANY_TITLE}
@@ -152,6 +153,7 @@ const OtpScreen = () => {
   return (
     <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.screen}>
       <NativeTopBar onBack={() => router.back()} />
+      <HeaderSpacer />
       <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.body}>
         {email ? (
           <View style={styles.pill}>
