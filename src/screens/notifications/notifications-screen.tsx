@@ -15,12 +15,14 @@ import {
   useNotifications,
   useReadNotifications,
 } from '@/features/notifications'
-import { Button, ScreenBar, Skeleton, SkeletonRows, StatusNote, Text } from '@/shared/components'
+import { Button, ScreenBar, Skeleton, SkeletonRows, StatusNote, Text, textBarItem } from '@/shared/components'
+import { useColors } from '@/theme'
 import { useXlChrome } from '@/shared/components/xl-chrome'
 
 type Row = { type: 'header'; key: string; title: string; first: boolean } | { type: 'item'; key: string; n: AppNotification }
 
 const NotificationsScreen = () => {
+  const c = useColors()
   const q = useNotifications()
   const read = useReadNotifications()
   const { button } = useXlChrome()
@@ -54,10 +56,12 @@ const NotificationsScreen = () => {
           onBack: () => router.back(),
           pillRight: true,
           right: <Button label="모두 읽음" variant="secondary" size="sm" glass paddingX={18} style={styles.allRead(button)} disabled={!q.isPending && !unread} onPress={() => read.mutate('all')} />,
+          items: [textBarItem(c, '모두 읽음', () => read.mutate('all'), { disabled: !q.isPending && !unread })],
         }}
       >
         {({ topInset }) => (
         <LegendList
+          recycleItems={false}
           data={rows}
           keyExtractor={(r) => r.key}
           getItemType={(r) => r.type}
@@ -78,12 +82,11 @@ const NotificationsScreen = () => {
                 알림을 불러오지 못했어요. 잠시 후 다시 열어 주세요.
               </Text>
             ) : (
-              <View style={styles.empty}>
-                <StatusNote
-                  lines={[NOTIFICATION_EMPTY]}
-                  action={settingsVisible ? { label: NOTIFICATION_SETTINGS_LABEL, onPress: openNotificationSettings } : undefined}
-                />
-              </View>
+              <StatusNote
+                anchored
+                lines={[NOTIFICATION_EMPTY]}
+                action={settingsVisible ? { label: NOTIFICATION_SETTINGS_LABEL, onPress: openNotificationSettings } : undefined}
+              />
             )
           }
         />
@@ -101,7 +104,6 @@ const styles = StyleSheet.create((theme) => ({
   list: (paddingTop: number) => ({ flexGrow: 1, paddingTop }),
   skeleton: { paddingHorizontal: theme.spacing[6], paddingVertical: theme.spacing[2] },
   error: { textAlign: 'center', marginTop: 40 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing[2], paddingVertical: 60, paddingHorizontal: 32 },
 }))
 
 export default NotificationsScreen

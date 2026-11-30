@@ -18,7 +18,7 @@ import {
   useViewerBox,
 } from '@/features/my'
 import { openPostingBot } from '@/features/bots'
-import { CtaBar, Badge, Button, Chip, emptyNoteStyle, Icon, Skeleton, StatusNote, Text, NativeTopBar } from '@/shared/components'
+import { CtaBar, Badge, Button, Chip, Icon, Skeleton, StatusNote, Text, HeaderSpacer, NativeTopBar } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
 
 type Box = 'received' | 'sent'
@@ -35,6 +35,7 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
         <NativeTopBar onBack={() => router.back()} />
         {isLoading ? (
           <View style={styles.loading}>
+            <HeaderSpacer />
             <Skeleton width="60%" height={24} />
             <Skeleton width="100%" height={96} />
           </View>
@@ -42,7 +43,7 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
           <StatusNote
             lines={[OFFER_MENU_COPY.failed]}
             action={{ label: RETRY_LABEL, onPress: () => void refetch() }}
-            style={emptyNoteStyle(140)}
+            anchored
           />
         ) : null}
       </View>
@@ -63,6 +64,7 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
         actions={menu ? [{ icon: 'more', label: '더 보기', menu }] : undefined}
       />
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >

@@ -85,7 +85,7 @@ const CompanyVerifyScreen = () => {
     <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.root}>
       <NativeTopBar title={COMPANY_TITLE} onBack={() => router.back()} />
       {isLoading ? null : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
           {v ? (
             <View style={styles.card}>
               <Text v="c1" weight="700" color={state === 'EXPIRED' ? 'red' : 'ac'}>

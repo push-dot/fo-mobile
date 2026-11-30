@@ -3,7 +3,7 @@ import { LegendList } from '@legendapp/list/react-native'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { MyPostsSort } from '@push/api-client'
-import { Icon, Text, NativeTopBar } from '@/shared/components'
+import { Icon, Text, HeaderSpacer, NativeTopBar } from '@/shared/components'
 import { Empty, emptyCta, ListSkeleton, postedAt, postsMenu, postsTitle, usePostsList, type PostsView, POST_CATEGORIES } from '@/features/my'
 import { StyleSheet } from 'react-native-unistyles'
 
@@ -22,12 +22,17 @@ const MyPostsScreen = () => {
         actions={[{ icon: 'more', label: '더 보기', menu: postsMenu({ view, sort }, { view: setView, sort: setSort }) }]}
       />
       {query.isLoading ? (
-        <ListSkeleton />
+        <>
+          <HeaderSpacer />
+          <ListSkeleton />
+        </>
       ) : (
         <LegendList
+          recycleItems={false}
           data={posts}
           keyExtractor={(p) => p.id}
           estimatedItemSize={92}
+          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <Text v="c1" weight="600" color="t2" style={styles.count}>

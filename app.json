@@ -70,7 +70,8 @@
           }
         }
       ],
-      "./modules/push-a2ui/app.plugin.js"
+      "./modules/push-a2ui/app.plugin.js",
+      "./plugins/tab-icons.js"
     ],
     "scheme": "push",
     "experiments": {

@@ -42,12 +42,11 @@ import {
   askConfirm,
   Badge,
   Button,
-  emptyNoteStyle,
   Icon,
   showToast,
   StatusNote,
   Text,
-  NativeTopBar,
+  HeaderSpacer, NativeTopBar,
 } from '@/shared/components'
 import { spacing } from '@/theme'
 
@@ -154,12 +153,15 @@ const PushDocScreen = ({ id, jobId }: { id: string; jobId?: string }) => {
         <StatusNote
           lines={[LOAD_FAILED]}
           action={{ label: RETRY_LABEL, onPress: () => void doc.refetch() }}
-          style={emptyNoteStyle(140)}
+          anchored
         />
       ) : doc.isLoading || !item || !lines ? (
-        <ListSkeleton />
+        <>
+          <HeaderSpacer />
+          <ListSkeleton />
+        </>
       ) : (
-        <ScrollView contentContainerStyle={[styles.content, !!application && styles.contentWithCta]}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.content, !!application && styles.contentWithCta]}>
           <View style={[styles.hero, !!application && styles.heroWithApplication]}>
             <Avatar name={me?.displayName ?? ''} url={me?.avatarUrl ?? null} size={84} />
             <Text v="h1" style={styles.name}>

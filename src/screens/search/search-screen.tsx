@@ -188,9 +188,9 @@ const SearchScreen = ({ initialTab = 'postings' }: { initialTab?: SearchTab }) =
             loading ? (
               <SkeletonRows {...SEARCH_SKELETON} />
             ) : active.isError ? (
-              <StatusNote lines={SEARCH_ERROR_LINES} action={{ label: SEARCH_RETRY_LABEL, onPress: () => active.refetch() }} style={styles.error} />
+              <StatusNote lines={SEARCH_ERROR_LINES} action={{ label: SEARCH_RETRY_LABEL, onPress: () => active.refetch() }} anchored />
             ) : active.isSuccess ? (
-              <StatusNote lines={[SEARCH_EMPTY]} style={styles.error} />
+              <StatusNote lines={[SEARCH_EMPTY]} anchored />
             ) : undefined
           }
         />
@@ -217,7 +217,6 @@ const styles = StyleSheet.create((theme) => ({
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.spacing[5], paddingTop: theme.spacing[4], paddingBottom: theme.spacing[1] },
   sortTrigger: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[1], minHeight: 44 },
   sortStatic: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[1] },
-  error: { flex: 1, justifyContent: 'center' },
 }))
 
 export default SearchScreen

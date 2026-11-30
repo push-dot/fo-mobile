@@ -3,11 +3,11 @@ import { type ReactElement } from 'react'
 import { LegendList } from '@legendapp/list/react-native'
 import { ActivityIndicator, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import type { Posting, PostingFilters } from '@push/api-client'
-import { JobCard, StatusNote, emptyNoteStyle } from '../../../shared/components'
+import { JobCard, StatusNote } from '../../../shared/components'
 import { prefetchPosting, usePostingPages, useToggleBookmark } from '../api/hooks'
 import { JOBS_EMPTY_LINES, RESET_FILTERS_LABEL } from '../constants'
 import { StyleSheet } from 'react-native-unistyles'
-import { gridCardWidth, gridFillWidth } from '../utils/grid'
+import { gridFillWidth } from '../utils/grid'
 import PostingGridSkeleton from './posting-grid-skeleton'
 
 type Props = {
@@ -26,11 +26,15 @@ const GridCard = ({ posting, width, onBookmark }: { posting: Posting; width: num
 
 const PostingGrid = ({ filters, header, onReset, topInset = 0, onScroll }: Props) => {
   const { width } = useWindowDimensions()
-  const cardWidth = gridCardWidth(width)
+  const cardWidth = gridFillWidth(width)
   const q = usePostingPages(filters)
   const toggleBookmark = useToggleBookmark()
   const items = q.data?.pages.flatMap((p) => p.data) ?? []
-  const renderItem = ({ item }: { item: Posting }) => <GridCard posting={item} width={cardWidth} onBookmark={toggleBookmark} />
+  const renderItem = ({ item, index }: { item: Posting; index: number }) => (
+    <View style={styles.cell(index % 2 === 1)}>
+      <GridCard posting={item} width={cardWidth} onBookmark={toggleBookmark} />
+    </View>
+  )
   return (
     <LegendList
       data={items}
@@ -41,7 +45,6 @@ const PostingGrid = ({ filters, header, onReset, topInset = 0, onScroll }: Props
       contentInsetAdjustmentBehavior="never"
       ListHeaderComponent={header}
       ListHeaderComponentStyle={styles.bleed}
-      columnWrapperStyle={styles.columns}
       contentContainerStyle={styles.content(topInset)}
       onScroll={onScroll}
       scrollEventThrottle={64}
@@ -52,14 +55,14 @@ const PostingGrid = ({ filters, header, onReset, topInset = 0, onScroll }: Props
       ListEmptyComponent={
         <View style={styles.empty}>
         {q.isPending ? (
-          <PostingGridSkeleton cardWidth={gridFillWidth(width)} />
+          <PostingGridSkeleton cardWidth={cardWidth} />
         ) : q.isError ? (
-          <StatusNote lines={['공고를 불러오지 못했어요.', '잠시 후 다시 열어 주세요.']} style={emptyNoteStyle(160)} />
+          <StatusNote lines={['공고를 불러오지 못했어요.', '잠시 후 다시 열어 주세요.']} anchored />
         ) : (
           <StatusNote
             lines={JOBS_EMPTY_LINES}
             action={onReset ? { label: RESET_FILTERS_LABEL, onPress: onReset } : undefined}
-            style={emptyNoteStyle(160)}
+            anchored
           />
         )}
         </View>
@@ -70,9 +73,9 @@ const PostingGrid = ({ filters, header, onReset, topInset = 0, onScroll }: Props
 }
 
 const styles = StyleSheet.create((theme) => ({
-  gap: { height: 22 },
+  gap: { height: 34 },
   bleed: { marginHorizontal: -theme.spacing[5] },
-  columns: { gap: theme.spacing[3] },
+  cell: (right: boolean) => ({ alignItems: right ? 'flex-end' : 'flex-start' }),
   content: (topInset: number) => ({ flexGrow: 1, paddingTop: topInset, paddingBottom: 32, paddingHorizontal: theme.spacing[5] }),
   empty: { marginHorizontal: -theme.spacing[5], flex: 1 },
   more: { marginTop: theme.spacing[2] },

@@ -1,7 +1,19 @@
 import { Stack } from 'expo-router'
+import { nativeHeaderOptions } from '@/shared/components'
+import { tabStackScreens } from '@/shared/navigation/tab-stack-screens'
+import { useColors } from '@/theme'
 
 export const unstable_settings = { anchor: 'my' }
 
-const TabStack = () => <Stack screenOptions={{ headerShown: false }} />
+const TabStack = () => {
+  const c = useColors()
+  const bar = nativeHeaderOptions(c)
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="my" options={bar} />
+      {tabStackScreens(bar)}
+    </Stack>
+  )
+}
 
 export default TabStack

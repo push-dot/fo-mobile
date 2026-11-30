@@ -11,7 +11,6 @@ import { CAREER_STATUSES, JOB_CATEGORIES, PROFILE_ACTIONS_TOP, PROFILE_NAME_TOP 
 import type { ProfileSection } from '../types'
 import { careerPeriod, profileCountLabels, tenureLabel } from '../utils'
 import Avatar from './avatar'
-import CompanyVerifyRow from './company-verify-row'
 
 
 const LOADING_ROWS = {
@@ -114,7 +113,6 @@ const ProfileTab = ({ share = true, onExport, exporting }: { share?: boolean; on
         </View>
       </View>
 
-      <CompanyVerifyRow />
 
       <Section title="소개" onEdit={() => edit('intro')} gap={spacing[2]}>
         <Text v="b2" color={p.intro ? 't2' : 't3'}>

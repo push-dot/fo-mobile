@@ -1,6 +1,3 @@
-import { Platform } from 'react-native'
-import { initialWindowMetrics } from 'react-native-safe-area-context'
+export const EMPTY_SCREEN_TOP = 276
 
-const HOME_INSET = Platform.OS === 'ios' ? (initialWindowMetrics?.insets.bottom ?? 0) : 0
-
-export const emptyNoteStyle = (lift: number, homeInset = true) => ({ flex: 1, justifyContent: 'center', paddingBottom: lift - (homeInset ? HOME_INSET : 0) }) as const
+export const emptyAreaPadding = (windowTop: number) => Math.max(0, EMPTY_SCREEN_TOP - windowTop)

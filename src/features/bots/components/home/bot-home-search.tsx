@@ -1,7 +1,7 @@
 import { LegendList } from '@legendapp/list/react-native'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Highlight, Mascot, Text } from '@/shared/components'
+import { EmptyArea, Highlight, Mascot, Text } from '@/shared/components'
 import { spacing, type } from '../../../../theme'
 import type { Bot, BotId, BotSearch, LocalActivity } from '../../types'
 import { botRow } from '../../utils/live-state'
@@ -57,7 +57,6 @@ const BotHomeSearch = ({
     paddingTop: top,
     paddingBottom: centred ? bottom : Math.max(LIST_BOTTOM, bottom + SEARCH_MESSAGE_GAP),
     flexGrow: centred ? 1 : 0,
-    justifyContent: centred ? ('center' as const) : ('flex-start' as const),
   }
   const center = { textAlign: 'center' as const, fontSize: type.b2.fontSize, lineHeight: type.b2.lineHeight, paddingHorizontal: spacing[6] }
   const sect = { fontSize: chrome.sectSize, lineHeight: chrome.sectLine, paddingTop: 6, paddingBottom: spacing[1], paddingHorizontal: spacing[5] }
@@ -131,9 +130,11 @@ const BotHomeSearch = ({
       contentContainerStyle={pad}
       ListEmptyComponent={
         hint || empty ? (
-          <Text allowFontScaling={chrome.noScale} color="t3" style={center}>
-            {hint ? SEARCH_HINT : SEARCH_EMPTY}
-          </Text>
+          <EmptyArea>
+            <Text allowFontScaling={chrome.noScale} color="t3" style={center}>
+              {hint ? SEARCH_HINT : SEARCH_EMPTY}
+            </Text>
+          </EmptyArea>
         ) : null
       }
     />

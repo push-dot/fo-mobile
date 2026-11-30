@@ -3,7 +3,7 @@ import { LegendList } from '@legendapp/list/react-native'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { OFFER_ARCHIVED_NOTE, OFFER_MENU_COPY, OfferRow, RETRY_LABEL, useArchivedOffers } from '@/features/my'
-import { emptyNoteStyle, SkeletonRows, StatusNote, Text, NativeTopBar } from '@/shared/components'
+import { SkeletonRows, StatusNote, Text, NativeTopBar } from '@/shared/components'
 import type { SkeletonRowsShape } from '@/shared/components'
 import { radius } from '@/theme'
 
@@ -22,10 +22,12 @@ const ArchivedOffersScreen = () => {
     <View style={styles.screen}>
       <NativeTopBar title="보관한 제안" onBack={() => router.back()} />
       <LegendList
+        recycleItems={false}
         data={q.data?.data ?? []}
         keyExtractor={(o) => o.id}
         renderItem={({ item }) => <OfferRow o={item} box="received" archived />}
         estimatedItemSize={84}
+        contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={
           <Text
             v="b2"
@@ -39,7 +41,7 @@ const ArchivedOffersScreen = () => {
           q.isLoading ? (
             <SkeletonRows {...OFFER_SKELETON} />
           ) : q.isError && !q.data ? (
-            <StatusNote lines={[OFFER_MENU_COPY.failed]} action={{ label: RETRY_LABEL, onPress: () => void q.refetch() }} style={emptyNoteStyle(140)} />
+            <StatusNote lines={[OFFER_MENU_COPY.failed]} action={{ label: RETRY_LABEL, onPress: () => void q.refetch() }} anchored />
           ) : null
         }
       />

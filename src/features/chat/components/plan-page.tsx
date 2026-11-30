@@ -56,7 +56,7 @@ const LinkRow = ({ label, onPress }: { label: string; onPress: () => void }) => 
   </Pressable>
 )
 
-const PlanPage = () => {
+const PlanPage = ({ inSheet = false }: { inSheet?: boolean }) => {
   const account = useChatAccount(true).data
   const purchase = usePersonalPurchase()
   const open = paymentsOpen(account)
@@ -69,8 +69,8 @@ const PlanPage = () => {
     <PageModal
       title="플랜"
       tight
-      page
-      nav
+      page={!inSheet}
+      nav={!inSheet}
       left={<GlassButton actions={[...back]} />}
       footer={
         account?.plan === 'ULTRA' ? (
