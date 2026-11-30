@@ -83,6 +83,7 @@ const BotHomeView = ({
   loading,
   error,
   accountName,
+  accountAvatar,
   plan,
   onRetry,
   onDelete,
@@ -96,6 +97,7 @@ const BotHomeView = ({
   loading: boolean
   error: boolean
   accountName: string
+  accountAvatar: string | null
   plan: string | undefined
   onRetry: () => void
   onDelete: (bot: CompanyBot) => Promise<void>
@@ -158,6 +160,7 @@ const BotHomeView = ({
           topInset={insets.top}
           label={accountLabel(accountName, plan)}
           name={accountName}
+          avatarUrl={accountAvatar}
           onAccount={() => router.push(accountPath())}
           onNew={() => void openBotNew()}
           scrolled={scrolled}
