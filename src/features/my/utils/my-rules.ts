@@ -39,6 +39,7 @@ export const deleteDocCopy = (fileName: string) => {
 
 export const DELETE_REFERENCED = '경력 기록에서 쓰고 있어 지울 수 없어요'
 export const RESTORE_FAILED = '되돌리지 못했어요'
+export const DELETE_FAILED_BODY = '잠시 후 다시 시도해 주세요.'
 
 export const careerDeleteCopy = {
   title: '이 경력을 삭제할까요?',

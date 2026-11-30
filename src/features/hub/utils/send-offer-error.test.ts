@@ -15,6 +15,10 @@ describe('sendOfferError', () => {
     )
   })
 
+  it('asks for company verification when the sender is not verified', () => {
+    expect(sendOfferError(new ApiError('unverified', 'COMPANY_NOT_VERIFIED', 403))).toBe('회사 인증을 해야 제안할 수 있어요.')
+  })
+
   it('keeps the other messages', () => {
     expect(sendOfferError(new ApiError('dup', 'CONFLICT', 409))).toBe('이미 제안을 보냈어요.')
     expect(sendOfferError(new Error('x'))).toBe('제안을 보내지 못했어요. 잠시 후 다시 시도해 주세요.')

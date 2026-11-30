@@ -2,8 +2,8 @@ import { router } from 'expo-router'
 import { Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useShareFile } from '@/features/chat'
-import { ProfileTab, useMyProfile } from '@/features/my'
-import { offerState, ProfileAction, profileShareMessage, useFollow, useProfile, useViewerId } from '@/features/hub'
+import { companyVerificationState, ProfileTab, useCompanyVerification, useMyProfile } from '@/features/my'
+import { offerState, ProfileAction, profileShareMessage, useFollow, useProfile, useViewerId, useViewerUser, viewerCanOffer } from '@/features/hub'
 import { DetailWebView, FloatingHeader, Glass, Text, NativeTopBar, useFloatingHeader, useNativeTopBarInset, type DetailFrom } from '@/shared/components'
 import { shareMessage } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
@@ -20,7 +20,9 @@ const ProfileDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) =>
   const follow = useFollow(id)
   const following = follow.isPending ? follow.variables : !!p?.following
   const self = me === id
-  const offer = self ? 'hidden' : offerState(p)
+  const viewer = useViewerUser()
+  const { data: mine } = useCompanyVerification()
+  const offer = self ? 'hidden' : offerState(p, viewerCanOffer(viewer, companyVerificationState(mine) === 'VERIFIED'))
   const floating = useFloatingHeader()
   const { onHeight } = floating
   const inset = useNativeTopBarInset(floating.inset)

@@ -1,14 +1,13 @@
 import { router, type Href } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import type { Profile } from '@push/api-client'
-import { Badge, Icon, Text } from '../../../shared/components'
+import { Badge, Icon, Text, VerifiedBadge } from '../../../shared/components'
 import { StyleSheet } from 'react-native-unistyles'
 import { prefetchProfile } from '../api/hooks'
-import { careerLine, companyBadge, statusLabel } from '../utils'
+import { careerLine, statusLabel } from '../utils'
 import Avatar from './avatar'
 
 const ProfileRow = ({ p }: { p: Profile }) => {
-  const company = companyBadge(p)
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/profiles/${p.userId}` as Href)} onPressIn={() => prefetchProfile(p.userId)} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
       <Avatar name={p.displayName} url={p.avatarUrl} size={52} />
@@ -25,9 +24,9 @@ const ProfileRow = ({ p }: { p: Profile }) => {
         <Text v="c1" color="t3">
           {careerLine(p)}
         </Text>
-        {company ? (
+        {p.verifiedCompany ? (
           <View style={styles.company}>
-            <Badge label={company} glyph={{ char: '✓', gap: 3 }} />
+            <VerifiedBadge name={p.verifiedCompany.name} />
           </View>
         ) : null}
       </View>

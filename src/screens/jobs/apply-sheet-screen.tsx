@@ -45,7 +45,7 @@ const ApplySheetScreen = () => {
           apply.mutate(applyBody(doc, chosen), {
             onError: (error) => {
               if (contactRequired(error)) return
-              Alert.alert('지원하지 못했어요', '잠시 후 다시 눌러 주세요.', [{ text: '닫기', style: 'cancel' }])
+              Alert.alert('지원하지 못했어요', '잠시 후 다시 시도해 주세요.', [{ text: '닫기', style: 'cancel' }])
             },
           }),
         disabled: !doc || !contact.data,

@@ -1,7 +1,7 @@
 import { Animated, Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Text, useGrow } from '@/shared/components'
-import { APPLIED_FIT_LABEL, type AppliedFit } from '../utils'
+import { APPLIED_FIT_LABEL, APPLIED_FIT_TITLE, type AppliedFit } from '../utils'
 import FitRing from './fit-ring'
 
 const Bar = ({ pct, low, delay }: { pct: number; low: boolean; delay: number }) => {
@@ -27,7 +27,7 @@ const AppliedFitCard = ({ fit, onPress }: { fit: AppliedFit; onPress: () => void
         <FitRing score={fit.score} kind="card" />
         <View style={styles.title}>
           <Text v="c1" weight="700" color="t3" numberOfLines={1}>
-            {fit.title}
+            {APPLIED_FIT_TITLE}
           </Text>
         </View>
         <Icon name="chev" size={18} color="t3" />

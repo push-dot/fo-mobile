@@ -117,7 +117,7 @@ const Opened = ({ address, onRetry }: { address: string; onRetry: () => void }) 
           <Text v="c1" color="t2" style={styles.flex}>
             대화를 불러오지 못했어요
           </Text>
-          <Button label="다시 불러오기" size="sm" variant="secondary" onPress={onRetry} />
+          <Button label="다시 시도" size="sm" variant="secondary" onPress={onRetry} />
         </View>
       ) : null}
     </View>

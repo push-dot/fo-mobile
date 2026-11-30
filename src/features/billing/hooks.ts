@@ -59,10 +59,12 @@ const refreshAccount = () => {
   void queryClient.invalidateQueries({ queryKey: ['chat', 'account'] })
 }
 
+const CLOSE = [{ text: '닫기', style: 'cancel' as const }]
+
 const fail = (message: string) => {
   if (!pending) return
   setPending(false)
-  Alert.alert(message)
+  Alert.alert(message, undefined, CLOSE)
 }
 
 const report = (code?: string) => {
@@ -86,7 +88,7 @@ const accept = async (purchase: Purchase) => {
   try {
     await settlePurchase(purchase, deps)
     refreshAccount()
-    if (deferred) Alert.alert(IAP_DEFERRED_PRO_MESSAGE)
+    if (deferred) Alert.alert(IAP_DEFERRED_PRO_MESSAGE, undefined, CLOSE)
   } catch (error) {
     fail(verifyFailedMessage(error))
   } finally {

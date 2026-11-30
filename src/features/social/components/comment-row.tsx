@@ -2,22 +2,21 @@ import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import type { Comment } from '@push/api-client'
 import { Text } from '../../../shared/components'
-import { timeAgo } from '../utils'
+import { postAuthor, timeAgo } from '../utils'
+import AuthorName from './author-name'
 import Avatar from './avatar'
 
 const CommentRow = ({ comment, reply, onReply }: { comment: Comment; reply: boolean; onReply: () => void }) => {
+  const author = postAuthor(comment.author)
   return (
     <View style={[styles.row, reply && styles.reply]}>
-      <Avatar user={comment.author} size={32} />
+      <Avatar author={author} size={32} />
       <View style={styles.body}>
-        <Text v="c1">
-          <Text v="c1" weight="700">
-            {comment.author.displayName}
-          </Text>{' '}
+        <AuthorName author={author} v="c1">
           <Text v="c1" color="t3">
             {timeAgo(comment.createdAt)}
           </Text>
-        </Text>
+        </AuthorName>
         <Text v="b2">{comment.body}</Text>
         <Pressable accessibilityRole="button" onPress={onReply} hitSlop={12} style={styles.replyButton}>
           <Text v="c2" color="t3" weight="600">

@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import { type CompanyVerification, type LinkKind, type MyPostsSort, type Offer, type Profile, type Settings, type UserMemory } from '@push/api-client'
-import { COMPANY_REMOVED, DAY, NEXT_EVENT_DAYS } from '../constants'
+import { COMPANY_BADGE_FAILED, COMPANY_REMOVED, DAY, NEXT_EVENT_DAYS } from '../constants'
 import type { CalendarEvent, PickedFile } from '../types'
 import { askConfirm, showToast } from '@/shared/components'
 import { mockUploadHeldAt, useSession } from '@/shared/infrastructure'
@@ -66,6 +66,7 @@ import {
   updateSettings,
   fetchCompanyVerification,
   removeCompanyVerification,
+  setCompanyBadge,
 } from './fetchers'
 import { ingestEnabled } from '../utils/ingest-enabled'
 
@@ -99,6 +100,19 @@ export const useRemoveCompanyVerification = () => {
       verified(null)
       showToast({ message: COMPANY_REMOVED, tone: 'success' })
     },
+  })
+}
+
+export const useCompanyBadge = () => {
+  const qc = useQueryClient()
+  const verified = useCompanyVerified()
+  return useMutation({
+    mutationFn: setCompanyBadge,
+    onSuccess: (next) => {
+      verified(next)
+      for (const key of ['posts', 'post', 'comments']) void qc.invalidateQueries({ queryKey: [key] })
+    },
+    onError: () => showToast({ message: COMPANY_BADGE_FAILED, tone: 'error' }),
   })
 }
 

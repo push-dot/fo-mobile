@@ -38,7 +38,7 @@ const continueWith = (provider: LoginProvider, outcome: SignInOutcome) => {
 
 const fail = (provider: LoginProvider) => {
   const { title, body } = loginFailureCopy(provider)
-  Alert.alert(title, body, [{ text: '확인' }])
+  Alert.alert(title, body, [{ text: '닫기', style: 'cancel' }])
 }
 
 const SignInScreen = () => {

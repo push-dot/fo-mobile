@@ -970,11 +970,11 @@ const contactError = (status: number, code: string, details?: Record<string, unk
 const codeOf = (body: unknown) => (body as { code?: string } | undefined)?.code ?? ''
 mock('GET', 'me/contact', () => ({ data: contact }))
 mock('POST', 'me/contact/phone', ({ body }) => {
-  const b = body as { phone: string; moveDocuments?: boolean }
+  const b = body as { phone: string }
   if (codeOf(body) === '111111') return contactError(400, 'PHONE_CODE_INVALID', { attemptsLeft: 4 })
-  if (codeOf(body) === '222222' && !b.moveDocuments) return contactError(409, 'PHONE_TAKEN', { conflict: 'PHONE', provider: 'phone', canMoveDocuments: true })
+  if (codeOf(body) === '222222') return contactError(409, 'PHONE_TAKEN', { conflict: 'PHONE', provider: 'phone' })
   contact.phone = b.phone
-  return { data: b.moveDocuments ? { phone: b.phone, moved: { documents: 2, files: 1 } } : { phone: b.phone } }
+  return { data: { phone: b.phone } }
 })
 mock('POST', 'me/contact/email/send', ({ body }) => {
   const email = String((body as { email?: string } | undefined)?.email ?? '').trim().toLowerCase()
@@ -1012,8 +1012,16 @@ mock('POST', 'me/company-verification', ({ body }) => {
   const expires = new Date(now)
   expires.setFullYear(now.getFullYear() + 1)
   const companyName = MOCK_COMPANIES[domain] ?? null
-  companyVerification = { email, emailDomain: domain, companyName, verifiedAt: now.toISOString(), expiresAt: expires.toISOString(), expired: false }
+  companyVerification = { email, emailDomain: domain, companyName, verifiedAt: now.toISOString(), expiresAt: expires.toISOString(), expired: false, showBadge: true }
   profile = { ...profile, verifiedCompany: companyName ? { name: companyName } : null }
+  return { data: companyVerification }
+})
+mock('PATCH', 'me/company-verification', ({ body }) => {
+  if (!companyVerification) return contactError(404, 'NOT_FOUND')
+  const showBadge = (body as { showBadge?: boolean } | undefined)?.showBadge !== false
+  companyVerification = { ...companyVerification, showBadge }
+  const name = companyVerification.companyName
+  profile = { ...profile, verifiedCompany: showBadge && name ? { name } : null }
   return { data: companyVerification }
 })
 mock('DELETE', 'me/company-verification', () => {

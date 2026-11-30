@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Button, Text, TextField } from '../../../shared/components'
-import { CONTACT_CODE, CONTACT_CONFIRM, contactMailSent } from '../constants'
+import { CONTACT_CODE, CONTACT_CONFIRM, CONTACT_RESEND, contactMailSent } from '../constants'
 
 const CODE_RE = /^\d{6}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -70,7 +70,7 @@ const MailCodeFields = ({
       </>
     ) : null}
     <Button
-      label={sendLabel}
+      label={sentTo ? CONTACT_RESEND : sendLabel}
       variant={sentTo ? 'secondary' : undefined}
       disabled={busy || !EMAIL_RE.test(email)}
       onPress={onSend}

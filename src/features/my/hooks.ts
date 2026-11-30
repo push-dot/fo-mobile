@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router'
 import { useEffect, useEffectEvent } from 'react'
-import { TOAST_ABOVE, askConfirm, showToast, type ConfirmRequest } from '@/shared/components'
+import { TOAST_ABOVE, alertFailure, askConfirm, type ConfirmRequest } from '@/shared/components'
 import { materialCreateBotPath } from '@/shared/navigation'
 import { showChoiceModal } from '@/shared/navigation'
 import { pickDocument } from '@/shared/infrastructure'
@@ -50,7 +50,7 @@ export const pickResume = async (): Promise<PickedFile | null> => {
   const file = res.canceled ? null : res.assets[0]
   if (!file) return null
   if ((file.size ?? 0) > MAX_BYTES) {
-    showToast({ message: SIZE_LIMIT.title, tone: 'error', bottom: TOAST_ABOVE.docsError })
+    alertFailure(SIZE_LIMIT.title, SIZE_LIMIT.body)
     return null
   }
   return file

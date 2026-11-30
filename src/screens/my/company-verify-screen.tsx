@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { StyleSheet } from 'react-native-unistyles'
 import { CONTACT_SEND, MailCodeFields, contactFailureLine } from '@/features/jobs'
 import {
+  COMPANY_BADGE,
   COMPANY_BODY,
   COMPANY_DONE,
   COMPANY_EMAIL,
@@ -19,17 +20,19 @@ import {
   companyVerificationPeriod,
   companyVerificationState,
   sendCompanyCode,
+  useCompanyBadge,
   useCompanyVerification,
   useCompanyVerified,
   useRemoveCompanyVerification,
   verifyCompanyMail,
 } from '@/features/my'
-import { Button, NativeTopBar, Text, askConfirm, showToast } from '@/shared/components'
+import { Button, NativeTopBar, Switch, Text, askConfirm, showToast } from '@/shared/components'
 
 const CompanyVerifyScreen = () => {
   const { data: v, isLoading } = useCompanyVerification()
   const verified = useCompanyVerified()
   const remove = useRemoveCompanyVerification()
+  const badge = useCompanyBadge()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -37,6 +40,7 @@ const CompanyVerifyScreen = () => {
   const [busy, setBusy] = useState(false)
   const state = companyVerificationState(v)
   const typed = email.trim().toLowerCase()
+  const showBadge = (badge.isPending ? badge.variables : v?.showBadge) ?? false
 
   const run = (job: () => Promise<unknown>) => {
     setBusy(true)
@@ -112,6 +116,14 @@ const CompanyVerifyScreen = () => {
               </View>
             </View>
           ) : null}
+          {state === 'VERIFIED' && v?.companyName ? (
+            <View style={styles.badgeRow}>
+              <Text v="b1" style={styles.badgeLabel}>
+                {COMPANY_BADGE}
+              </Text>
+              <Switch label={COMPANY_BADGE} value={showBadge} onValueChange={(on) => badge.mutate(on)} />
+            </View>
+          ) : null}
           {state === 'VERIFIED' ? null : (
             <View style={styles.section}>
               <Text accessibilityRole="header" v="h1" style={styles.title}>
@@ -160,6 +172,8 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.fill,
   },
   remove: { alignItems: 'flex-start', marginTop: theme.spacing[3] },
+  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: 44, marginTop: -theme.spacing[3] },
+  badgeLabel: { flex: 1 },
   section: { gap: theme.spacing[3] },
   title: { fontSize: 24, lineHeight: 33 },
 }))
