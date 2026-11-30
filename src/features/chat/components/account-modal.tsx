@@ -21,7 +21,7 @@ const AccountModal = () => {
   const account = useChatAccount(true)
   return (
     <PageModal title="계정" tight>
-      <AccountPage account={account.data} onPlan={() => router.push('/plan')} onUsage={() => router.push('/usage')} onMemories={() => router.push('/memories')} />
+      <AccountPage account={account.data} onPlan={() => router.push('/account/plan')} onUsage={() => router.push('/account/usage')} onMemories={() => router.push('/account/memories')} />
     </PageModal>
   )
 }
@@ -59,7 +59,8 @@ const AccountPage = ({ account, onPlan, onUsage, onMemories }: { account?: Accou
   const settings = useMySettings(true)
   const save = useUpdateSettings()
   const memories = useMemories(true)
-  const toMy = () => router.navigate('/my')
+  const toBasic = () => router.push('/account/edit-profile/basic')
+  const toHub = () => router.push('/account/profile')
   const tone = TONES.find((t) => t.key === settings.data?.defaultTone)
   const usage = usagePercent(account?.credits)
 
@@ -80,9 +81,9 @@ const AccountPage = ({ account, onPlan, onUsage, onMemories }: { account?: Accou
       <GroupTitle style={TITLE}>{ACCOUNT_REFERENCE_TITLE}</GroupTitle>
       <View style={styles.group}>
         <SettingsGroup>
-          <AccountRow label={currentRole(me.profile) || '희망 직무'} onPress={toMy} />
-          <AccountRow label={me.profile?.tenureYears != null ? `${me.profile.tenureYears}년차` : '연차'} onPress={toMy} />
-          <AccountRow label={DEFAULT_DOC} onPress={toMy} />
+          <AccountRow label={currentRole(me.profile) || '희망 직무'} onPress={toBasic} />
+          <AccountRow label={me.profile?.tenureYears != null ? `${me.profile.tenureYears}년차` : '연차'} onPress={toBasic} />
+          <AccountRow label={DEFAULT_DOC} onPress={toHub} />
         </SettingsGroup>
       </View>
       <Note style={styles.note}>{ACCOUNT_REFERENCE_NOTE}</Note>

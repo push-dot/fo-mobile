@@ -9,7 +9,7 @@ const BookmarksScreen = () => {
     <View style={styles.screen}>
       <ScreenBar bar={{ title: '북마크', onBack: () => router.back() }}>
         {() => (
-          <ScrollView contentInsetAdjustmentBehavior="automatic">
+          <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
             <ActivityBookmarks />
           </ScrollView>
         )}
@@ -20,6 +20,7 @@ const BookmarksScreen = () => {
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
+  content: { flexGrow: 1 },
 }))
 
 export default BookmarksScreen

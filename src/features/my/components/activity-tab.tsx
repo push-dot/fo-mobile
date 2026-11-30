@@ -10,7 +10,7 @@ import type { ActivitySub, ScrollUnderBar } from '../types'
 import { appliedOnly, commentedSee, emptyCta, followSeeAll, followerSee, postsSeeAll, postedAt, stageBadge, stageSolid } from '../utils'
 import ActivityBookmarks from './activity-bookmarks'
 import CalendarView from './calendar-view'
-import Empty, { TAB_EMPTY_LIFT } from './empty'
+import Empty from './empty'
 import ListSkeleton from './list-skeleton'
 import ListTitle from './list-title'
 import Logo from './logo'
@@ -18,7 +18,6 @@ import PersonRow from './person-row'
 import Row from './row'
 import SectionHead from './section-head'
 
-const EMPTY_LIFT = TAB_EMPTY_LIFT - ACTIVITY_LIST_PAD
 
 const SUBS: { key: ActivitySub; label: string }[] = [
   { key: 'applications', label: '지원활동' },
@@ -37,7 +36,6 @@ const Applications = () => {
       {list.length === 0 ? (
         <Empty
           text={emptyCta('applications').title}
-          lift={EMPTY_LIFT}
           action={emptyCta('applications').action}
           onAction={() => router.push(emptyCta('applications').href)}
         />
@@ -86,7 +84,6 @@ const Follows = () => {
       {people.length === 0 && !following.isLoading ? (
         <Empty
           text={emptyCta('follows').title}
-          lift={EMPTY_LIFT}
           action={emptyCta('follows').action}
           onAction={() => router.push(emptyCta('follows').href)}
         />
@@ -123,7 +120,6 @@ const Posts = () => {
       {posts.length === 0 && !mine.isLoading ? (
         <Empty
           text={emptyCta('posts').title}
-          lift={EMPTY_LIFT}
           action={emptyCta('posts').action}
           onAction={() => router.push(emptyCta('posts').href)}
         />

@@ -5,14 +5,12 @@ import { careerLabel } from '@push/shared'
 import { Icon, Text } from '@/shared/components'
 import { hitSlopTo, useColors } from '../../../theme'
 import { useMyBookmarks } from '../api/hooks'
-import { ACTIVITY_LIST_PAD } from '../constants'
 import { emptyCta } from '../utils'
-import Empty, { TAB_EMPTY_LIFT } from './empty'
+import Empty from './empty'
 import ListSkeleton from './list-skeleton'
 import ListTitle from './list-title'
 import Logo from './logo'
 
-const EMPTY_LIFT = TAB_EMPTY_LIFT - ACTIVITY_LIST_PAD
 
 const ActivityBookmarks = () => {
   const c = useColors()
@@ -27,7 +25,6 @@ const ActivityBookmarks = () => {
       {list.length === 0 ? (
         <Empty
           text={emptyCta('bookmarks').title}
-          lift={EMPTY_LIFT}
           action={emptyCta('bookmarks').action}
           onAction={() => router.push(emptyCta('bookmarks').href)}
         />

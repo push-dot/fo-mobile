@@ -48,11 +48,19 @@ export const everyBuilderCompiles = (push: Push) => {
 
 const STACK = join(__dirname, '../../../app/(app)/(stack)')
 const layout = readFileSync(join(STACK, '_layout.tsx'), 'utf8')
+const TAB_SHARED = join(STACK, '(tabs)/(bots,home,hub,my,social)')
+const tabScreens = readFileSync(join(__dirname, '../../../shared/navigation/tab-stack-screens.ts'), 'utf8')
 
 describe('bot and material routes', () => {
   it.each([
-    [botChatPath(id), 'bots/[botId]/index', '{instantNone}'],
-    [botProfilePath(id), 'bots/[botId]/profile', null],
+    [botChatPath(id), 'bots/[botId]/index', 'instantNone'],
+    [botProfilePath(id), 'bots/[botId]/profile', 'undefined'],
+  ])('%s opens %s inside every tab stack', (_href, route, options) => {
+    expect(existsSync(join(TAB_SHARED, `${route}.tsx`))).toBe(true)
+    expect(tabScreens.split('\n').find((line) => line.includes(`['${route}',`))).toContain(options)
+  })
+
+  it.each([
     [botColorPath(id), 'bots/[botId]/color', '{sheetOptions(c)}'],
     [botNewPath('p1'), 'bots/new', '{modalOptions(c)}'],
     [botPickPath({ kind: 'file', id: 'f1' }), 'materials/pick', '{sheetOptions(c)}'],
@@ -60,11 +68,11 @@ describe('bot and material routes', () => {
     [materialDetailPath('posting', 'p1'), 'materials/[kind]/[id]', '{sheetOptions(c)}'],
     [materialLinkAddPath(), 'materials/link-add', '{sheetOptions(c)}'],
     [materialPickerPath(id), 'material-picker', '{sheetOptions(c)}'],
-    [accountPath(), 'account', '{modalOptions(c)}'],
+    [accountPath(), 'account/index', '{modalOptions(c)}'],
     [accountPath('plan'), 'plan', '{fullPageOptions()}'],
   ])('%s opens %s', (_href, route, options) => {
     expect(existsSync(join(STACK, `${route}.tsx`))).toBe(true)
-    expect(layout).toContain(options ? `name="${route}" options=${options}` : `name="${route}" />`)
+    expect(layout).toContain(`name="${route.replace(/^account\/index$/, 'account')}" options=${options}`)
   })
 
   it('carries what the next screen needs in the query', () => {

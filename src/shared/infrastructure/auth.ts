@@ -56,7 +56,11 @@ export const signInWithApple = async (): Promise<SignInOutcome> => {
       nonce: hashed,
     })
     if (!credential.identityToken) return { kind: 'failed' }
-    return applyAuthResult(await api.auth.appleNative({ identityToken: credential.identityToken, nonce: raw }))
+    const fullName = {
+      givenName: credential.fullName?.givenName ?? undefined,
+      familyName: credential.fullName?.familyName ?? undefined,
+    }
+    return applyAuthResult(await api.auth.appleNative({ identityToken: credential.identityToken, nonce: raw, fullName }))
   } catch (error) {
     if (isAppleCancel(error)) return { kind: 'cancelled' }
     return { kind: 'failed' }

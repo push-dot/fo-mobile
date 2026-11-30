@@ -5,7 +5,7 @@ import { Platform, View } from 'react-native'
 import { materialDetailPath, materialLinkAddPath, type BotId } from '@/features/bots'
 import { pickResume, showImportMenu, useImportRequest, useUpload } from '@/features/my'
 import { useSearchQuery } from '@/features/search'
-import { Button, GlassButton, Skeleton, Text, ToastHost, type MenuAction } from '@/shared/components'
+import { Button, EmptyArea, GlassButton, Skeleton, Text, ToastHost, type MenuAction } from '@/shared/components'
 import { XlBoardChrome } from '@/shared/components/xl-chrome'
 import { StyleSheet } from 'react-native-unistyles'
 import { useMaterials, useRefreshMaterials } from '../api/hooks'
@@ -28,16 +28,18 @@ const runAdd = (action: AddAction) => {
   router.push('/jobs')
 }
 
-const Note = ({ title, body, action, alert, bottom }: { title: string; body: string; action?: { label: string; onPress: () => void }; alert?: boolean; bottom: number }) => (
-  <View accessibilityRole={alert ? 'alert' : undefined} style={styles.note(bottom)}>
-    <Text v="h3" style={styles.center}>
-      {title}
-    </Text>
-    <Text v="b2" color="t3" style={styles.center}>
-      {body}
-    </Text>
-    {action ? <Button label={action.label} variant="secondary" size="sm" onPress={action.onPress} style={styles.noteAction} /> : null}
-  </View>
+const Note = ({ title, body, action, alert }: { title: string; body: string; action?: { label: string; onPress: () => void }; alert?: boolean }) => (
+  <EmptyArea>
+    <View accessibilityRole={alert ? 'alert' : undefined} style={styles.note}>
+      <Text v="h3" style={styles.center}>
+        {title}
+      </Text>
+      <Text v="b2" color="t3" style={styles.center}>
+        {body}
+      </Text>
+      {action ? <Button label={action.label} variant="secondary" size="sm" onPress={action.onPress} style={styles.noteAction} /> : null}
+    </View>
+  </EmptyArea>
 )
 
 const LINE_WIDTHS = [
@@ -98,11 +100,11 @@ const MaterialsModal = ({ forBot }: { forBot?: string }) => {
       case 'loading':
         return <Loading />
       case 'error':
-        return <Note alert bottom={room.list} title={LOAD_ERROR.title} body={LOAD_ERROR.body} action={{ label: LOAD_ERROR.retry, onPress: list.refetch }} />
+        return <Note alert title={LOAD_ERROR.title} body={LOAD_ERROR.body} action={{ label: LOAD_ERROR.retry, onPress: list.refetch }} />
       case 'empty': {
-        if (view.empty === 'search') return <Note bottom={room.list} title={searchEmptyTitle(q)} body={SEARCH_EMPTY_BODY} />
+        if (view.empty === 'search') return <Note title={searchEmptyTitle(q)} body={SEARCH_EMPTY_BODY} />
         const empty = EMPTY[view.empty]
-        return <Note bottom={room.list} title={empty.title} body={empty.body} action={{ label: ADD_LABEL[empty.action], onPress: () => runAdd(empty.action) }} />
+        return <Note title={empty.title} body={empty.body} action={{ label: ADD_LABEL[empty.action], onPress: () => runAdd(empty.action) }} />
       }
       case 'list':
         return (
@@ -145,7 +147,7 @@ const MaterialsModal = ({ forBot }: { forBot?: string }) => {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  note: (bottom: number) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing[2], paddingHorizontal: 36, paddingBottom: bottom }),
+  note: { alignItems: 'center', gap: theme.spacing[2], paddingHorizontal: 36 },
   center: { textAlign: 'center' },
   noteAction: { marginTop: theme.spacing[3] },
   skeletonHead: { paddingTop: 18, paddingBottom: 6, paddingHorizontal: theme.spacing[5] },

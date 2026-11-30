@@ -1,15 +1,16 @@
 import { router } from 'expo-router'
-import { ScrollView, View } from 'react-native'
+import { Platform, ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { HOME_SECTION_KINDS, HOME_SKELETON_SECTIONS, Section, Shortcut, SHORTCUTS } from '@/features/home'
 import { SECTIONS, useToggleBookmark } from '@/features/jobs'
 import { useUnreadCount } from '@/features/notifications'
-import { FloatingHeader, GlassButton, TopBar, Wordmark, useFloatingHeader } from '@/shared/components'
+import { FloatingHeader, NativeTopBar, Wordmark, useFloatingHeader } from '@/shared/components'
 
 const HomeScreen = () => {
   const unread = useUnreadCount()
   const toggleBookmark = useToggleBookmark()
-  const { scrolled, onHeight, onScroll, inset } = useFloatingHeader()
+  const { scrolled, onHeight, onScroll, inset: floatingInset } = useFloatingHeader()
+  const inset = Platform.OS === 'ios' ? 0 : floatingInset
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -28,17 +29,14 @@ const HomeScreen = () => {
         ))}
       </ScrollView>
       <FloatingHeader scrolled={scrolled} onHeight={onHeight}>
-        <TopBar
+        <NativeTopBar
           transparent
+          separate
           left={<Wordmark />}
-          right={
-            <>
-              <GlassButton actions={[{ icon: 'search', label: '검색', onPress: () => router.push('/search') }]} />
-              <GlassButton
-                actions={[{ icon: 'bell', label: unread ? `알림 ${unread}개` : '알림', badge: unread, onPress: () => router.push('/notifications') }]}
-              />
-            </>
-          }
+          actions={[
+            { icon: 'search', label: '검색', onPress: () => router.push('/search') },
+            { icon: 'bell', label: unread ? `알림 ${unread}개` : '알림', badge: unread, onPress: () => router.push('/notifications') },
+          ]}
         />
       </FloatingHeader>
     </View>

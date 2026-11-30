@@ -23,7 +23,7 @@ import {
   EMPLOYMENT_TYPES,
   workConditionLines,
 } from '@/features/my'
-import { CtaBar, Badge, Button, Icon, Text, NativeTopBar } from '@/shared/components'
+import { CtaBar, Badge, Button, Icon, Text, HeaderSpacer, NativeTopBar } from '@/shared/components'
 import { openBrowser, shareMessage } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
 
@@ -44,26 +44,16 @@ const ApplicationDetailScreen = ({ id }: { id: string }) => {
     <View style={styles.screen}>
       <NativeTopBar
         onBack={() => router.back()}
-        actions={
-          p
-            ? [
-                {
-                  icon: 'bookmark',
-                  label: p.bookmarked ? '북마크 해제' : '북마크',
-                  active: p.bookmarked,
-                  onPress: () => toggleBookmark(p),
-                },
-                {
-                  icon: 'share',
-                  label: '공유',
-                  onPress: () => void shareMessage({ message: postingShareMessage(p.id, p) }),
-                },
-              ]
-            : undefined
-        }
+        actions={[
+          { icon: 'bookmark', label: p?.bookmarked ? '북마크 해제' : '북마크', active: p?.bookmarked, disabled: !p, onPress: () => p && toggleBookmark(p) },
+          { icon: 'share', label: '공유', disabled: !p, onPress: () => p && void shareMessage({ message: postingShareMessage(p.id, p) }) },
+        ]}
       />
       {isLoading || detailLoading ? (
-        <ListSkeleton />
+        <>
+          <HeaderSpacer />
+          <ListSkeleton />
+        </>
       ) : detailQuery.isError && !detail ? (
         <Empty
           text={APPLICATION_LOAD_FAILED}
@@ -73,7 +63,7 @@ const ApplicationDetailScreen = ({ id }: { id: string }) => {
       ) : !item ? (
         <Empty text={emptyCta('applications').title} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <View style={styles.header}>
             <View style={styles.companyRow}>
               <Logo name={item.company} size={44} />

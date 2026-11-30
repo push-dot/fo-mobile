@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 import { FitRing, ListSkeleton, pushCardLines, PUSH_DOCS_TITLE, useDocuments, useMyApplications } from '@/features/my'
-import { Text, NativeTopBar } from '@/shared/components'
+import { Text, HeaderSpacer, NativeTopBar } from '@/shared/components'
 import { lineRing } from '@/theme'
 import type { HubDocument } from '@/features/my'
 
@@ -50,9 +50,12 @@ const PushDocsScreen = () => {
     <View style={styles.screen}>
       <NativeTopBar title={PUSH_DOCS_TITLE} onBack={() => router.back()} />
       {isLoading ? (
-        <ListSkeleton />
+        <>
+          <HeaderSpacer />
+          <ListSkeleton />
+        </>
       ) : (
-        <ScrollView contentContainerStyle={styles.content(insets.bottom)}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content(insets.bottom)}>
           <Text v="c1" weight="600" color="t2" style={styles.count}>
             {data?.page.total ?? docs.length}개
           </Text>

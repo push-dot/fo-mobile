@@ -3,7 +3,7 @@ import { type ReactElement } from 'react'
 import { LegendList } from '@legendapp/list/react-native'
 import { ActivityIndicator, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import type { Posting, PostingFilters } from '@push/api-client'
-import { JobCard, StatusNote, emptyNoteStyle } from '../../../shared/components'
+import { JobCard, StatusNote } from '../../../shared/components'
 import { prefetchPosting, usePostingPages, useToggleBookmark } from '../api/hooks'
 import { JOBS_EMPTY_LINES, RESET_FILTERS_LABEL } from '../constants'
 import { StyleSheet } from 'react-native-unistyles'
@@ -54,12 +54,12 @@ const PostingGrid = ({ filters, header, onReset, topInset = 0, onScroll }: Props
         {q.isPending ? (
           <PostingGridSkeleton cardWidth={gridFillWidth(width)} />
         ) : q.isError ? (
-          <StatusNote lines={['공고를 불러오지 못했어요.', '잠시 후 다시 열어 주세요.']} style={emptyNoteStyle(160)} />
+          <StatusNote lines={['공고를 불러오지 못했어요.', '잠시 후 다시 열어 주세요.']} anchored />
         ) : (
           <StatusNote
             lines={JOBS_EMPTY_LINES}
             action={onReset ? { label: RESET_FILTERS_LABEL, onPress: onReset } : undefined}
-            style={emptyNoteStyle(160)}
+            anchored
           />
         )}
         </View>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { Platform, ScrollView, View } from 'react-native'
 import { ActivityTab, DocsTab, MyHeader, ProfileTab, type ActivitySub } from '@/features/my'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { FloatingHeader, SegmentedControl, useFloatingHeader } from '@/shared/components'
@@ -18,7 +18,8 @@ const asSub = (s?: string): ActivitySub =>
   SUBS.includes(s as ActivitySub) ? (s as ActivitySub) : 'applications'
 
 const MyScreen = () => {
-  const { scrolled, onHeight, onScroll: onHeaderScroll, inset } = useFloatingHeader()
+  const { scrolled, onHeight, onScroll: onHeaderScroll, inset: floatingInset } = useFloatingHeader()
+  const inset = Platform.OS === 'ios' ? 0 : floatingInset
   const [rowOpacity, setRowOpacity] = useState(1)
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     onHeaderScroll(e)

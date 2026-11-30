@@ -1,4 +1,6 @@
+import { useSegments } from 'expo-router'
 import { NativeTabs } from 'expo-router/native-tabs'
+import { TAB_DETAIL_SEGMENTS } from '@/shared/navigation/tab-stack-screens'
 import { Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
@@ -13,11 +15,11 @@ const ICONS = {
 }
 
 const TABS = [
-  { route: '(home)', name: '홈', icon: ICONS.home },
-  { route: '(hub)', name: '허브', icon: ICONS.hub },
-  { route: '(social)', name: '소셜', icon: ICONS.social },
+  { route: '(home)', name: '홈', icon: ICONS.home, asset: 'home' },
+  { route: '(hub)', name: '허브', icon: ICONS.hub, asset: 'hub' },
+  { route: '(social)', name: '소셜', icon: ICONS.social, asset: 'social' },
   { route: '(bots)', name: 'Bot', mascot: ICONS.agent },
-  { route: '(my)', name: '마이', icon: ICONS.my },
+  { route: '(my)', name: '마이', icon: ICONS.my, asset: 'my' },
 ] as const
 
 const BAR_HEIGHT = platformTheme.tabBarHeight - platformTheme.safeBottom
@@ -30,8 +32,11 @@ const TabsLayout = () => {
   const idle = tabColor(platform, false, c)
   const selected = tabColor(platform, true, c)
   const android = platform === 'android'
+  const segments = useSegments() as string[]
+  const hideBar = TAB_DETAIL_SEGMENTS.some((s) => segments.includes(s))
   const tabs = (
     <NativeTabs
+      hidden={hideBar}
       minimizeBehavior="onScrollDown"
       labelVisibilityMode="unlabeled"
       tintColor={selected}
@@ -43,9 +48,9 @@ const TabsLayout = () => {
       {TABS.map((tab) => (
         <NativeTabs.Trigger key={tab.route} name={tab.route} accessibilityLabel={tab.name}>
           {'mascot' in tab ? (
-            <NativeTabs.Trigger.Icon src={tab.mascot[mode]} renderingMode="original" />
+            <NativeTabs.Trigger.Icon src={tab.mascot[mode]} xcasset={mode === 'dark' ? 'tab-agent-dark' : 'tab-agent'} />
           ) : (
-            <NativeTabs.Trigger.Icon src={tab.icon} renderingMode="template" />
+            <NativeTabs.Trigger.Icon src={tab.icon} xcasset={{ default: `tab-${tab.asset}`, selected: `tab-${tab.asset}-on` }} />
           )}
           <NativeTabs.Trigger.Label hidden />
         </NativeTabs.Trigger>

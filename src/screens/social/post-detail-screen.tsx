@@ -85,6 +85,7 @@ const PostDetailScreen = ({ id }: { id: string }) => {
             keyExtractor={(r) => r.id}
             ListHeaderComponent={<PostHeader post={post.data} />}
             renderItem={renderComment}
+            contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"

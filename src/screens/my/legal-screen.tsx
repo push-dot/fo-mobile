@@ -11,11 +11,13 @@ const LegalScreen = () => {
   return (
     <View style={styles.root}>
       <NativeTopBar title={LEGAL_TITLE} onBack={() => router.back()} />
-      <View style={styles.tabs}>
-        <SegmentedControl items={LEGAL_TABS} value={tab} onChange={setTab} />
-      </View>
-      <ScrollView contentContainerStyle={styles.content}>
-        <LegalDocument document={APP_LEGAL_DOCUMENTS[tab]} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
+        <View style={styles.tabs}>
+          <SegmentedControl items={LEGAL_TABS} value={tab} onChange={setTab} />
+        </View>
+        <View style={styles.content}>
+          <LegalDocument document={APP_LEGAL_DOCUMENTS[tab]} />
+        </View>
       </ScrollView>
     </View>
   )
@@ -23,8 +25,9 @@ const LegalScreen = () => {
 
 const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.bg },
+  scroll: { paddingBottom: HIT_TARGET },
   tabs: { paddingTop: theme.spacing[1], paddingHorizontal: theme.spacing[5] },
-  content: { paddingHorizontal: theme.spacing[6], paddingTop: theme.spacing[4], paddingBottom: HIT_TARGET, gap: theme.spacing[6] },
+  content: { paddingHorizontal: theme.spacing[6], paddingTop: theme.spacing[4], gap: theme.spacing[6] },
 }))
 
 export default LegalScreen

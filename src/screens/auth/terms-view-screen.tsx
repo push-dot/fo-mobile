@@ -25,7 +25,7 @@ const TermsViewScreen = () => {
   return (
     <View style={styles.screen}>
       <NativeTopBar onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={styles.content(hasCta, insets.bottom)}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content(hasCta, insets.bottom)}>
         <LegalDocument document={TERM_DOCUMENTS[term]} />
       </ScrollView>
       {hasCta ? (

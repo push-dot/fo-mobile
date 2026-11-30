@@ -13,7 +13,8 @@ vi.mock('react', async (orig) => ({
 }))
 vi.mock('expo-router', () => ({ useIsFocused: () => h.focused, Stack: Object.assign(() => null, { Screen: () => null }) }))
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
-vi.mock('@/theme', () => ({ useColors: () => ({}), radius: {} }))
+vi.mock('../components/use-reduce-motion', () => ({ useReduceMotion: () => false }))
+vi.mock('@/theme',() => ({ useColors: () => ({}), radius: {} }))
 vi.mock('@/shared/components', () => ({ nativeHeaderOptions: () => ({}) }))
 vi.mock('@/screens/home/home-screen', () => ({ default: 'HomeScreen' }))
 vi.mock('@/screens/hub/hub-screen', () => ({ default: 'HubScreen' }))
@@ -23,6 +24,7 @@ vi.mock('@/screens/bots/bot-home-screen', () => ({ default: 'BotHomeScreen' }))
 
 const { Stack } = await import('expo-router')
 const { useFocusedOnce } = await import('./use-focused-once')
+const { default: TabFade } = await import('./tab-fade')
 const tabs = await Promise.all(
   [
     ['(home)', 'index', 'HomeScreen'],
@@ -71,10 +73,13 @@ describe.each(tabs)('$group tab', ({ group, screen, rootSource, Layout, Root }) 
     h.focused = false
     const blurred = render(Root)
     if (group === '(home)') {
-      expect(first?.type).toBe(screen)
-      expect(blurred?.type).toBe(screen)
+      const inner = (el: typeof first) => (el as { props: { children: { type: unknown } } } | null)?.props.children.type
+      expect(first?.type).toBe(TabFade)
+      expect(inner(first)).toBe(screen)
+      expect(inner(blurred)).toBe(screen)
       return
     }
+    expect((first as { type: unknown } | null)?.type).toBe(TabFade)
     expect(first).not.toBeNull()
     expect(blurred).not.toBeNull()
     expect(rootSource).toContain('import(')

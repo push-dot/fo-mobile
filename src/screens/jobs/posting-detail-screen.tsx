@@ -24,14 +24,10 @@ const PostingDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) =>
         <NativeTopBar
           transparent
           onBack={() => router.back()}
-          actions={
-            p
-              ? [
-                  { icon: 'bookmark', label: p.bookmarked ? '북마크 해제' : '북마크', active: p.bookmarked, onPress: () => toggleBookmark(p) },
-                  { icon: 'share', label: '공유', onPress: () => void shareMessage({ message: postingShareMessage(p.id, p) }) },
-                ]
-              : undefined
-          }
+          actions={[
+            { icon: 'bookmark', label: p?.bookmarked ? '북마크 해제' : '북마크', active: p?.bookmarked, disabled: !p, onPress: () => p && toggleBookmark(p) },
+            { icon: 'share', label: '공유', disabled: !p, onPress: () => p && void shareMessage({ message: postingShareMessage(p.id, p) }) },
+          ]}
         />
       </FloatingHeader>
       <CtaBar light>

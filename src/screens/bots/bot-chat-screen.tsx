@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { Stack, router, useLocalSearchParams, useNavigation } from 'expo-router'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 import { usePersonalPurchase } from '@/features/billing'
-import { accountPath, materialPickerPath, useBot, useBotProfile, type BotId } from '@/features/bots'
+import { accountPath, materialPickerPath, useBot, useBotProfile, useBots, type BotId } from '@/features/bots'
 import {
   AWAITING_TEXT,
   AwaitingRow,
@@ -60,7 +60,7 @@ import {
   type ChatItem,
 } from '@/features/chat'
 import { useReferenceConsent } from '@/features/my'
-import { Button, Text, useKeyboardHeight, useReduceMotion } from '@/shared/components'
+import { Button, Text, nativeBarItems, useKeyboardHeight, useReduceMotion } from '@/shared/components'
 import { XlBoardChrome } from '@/shared/components/xl-chrome'
 import { firstParam } from '@/shared/utility'
 
@@ -87,17 +87,31 @@ const useLeading = () => {
   return redirected && consented ? 'botHome' : 'back'
 }
 
+const useKnownId = (address: string): BotId | null => {
+  const bots = useBots().data
+  if (address !== 'push') return address as BotId
+  return (bots?.find((b) => b.kind === 'push')?.id as BotId | undefined) ?? null
+}
+
 const Opened = ({ address, onRetry }: { address: string; onRetry: () => void }) => {
   const leading = useLeading()
-  const [id, setId] = useState<BotId | null>(null)
+  const known = useKnownId(address)
+  const [id, setId] = useState<BotId | null>(known)
+  const [ready, setReady] = useState(false)
+  const [settled, setSettled] = useState(false)
   const [failed, setFailed] = useState(false)
+  const bot = useBot((id ?? address) as BotId).data
+  const navigation = useNavigation()
+  useEffect(() => navigation.addListener('transitionEnd' as never, () => setSettled(true)), [navigation])
 
   useEffect(() => {
     if (!address) return
     let live = true
     void openBot(address).then(
       (resolved) => {
-        if (live) setId(resolved as BotId)
+        if (!live) return
+        setId(resolved as BotId)
+        setReady(true)
       },
       () => {
         if (live) setFailed(true)
@@ -108,10 +122,16 @@ const Opened = ({ address, onRetry }: { address: string; onRetry: () => void }) 
     }
   }, [address])
 
-  if (id) return <Thread id={id} />
+  if (id && !failed && (settled || ready)) return <Thread id={id} ready={ready} />
   return (
     <View style={styles.flex}>
-      <HeaderPill leading={leading} />
+      <HeaderPill
+        leading={leading}
+        botId={bot?.id}
+        name={bot?.name}
+        kind={bot?.kind}
+        color={bot?.kind === 'company' ? bot.color : 'push'}
+      />
       {failed ? (
         <View style={styles.failed}>
           <Text v="c1" color="t2" style={styles.flex}>
@@ -124,7 +144,7 @@ const Opened = ({ address, onRetry }: { address: string; onRetry: () => void }) 
   )
 }
 
-const Thread = ({ id }: { id: BotId }) => {
+const Thread = ({ id, ready }: { id: BotId; ready: boolean }) => {
   const leading = useLeading()
   const bot = useBot(id)
   const profile = useBotProfile(id)
@@ -230,6 +250,7 @@ const Thread = ({ id }: { id: BotId }) => {
   return (
     <View style={styles.flex}>
       <View onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)} style={styles.header}>
+        {find.open && nativeBarItems ? <Stack.Screen options={{ headerShown: false }} /> : null}
         {find.open ? (
           <FindBar
             query={find.query}
@@ -251,7 +272,9 @@ const Thread = ({ id }: { id: BotId }) => {
         )}
       </View>
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        {empty && kind && name ? (
+        {empty && !ready ? (
+          <View style={styles.flex} />
+        ) : empty && kind && name ? (
           <RowMotion.Provider value={onboardingMotion}>
             <Onboarding
               kind={kind}

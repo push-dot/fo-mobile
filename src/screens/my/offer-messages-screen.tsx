@@ -29,7 +29,7 @@ import {
   type FailedSend,
 } from '@/features/my'
 import { Composer } from '@/features/chat'
-import { emptyNoteStyle, Icon, Skeleton, StatusNote, Text, NativeTopBar, useKeyboardHeight } from '@/shared/components'
+import { Icon, Skeleton, StatusNote, Text, HeaderSpacer, NativeTopBar, useKeyboardHeight } from '@/shared/components'
 import { composerPadding } from '@/shared/utility'
 import { onAccent, spacing } from '@/theme'
 
@@ -131,10 +131,11 @@ const OfferMessagesScreen = ({ id, box: hint }: { id: string; box: Box }) => {
           <StatusNote
             lines={[OFFER_MENU_COPY.failed]}
             action={{ label: RETRY_LABEL, onPress: () => void refetch() }}
-            style={emptyNoteStyle(140)}
+            anchored
           />
         ) : (
           <View style={styles.loading}>
+            <HeaderSpacer />
             <Skeleton width="100%" height={64} />
             <Skeleton width="60%" height={44} />
           </View>
@@ -263,6 +264,7 @@ const OfferMessagesScreen = ({ id, box: hint }: { id: string; box: Box }) => {
         actions={menu ? [{ icon: 'more', label: '더 보기', menu }] : undefined}
       />
       <LegendList
+        recycleItems={false}
         data={items}
         keyExtractor={(it) => it.key}
         getItemType={(it) => it.kind}
@@ -274,6 +276,7 @@ const OfferMessagesScreen = ({ id, box: hint }: { id: string; box: Box }) => {
         initialScrollAtEnd
         maintainScrollAtEnd
         maintainVisibleContentPosition
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
       />

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useShareFile } from '@/features/chat'
 import { companyVerificationState, ProfileTab, useCompanyVerification, useMyProfile } from '@/features/my'
 import { offerState, ProfileAction, profileShareMessage, useFollow, useProfile, useViewerId, useViewerUser, viewerCanOffer } from '@/features/hub'
-import { DetailWebView, FloatingHeader, Glass, Text, NativeTopBar, useFloatingHeader, useNativeTopBarInset, type DetailFrom } from '@/shared/components'
+import { DetailWebView, FloatingHeader, Glass, Text, NativeTopBar, nativeBarItems, useFloatingHeader, useNativeTopBarInset, type DetailFrom } from '@/shared/components'
 import { shareMessage } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
 
@@ -55,6 +55,16 @@ const ProfileDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) =>
     </View>
   )
 
+  const items = nativeBarItems
+    ? [
+        ...(self ? [] : [{ type: 'button' as const, label: following ? '팔로잉' : '팔로우', disabled: !p, onPress: () => follow.mutate(!following) }]),
+        { type: 'button' as const, label: '공유', icon: { type: 'sfSymbol' as const, name: 'square.and.arrow.up' as const }, onPress: () => void shareMessage({ message: profileShareMessage(id, p) }) },
+        ...(offer === 'hidden'
+          ? []
+          : [{ type: 'button' as const, label: offer === 'sent' ? '제안 보냄' : '제안하기', icon: { type: 'sfSymbol' as const, name: 'paperplane' as const }, disabled: offer === 'sent', onPress: () => router.push({ pathname: '/proposal', params: { userId: id } }) }]),
+      ]
+    : undefined
+
   return (
     <View style={styles.screen}>
       {self ? null : <DetailWebView path={`/profiles/${encodeURIComponent(id)}`} from={from} seed={p && { data: p, updatedAt: dataUpdatedAt }} inset={{ top: inset + top, bottom: 0 }} onScroll={floating.onScroll} />}
@@ -62,6 +72,7 @@ const ProfileDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) =>
         <NativeTopBar
           transparent
           onBack={() => router.back()}
+          items={items}
           right={Platform.OS === 'ios' ? <Glass interactive style={styles.glass}>{actions}</Glass> : actions}
         />
       </FloatingHeader>

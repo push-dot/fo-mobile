@@ -1,10 +1,11 @@
-import { router } from 'expo-router'
+import { Stack, router, useNavigation, type NativeStackHeaderItem } from 'expo-router'
+import { useHeaderHeight } from 'expo-router/react-navigation'
 import { Platform, Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { botHomePath, botProfilePath, type BotId } from '@/features/bots'
-import { Glass, GlassButton, Mascot, Text, TopBar, askConfirm, showToast } from '@/shared/components'
+import { Glass, GlassButton, Mascot, Text, TopBar, askConfirm, headerActionItems, nativeBarItems, nativeHeaderOptions, showToast, type GlassAction } from '@/shared/components'
 import { useXlChrome } from '@/shared/components/xl-chrome'
-import { largeType } from '../../../theme'
+import { largeType, useColors } from '../../../theme'
 import type { MascotColor } from '../../../theme/mascot'
 import { TRY_LATER } from '../constants'
 import HeaderLamp from './header/header-lamp'
@@ -57,6 +58,9 @@ const HeaderPill = ({
   }
   const ios = Platform.OS === 'ios'
   const { xl, button } = useXlChrome()
+  const c = useColors()
+  const headerHeight = useHeaderHeight()
+  const navigation = useNavigation()
   const spoken = name ? botSpokenName(name) : ''
   const nameButton =
     name && botId ? (
@@ -75,6 +79,38 @@ const HeaderPill = ({
         </Text>
       </Pressable>
     ) : undefined
+  const more: GlassAction | undefined =
+    kind && botId && name
+      ? {
+          icon: 'more',
+          label: '더 보기',
+          menu: botHeaderMenu(kind).map((item) => ({ key: item.id, label: item.label, destructive: item.destructive, systemImage: item.systemImage, icon: item.icon, onPress: () => run(item.id) })),
+        }
+      : undefined
+  if (nativeBarItems) {
+    const canBack = navigation.canGoBack()
+    const nativeBack = leading === 'back' && canBack
+    const leftItems: NativeStackHeaderItem[] = [
+      ...(leading === 'botHome'
+        ? [{ type: 'button' as const, label: 'Bot 홈', icon: { type: 'sfSymbol' as const, name: 'line.3.horizontal' as const }, onPress: () => router.replace(botHomePath) }]
+        : []),
+      ...(leading === 'back' && !canBack ? [{ type: 'button' as const, label: '뒤로', icon: { type: 'sfSymbol' as const, name: 'chevron.left' as const }, onPress: leaveChat }] : []),
+    ]
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            ...nativeHeaderOptions(c),
+            headerBackVisible: nativeBack,
+            headerTitle: nameButton ? () => <Glass style={styles.pill(xl ? 220 : 210, button)}>{nameButton}</Glass> : undefined,
+            unstable_headerLeftItems: leftItems.length ? () => leftItems : undefined,
+            unstable_headerRightItems: more ? () => headerActionItems([more], c, true) ?? [] : undefined,
+          }}
+        />
+        <View style={styles.spacer(headerHeight)} />
+      </>
+    )
+  }
   return (
     <TopBar
       translucent
@@ -103,6 +139,7 @@ const HeaderPill = ({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  spacer: (height: number) => ({ height }),
   pill: (maxWidth: number, height: number) => ({ alignSelf: 'center', maxWidth, height, borderRadius: height / 2 }),
   name: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2], paddingLeft: 6, paddingRight: 14, backgroundColor: 'transparent' },
   nameFill: { backgroundColor: theme.colors.fill },

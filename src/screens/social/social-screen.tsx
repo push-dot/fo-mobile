@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { LegendList } from '@legendapp/list/react-native'
-import { ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator, Platform, View } from 'react-native'
 import type { PostCategory } from '@push/api-client'
 import { Band, PostCard, PostListSkeleton, usePosts, POST_CATEGORIES } from '@/features/social'
 import {
@@ -9,10 +9,9 @@ import {
   ChipRow,
   FloatingHeader,
   GlassButton,
+  NativeTopBar,
   StatusNote,
   Text,
-  TopBar,
-  emptyNoteStyle,
   useFloatingHeader,
 } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
@@ -24,15 +23,20 @@ const SocialScreen = () => {
   const [category, setCategory] = useState<PostCategory | null>(null)
   const q = usePosts(category)
   const [refreshing, setRefreshing] = useState(false)
-  const { scrolled, onHeight, onScroll, inset } = useFloatingHeader()
+  const { scrolled, onHeight, onScroll, inset: floatingInset } = useFloatingHeader()
+  const inset = Platform.OS === 'ios' ? 0 : floatingInset
+  const search = { icon: 'search' as const, label: '검색', onPress: () => router.push({ pathname: '/search', params: { tab: 'posts' } }) }
+  const write = { icon: 'plus' as const, label: '글쓰기', onPress: () => router.push('/(app)/(stack)/compose') }
   const posts = q.data?.pages.flatMap((p) => p.data) ?? []
   const renderItem = ({ item }: { item: (typeof posts)[number] }) => <PostCard post={item} />
 
   return (
     <View style={styles.screen}>
       <FloatingHeader scrolled={scrolled} onHeight={onHeight}>
-        <TopBar
+        <NativeTopBar
           transparent
+          separate
+          actions={[search, write]}
           left={
             <Text v="h1" accessibilityRole="header">
               소셜
@@ -40,24 +44,8 @@ const SocialScreen = () => {
           }
           right={
             <>
-              <GlassButton
-                actions={[
-                  {
-                    icon: 'search',
-                    label: '검색',
-                    onPress: () => router.push({ pathname: '/search', params: { tab: 'posts' } }),
-                  },
-                ]}
-              />
-              <GlassButton
-                actions={[
-                  {
-                    icon: 'plus',
-                    label: '글쓰기',
-                    onPress: () => router.push('/(app)/(stack)/compose'),
-                  },
-                ]}
-              />
+              <GlassButton actions={[search]} />
+              <GlassButton actions={[write]} />
             </>
           }
         />
@@ -106,7 +94,7 @@ const SocialScreen = () => {
                   ? { label: '다시 시도', onPress: () => q.refetch() }
                   : { label: '글쓰기', onPress: () => router.push('/(app)/(stack)/compose') }
               }
-              style={emptyNoteStyle(140, false)}
+              anchored
             />
           )
         }

@@ -35,7 +35,7 @@ const UsagePage = () => {
     else Alert.alert(PAYMENTS_CLOSED_MESSAGE)
   }
   return (
-    <PageModal title={USAGE_TITLE} tight page nav left={<GlassButton actions={[...back]} />}>
+    <PageModal title={USAGE_TITLE} tight left={<GlassButton actions={[...back]} />}>
       {percent == null ? null : (
         <>
           <View style={styles.card}>
