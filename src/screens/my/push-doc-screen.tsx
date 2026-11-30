@@ -9,6 +9,7 @@ import { usePosting } from '@/features/jobs'
 import {
   Avatar,
   careerPeriod,
+  DELETE_FAILED_BODY,
   DOC_COPY_COPY,
   deleteConfirm,
   deleteDocCopy,
@@ -37,6 +38,7 @@ import {
 import { showChoiceModal } from '@/shared/navigation'
 import {
   CtaBar,
+  alertFailure,
   askConfirm,
   Badge,
   Button,
@@ -44,7 +46,6 @@ import {
   Icon,
   showToast,
   StatusNote,
-  TOAST_ABOVE,
   Text,
   NativeTopBar,
 } from '@/shared/components'
@@ -113,13 +114,7 @@ const PushDocScreen = ({ id, jobId }: { id: string; jobId?: string }) => {
         showToast({ message: deleteCopy.toast })
         router.back()
       },
-      onError: () =>
-        showToast({
-          message: deleteCopy.failed,
-          alert: true,
-          bottom: TOAST_ABOVE.tabs,
-          action: { label: RETRY_LABEL, onPress: removeDoc },
-        }),
+      onError: () => alertFailure(deleteCopy.failed, DELETE_FAILED_BODY, { label: RETRY_LABEL, onPress: removeDoc }),
     })
   }
   const menu = pushDocMenu(
@@ -266,7 +261,7 @@ const PushDocScreen = ({ id, jobId }: { id: string; jobId?: string }) => {
             onPress={() => router.push(botPickPath({ kind: 'document', id }))}
           />
           <Button
-            label={applied ? '지원 완료' : '이 서류로 지원'}
+            label={applied ? '지원 완료' : '이 서류로 지원하기'}
             pending={applied}
             onPress={() => router.push({ pathname: '/apply', params: { postingId: application.jobId } })}
             style={styles.flex}

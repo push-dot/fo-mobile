@@ -45,9 +45,6 @@ const ProposalSheet = ({ name, subtitle, message, error, maxHeight, onScrollLayo
         }}
         placeholder="어떤 이야기를 나누고 싶은지 적어 주세요"
       />
-      <Text v="c1" color="t3">
-        제안은 {name} 님의 알림과 제안함으로 전달돼요.
-      </Text>
       {error ? (
         <Text v="c1" color="red" accessibilityRole="alert">
           {error}

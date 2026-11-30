@@ -10,3 +10,5 @@ export const DISABLED_OPACITY = 0.4
 export const PENDING_OPACITY = 0.45
 export const SHEET_ACTION_GAP = { filter: 6, quickStart: 4 } as const
 export const IOS_FILTER_ACTION_GAP = 20
+export const VERIFIED_COMPANY = '재직 인증'
+export const VERIFIED_GLYPH = { char: '✓', gap: 3 } as const

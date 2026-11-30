@@ -70,8 +70,8 @@ const MaterialDetailPage = ({ kind, id, forBot }: { kind: MaterialKind; id: stri
         <MaterialFacts facts={detailFacts(m, detail.data?.usedBy ?? [], now)} />
       </SheetScroll>
       <View style={styles.buttons}>
-        <Button label={SEND_LABEL} onPress={send} style={SLIM} />
         <Button label={OPEN_LABEL[m.kind]} variant="secondary" onPress={() => open(m, inModal)} style={[SLIM, secondaryFill ? styles.fill(secondaryFill) : null]} />
+        <Button label={SEND_LABEL} onPress={send} style={SLIM} />
       </View>
     </Sheet>
   )

@@ -188,3 +188,5 @@ export const sendCompanyCode = (email: string) => api.me.sendCompanyVerification
 export const verifyCompanyMail = (email: string, code: string) => api.me.verifyCompany(email, code)
 
 export const removeCompanyVerification = () => api.me.removeCompanyVerification()
+
+export const setCompanyBadge = (showBadge: boolean) => api.me.setCompanyBadge(showBadge)

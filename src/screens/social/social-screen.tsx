@@ -103,7 +103,7 @@ const SocialScreen = () => {
               lines={[q.isError ? '글을 불러오지 못했어요' : '아직 올라온 글이 없어요']}
               action={
                 q.isError
-                  ? { label: '다시 불러오기', onPress: () => q.refetch() }
+                  ? { label: '다시 시도', onPress: () => q.refetch() }
                   : { label: '글쓰기', onPress: () => router.push('/(app)/(stack)/compose') }
               }
               style={emptyNoteStyle(140, false)}

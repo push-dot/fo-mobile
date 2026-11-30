@@ -1,56 +1,57 @@
-import { useEffect, useState } from 'react'
-import { Keyboard, Pressable, ScrollView, View } from 'react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { View } from 'react-native'
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { PhoneField, formatNational, nationalDigits, toE164 } from '@/features/auth'
+import { formatNational, nationalDigits, toE164 } from '@/features/auth'
 import {
-  CONTACT_BODY,
-  CONTACT_CODE,
-  CONTACT_CONFIRM,
+  CONTACT_CHANGE,
   CONTACT_CONTINUE,
   CONTACT_DONE,
   CONTACT_EMAIL,
+  CONTACT_FIELD_HEIGHT,
   CONTACT_KEY,
+  CONTACT_LOGIN_EMAIL,
   CONTACT_PHONE,
-  CONTACT_SEND,
   CONTACT_TAKEN_BODY,
-  CONTACT_TAKEN_CANCEL,
-  CONTACT_TAKEN_MOVE,
   CONTACT_TAKEN_TITLE,
   CONTACT_TITLE,
-  CONTACT_USE_LOGIN,
-  MailCodeFields,
-  canMoveDocuments,
+  ContactCodeFields,
   contactFailureLine,
-  contactMoved,
+  isPhoneTaken,
   sendContactEmailCode,
   sendContactPhoneCode,
   useContact,
   verifyContactEmail,
   verifyContactPhone,
 } from '@/features/jobs'
-import { Button, CtaBar, TopBar, Text, TextField, askConfirm, showToast, useKeyboardHeight } from '@/shared/components'
+import { Button, Sheet, Text, TextField, alertFailure } from '@/shared/components'
+import { firstParam } from '@/shared/utility'
 import { StyleSheet } from 'react-native-unistyles'
 
-const param = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
-const CODE_RE = /^\d{6}$/
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const Done = () => (
-  <Text v="b2" weight="700" color="ac">
-    {CONTACT_DONE}
-  </Text>
+const Section = ({ label, children }: { label: string; children: ReactNode }) => (
+  <View style={styles.section}>
+    <Text v="c1" weight="700" color="t3">
+      {label}
+    </Text>
+    {children}
+  </View>
 )
 
-const Line = ({ text, alert }: { text: string | null; alert?: boolean }) =>
-  text ? (
-    <Text v="c1" color={alert ? 'red' : 't2'} accessibilityRole={alert ? 'alert' : undefined} style={styles.line}>
-      {text}
+const Done = ({ value }: { value: string }) => (
+  <View style={[styles.box, styles.doneRow]}>
+    <Text v="b1" weight="700">
+      {value}
     </Text>
-  ) : null
+    <Text v="b2" weight="700" color="ac">
+      {CONTACT_DONE}
+    </Text>
+  </View>
+)
 
 const ContactScreen = () => {
-  const postingId = param(useLocalSearchParams<{ postingId?: string }>().postingId)
-  const keyboard = useKeyboardHeight()
+  const postingId = firstParam(useLocalSearchParams<{ postingId?: string }>().postingId)
   const qc = useQueryClient()
   const contact = useContact().data
   const [digits, setDigits] = useState('')
@@ -63,10 +64,20 @@ const ContactScreen = () => {
   const [mailError, setMailError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const e164 = toE164(digits)
-  const typed = (email ?? contact?.loginEmail ?? '').trim()
-  const isLogin = !!contact?.loginEmail && typed.toLowerCase() === contact.loginEmail.toLowerCase()
+  const loginEmail = contact?.loginEmail ?? null
+  const useLogin = email === null && !!loginEmail
+  const typed = (email ?? '').trim()
   const phoneDone = !!contact?.phone
   const emailDone = !!contact?.email
+  const focused = useIsFocused()
+  const live = useRef(focused)
+
+  useEffect(() => {
+    live.current = focused
+    return () => {
+      live.current = false
+    }
+  }, [focused])
 
   useEffect(() => {
     if (!postingId) router.back()
@@ -85,37 +96,33 @@ const ContactScreen = () => {
       sendContactPhoneCode(e164)
         .then(() => {
           setPhoneSent(true)
+          setPhoneCode('')
           setPhoneError(null)
         })
         .catch((error: unknown) => setPhoneError(contactFailureLine(error))),
     )
 
-  const confirmPhone = (moveDocuments = false): Promise<unknown> =>
-    verifyContactPhone({ phone: e164!, code: phoneCode, ...(moveDocuments ? { moveDocuments } : {}) })
-      .then((done) => {
-        if (moveDocuments) showToast({ message: contactMoved(done.moved), tone: 'success' })
-        setPhoneError(null)
-        return refresh()
-      })
-      .catch((error: unknown) => {
-        if (!moveDocuments && canMoveDocuments(error)) {
-          askConfirm({
-            title: CONTACT_TAKEN_TITLE,
-            body: CONTACT_TAKEN_BODY,
-            cancel: CONTACT_TAKEN_CANCEL,
-            confirm: CONTACT_TAKEN_MOVE,
-            onConfirm: () => run(() => confirmPhone(true)),
-          })
-          return
-        }
-        setPhoneError(contactFailureLine(error))
-      })
+  const confirmPhone = () =>
+    e164 &&
+    run(() =>
+      verifyContactPhone({ phone: e164, code: phoneCode })
+        .then(() => {
+          setPhoneError(null)
+          return refresh()
+        })
+        .catch((error: unknown) => {
+          if (!isPhoneTaken(error)) return setPhoneError(contactFailureLine(error))
+          setPhoneError(null)
+          alertFailure(CONTACT_TAKEN_TITLE, CONTACT_TAKEN_BODY)
+        }),
+    )
 
   const sendMail = () =>
     run(() =>
       sendContactEmailCode(typed)
         .then((sent) => {
           setMailError(null)
+          setMailCode('')
           if ('verified' in sent) return refresh()
           setMailSentTo(typed)
           return undefined
@@ -134,101 +141,149 @@ const ContactScreen = () => {
         .catch((error: unknown) => setMailError(contactFailureLine(error))),
     )
 
+  const goApply = () => {
+    if (live.current) router.replace({ pathname: '/apply', params: { postingId } })
+  }
+
+  const proceed = () => {
+    if (emailDone) return goApply()
+    const to = loginEmail!
+    run(() =>
+      sendContactEmailCode(to)
+        .then(async (sent) => {
+          setMailError(null)
+          setMailCode('')
+          if (!('verified' in sent)) {
+            setEmail(to)
+            setMailSentTo(to)
+            return
+          }
+          await refresh()
+          goApply()
+        })
+        .catch((error: unknown) => setMailError(contactFailureLine(error))),
+    )
+  }
+
+  const changeMail = () => {
+    setEmail('')
+    setMailSentTo(null)
+    setMailCode('')
+    setMailError(null)
+  }
+
   if (!postingId) return null
 
+  const phoneField = (
+    <TextField
+      value={formatNational(digits)}
+      onChangeText={(next) => {
+        setDigits(nationalDigits(next))
+        setPhoneSent(false)
+        setPhoneCode('')
+        setPhoneError(null)
+      }}
+      keyboardType="phone-pad"
+      textContentType="telephoneNumber"
+      autoComplete="tel"
+      minHeight={CONTACT_FIELD_HEIGHT}
+      placeholder="010-1234-5678"
+      accessibilityLabel={CONTACT_PHONE}
+    />
+  )
+
+  const mailField = (
+    <TextField
+      value={email ?? ''}
+      onChangeText={(next) => {
+        setEmail(next)
+        setMailSentTo(null)
+        setMailCode('')
+        setMailError(null)
+      }}
+      keyboardType="email-address"
+      autoCapitalize="none"
+      autoComplete="email"
+      autoFocus={!!loginEmail}
+      minHeight={CONTACT_FIELD_HEIGHT}
+      placeholder="name@example.com"
+      accessibilityLabel={CONTACT_EMAIL}
+    />
+  )
+
   return (
-    <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.screen}>
-      <TopBar onBack={() => router.back()} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-        <Text accessibilityRole="header" v="h1" style={styles.title}>
-          {CONTACT_TITLE}
-        </Text>
-        <Text v="b2" color="t2" style={styles.subtitle}>
-          {CONTACT_BODY}
-        </Text>
-
-        <View style={styles.section}>
-          <Text v="c1" weight="700" color="t3">
-            {CONTACT_PHONE}
-          </Text>
-          {phoneDone ? (
-            <View style={styles.doneRow}>
-              <Text v="b1" weight="700">
-                {formatNational(`0${contact.phone!.replace(/^\+82/, '')}`)}
-              </Text>
-              <Done />
+    <Sheet
+      title={CONTACT_TITLE}
+      action={{
+        label: CONTACT_CONTINUE,
+        onPress: proceed,
+        disabled: busy || !phoneDone || !(emailDone || useLogin),
+      }}
+    >
+      <Section label={CONTACT_PHONE}>
+        {phoneDone ? (
+          <Done value={formatNational(`0${contact.phone!.replace(/^\+82/, '')}`)} />
+        ) : (
+          <ContactCodeFields
+            field={phoneField}
+            canSend={!!e164}
+            sent={phoneSent}
+            code={phoneCode}
+            onCode={setPhoneCode}
+            busy={busy}
+            error={phoneError}
+            onSend={sendPhone}
+            onConfirm={confirmPhone}
+          />
+        )}
+      </Section>
+      <Section label={CONTACT_EMAIL}>
+        {emailDone ? (
+          <Done value={contact.email!} />
+        ) : useLogin ? (
+          <>
+            <View style={styles.row}>
+              <View style={[styles.box, styles.login]}>
+                <Text v="b1" numberOfLines={1}>
+                  {loginEmail}
+                </Text>
+                <Text v="c1" color="t3">
+                  {CONTACT_LOGIN_EMAIL}
+                </Text>
+              </View>
+              <Button label={CONTACT_CHANGE} variant="secondary" paddingX={18} style={styles.side} disabled={busy} onPress={changeMail} />
             </View>
-          ) : (
-            <>
-              <PhoneField value={formatNational(digits)} onChange={(next) => setDigits(nationalDigits(next))} />
-              {phoneSent ? (
-                <View style={styles.row}>
-                  <View style={styles.flex}>
-                    <TextField value={phoneCode} onChangeText={(v) => setPhoneCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" textContentType="oneTimeCode" placeholder={CONTACT_CODE} accessibilityLabel={CONTACT_CODE} />
-                  </View>
-                  <Button label={CONTACT_CONFIRM} disabled={busy || !CODE_RE.test(phoneCode)} onPress={() => run(() => confirmPhone())} />
-                </View>
-              ) : null}
-              <Button label={CONTACT_SEND} variant={phoneSent ? 'secondary' : undefined} disabled={busy || !e164} onPress={sendPhone} />
-              <Line text={phoneError} alert />
-            </>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text v="c1" weight="700" color="t3">
-            {CONTACT_EMAIL}
-          </Text>
-          {emailDone ? (
-            <View style={styles.doneRow}>
-              <Text v="b1" weight="700">
-                {contact.email}
+            {mailError ? (
+              <Text v="c1" color="red" accessibilityRole="alert">
+                {mailError}
               </Text>
-              <Done />
-            </View>
-          ) : (
-            <MailCodeFields
-              label={CONTACT_EMAIL}
-              placeholder="name@example.com"
-              email={typed}
-              onEmail={(v) => {
-                setEmail(v)
-                setMailSentTo(null)
-              }}
-              sentTo={mailSentTo}
-              code={mailCode}
-              onCode={setMailCode}
-              sendLabel={isLogin ? CONTACT_USE_LOGIN : CONTACT_SEND}
-              busy={busy}
-              error={mailError}
-              onSend={sendMail}
-              onConfirm={confirmMail}
-            />
-          )}
-        </View>
-      </ScrollView>
-      <CtaBar lift={keyboard}>
-        <Button
-          label={CONTACT_CONTINUE}
-          disabled={!phoneDone || !emailDone}
-          onPress={() => router.replace({ pathname: '/apply', params: { postingId } })}
-          style={styles.flex}
-        />
-      </CtaBar>
-    </Pressable>
+            ) : null}
+          </>
+        ) : (
+          <ContactCodeFields
+            field={mailField}
+            canSend={EMAIL_RE.test(typed)}
+            sent={!!mailSentTo}
+            code={mailCode}
+            onCode={setMailCode}
+            busy={busy}
+            error={mailError}
+            onSend={sendMail}
+            onConfirm={confirmMail}
+          />
+        )}
+      </Section>
+    </Sheet>
   )
 }
 
 const styles = StyleSheet.create((theme) => ({
-  screen: { flex: 1, backgroundColor: theme.colors.bg },
-  body: { paddingHorizontal: theme.spacing[6], paddingTop: theme.spacing[3], paddingBottom: theme.spacing[6] },
-  title: { fontSize: 24, lineHeight: 33 },
-  subtitle: { marginTop: theme.spacing[2] },
-  section: { marginTop: 28, gap: theme.spacing[3] },
+  section: { gap: theme.spacing[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] },
+  box: { minHeight: CONTACT_FIELD_HEIGHT, paddingHorizontal: theme.spacing[4], borderRadius: theme.radius.md, backgroundColor: theme.colors.bg2 },
   doneRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  line: { marginTop: -theme.spacing[1] },
-  flex: { flex: 1 },
+  login: { flex: 1, minWidth: 0, justifyContent: 'center', paddingVertical: 6 },
+  side: { minHeight: CONTACT_FIELD_HEIGHT },
 }))
 
 export default ContactScreen

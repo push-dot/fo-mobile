@@ -4,3 +4,10 @@ export type SocialImage = {
   mimeType: string | null | undefined
   size: number | null | undefined
 }
+
+export type SocialAuthorView = {
+  name: string
+  avatarUrl: string | null
+  company: boolean
+  verifiedCompany: string | null
+}

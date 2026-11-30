@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Chip, SegmentedControl, Sheet, SheetScroll, Text, TextField, WheelPicker, useSheetScrollMax } from '@/shared/components'
+import { Button, Chip, SegmentedControl, Sheet, SheetScroll, Text, TextField, WheelPicker, useSheetScrollMax } from '@/shared/components'
 import { spacing } from '../../../../theme'
 import { useCreateSchedule } from '../../api/hooks'
 import type { BotId, ScheduleCadence } from '../../types'
@@ -21,7 +21,7 @@ import {
   scheduleBody,
   scheduleSaveError,
 } from '../../utils/schedules'
-import { CANCEL_LABEL } from './profile-rows'
+import { CLOSE_LABEL } from '../new/copy'
 
 const DEFAULT_HOUR = 9
 const MONDAY = 1
@@ -46,12 +46,7 @@ const ScheduleForm = ({ botId, onDone }: { botId: BotId; onDone: () => void }) =
     }
   }
   return (
-    <Sheet
-      gap={spacing[2]}
-      onLayout={bound.onSheetLayout}
-      action={{ label: SCHEDULE_SAVE, onPress: () => void save(), disabled: !body, pending: isPending }}
-      secondary={{ label: CANCEL_LABEL, onPress: onDone }}
-    >
+    <Sheet gap={spacing[2]} onLayout={bound.onSheetLayout}>
       <Text v="h3" accessibilityRole="header" style={styles.title}>
         {SCHEDULE_NEW_TITLE}
       </Text>
@@ -89,6 +84,10 @@ const ScheduleForm = ({ botId, onDone }: { botId: BotId; onDone: () => void }) =
           {error}
         </Text>
       ) : null}
+      <View style={styles.buttons}>
+        <Button label={CLOSE_LABEL} variant="secondary" onPress={onDone} style={styles.button} />
+        <Button label={SCHEDULE_SAVE} onPress={() => void save()} disabled={!body} pending={isPending} style={styles.button} />
+      </View>
     </Sheet>
   )
 }
@@ -98,6 +97,8 @@ const styles = StyleSheet.create((theme) => ({
   scroll: (maxHeight: number | undefined) => ({ marginTop: theme.spacing[2], maxHeight }),
   section: { gap: theme.spacing[2], paddingBottom: theme.spacing[4] },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2] },
+  buttons: { flexDirection: 'row', gap: theme.spacing[2] },
+  button: { flex: 1 },
 }))
 
 export default ScheduleForm

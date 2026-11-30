@@ -1,3 +1,4 @@
+export { default as AuthorName } from './author-name'
 export { default as AuthorRow } from './author-row'
 export { default as Avatar } from './avatar'
 export { default as Band } from './band'

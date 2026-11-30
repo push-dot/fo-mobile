@@ -23,3 +23,4 @@ export const SAVE_COPY = {
   undo: '되돌리기',
   failed: '잠시 후 다시 시도해 주세요',
 } as const
+export const COMPANY_BADGE = '기업'
