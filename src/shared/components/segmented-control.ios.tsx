@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { cssShadow, spacing, useColors, useThemeMode } from '../../theme'
 import Glass, { useReduceTransparency } from './glass'
+import SegmentThumb from './segment-thumb'
 import type { SegmentedControlProps } from './segmented-control.android'
 import { COMPACT_HEIGHT, COMPACT_WIDTH, SLIM_HEIGHT } from './segmented-control.compact'
 import Text from './text'
@@ -14,7 +15,7 @@ const VARIANT = {
   compact: { height: COMPACT_HEIGHT, width: COMPACT_WIDTH, group: 'radiogroup', item: 'radio', state: (on: boolean) => ({ checked: on }) },
 } as const
 
-const SegmentedControl = <K extends string,>({ items, value, onChange, compact, slim }: SegmentedControlProps<K>) => {
+const SegmentedControl = <K extends string,>({ items, value, from, onChange, compact, slim }: SegmentedControlProps<K>) => {
   const c = useColors()
   const dark = useThemeMode() === 'dark'
   const plain = useReduceTransparency()
@@ -27,6 +28,14 @@ const SegmentedControl = <K extends string,>({ items, value, onChange, compact, 
       style={[styles.track(variant.height, variant.width), plain && styles.plain]}
     >
       <View accessibilityRole={variant.group} style={styles.row}>
+        <SegmentThumb
+          index={items.findIndex((it) => it.key === value)}
+          from={from == null ? -1 : items.findIndex((it) => it.key === from)}
+          count={items.length}
+          inset={INSET}
+          size={segment}
+          style={styles.segmentOn(plain)}
+        />
         {items.map((it) => {
           const on = it.key === value
           return (
@@ -36,7 +45,7 @@ const SegmentedControl = <K extends string,>({ items, value, onChange, compact, 
               accessibilityState={variant.state(on)}
               hitSlop={{ top: INSET, bottom: INSET }}
               onPress={() => onChange(it.key)}
-              style={[styles.segment(segment), on && styles.segmentOn(plain)]}
+              style={styles.segment(segment)}
             >
               <Text v="segLabel" color={on ? 't1' : 't3'} numberOfLines={1}>
                 {it.label}
