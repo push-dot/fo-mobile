@@ -14,6 +14,7 @@ vi.mock('../glass', () => ({ default: 'Glass', useReduceTransparency: () => a11y
 vi.mock('../text', () => ({ default: 'Text' }))
 
 const { default: SegmentedControl } = await import('../segmented-control.ios')
+const { default: SegmentThumb } = await import('../segment-thumb')
 const { default: MenuButtons } = await import('../menu-buttons')
 const { default: Menu } = await import('../menu.ios')
 const { default: ContextMenu } = await import('../context-menu.ios')
@@ -37,10 +38,13 @@ describe('SegmentedControl (iOS)', () => {
     expect(find(tree, 'Glass').props.style).toContainEqual({ height: 44, width: undefined, borderRadius: 22 })
     const style = (s: { props: Record<string, unknown> }) => flat(s.props.style) as { backgroundColor?: string; boxShadow?: string }
     expect(find(tree, 'View').props.accessibilityRole).toBe('tablist')
-    expect(segments(tree).map((s) => [s.props.accessibilityRole, s.props.accessibilityState, style(s).backgroundColor, style(s).boxShadow])).toEqual([
-      ['tab', { selected: true }, palette.light.fill, '0 2px 8px rgba(0,0,0,.08)'],
-      ['tab', { selected: false }, undefined, undefined],
+    expect(segments(tree).map((s) => [s.props.accessibilityRole, s.props.accessibilityState, style(s).backgroundColor])).toEqual([
+      ['tab', { selected: true }, undefined],
+      ['tab', { selected: false }, undefined],
     ])
+    const thumb = find(tree, SegmentThumb)
+    expect(thumb.props).toMatchObject({ index: 0, count: 2, size: 36 })
+    expect([style(thumb).backgroundColor, style(thumb).boxShadow]).toEqual([palette.light.fill, '0 2px 8px rgba(0,0,0,.08)'])
     expect(findAll(tree, 'Text').map((t) => [t.props.children, t.props.v, t.props.color])).toEqual([
       ['받은 제안 4', 'segLabel', 't1'],
       ['보낸 제안 3', 'segLabel', 't3'],
@@ -52,7 +56,7 @@ describe('SegmentedControl (iOS)', () => {
     try {
       const tree = SegmentedControl({ items, value: 'received', onChange: vi.fn() })
       expect(find(tree, 'Glass').props.style).toContainEqual({ backgroundColor: palette.light.fill })
-      expect(segments(tree).map((s) => (flat(s.props.style) as { backgroundColor?: string }).backgroundColor)).toEqual([palette.light.bg, undefined])
+      expect((flat(find(tree, SegmentThumb).props.style) as { backgroundColor?: string }).backgroundColor).toBe(palette.light.bg)
     } finally {
       a11y.reduceTransparency = false
     }

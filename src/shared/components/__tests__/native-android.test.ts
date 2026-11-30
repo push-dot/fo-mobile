@@ -53,6 +53,8 @@ describe('Switch (Android)', () => {
   })
 })
 
+const { default: SegmentThumb } = await import('../segment-thumb')
+
 describe('SegmentedControl (Android)', () => {
   it('draws the boards\' track and raised selected pill, and reports the picked key', () => {
     const onChange = vi.fn()
@@ -60,8 +62,10 @@ describe('SegmentedControl (Android)', () => {
     expect(tree.props).toMatchObject({ accessibilityRole: 'tablist', style: { height: 44, backgroundColor: c.fill, borderRadius: 22 } })
     const tabs = findAll(tree, 'Pressable')
     expect(tabs.map((t) => (t.props.accessibilityState as { selected: boolean }).selected)).toEqual([false, true])
-    expect((flat(tabs[1]!.props.style) as { backgroundColor?: string }).backgroundColor).toBe(c.bg)
-    expect((flat(tabs[0]!.props.style) as { backgroundColor?: string }).backgroundColor).toBeUndefined()
+    const thumb = find(tree, SegmentThumb)
+    expect(thumb.props).toMatchObject({ index: 1, count: 2 })
+    expect((flat(thumb.props.style) as { backgroundColor?: string }).backgroundColor).toBe(c.bg)
+    expect((flat(tabs[1]!.props.style) as { backgroundColor?: string }).backgroundColor).toBeUndefined()
     ;(tabs[0]!.props.onPress as () => void)()
     expect(onChange).toHaveBeenCalledWith('a')
   })

@@ -28,6 +28,7 @@ const MyScreen = () => {
   const params = useLocalSearchParams<{ tab?: string; sub?: string }>()
   const [tab, setTab] = useState<Tab>(asTab(params.tab))
   const [sub, setSub] = useState<ActivitySub>(asSub(params.sub))
+  const [prevTab, setPrevTab] = useState<Tab | null>(null)
 
   const [seen, setSeen] = useState(params)
   if (seen.tab !== params.tab || seen.sub !== params.sub) {
@@ -38,6 +39,7 @@ const MyScreen = () => {
 
   const pick = (t: Tab) => {
     setRowOpacity(1)
+    setPrevTab(tab)
     setTab(t)
     router.setParams({ tab: t })
   }
@@ -48,7 +50,7 @@ const MyScreen = () => {
 
   const lead = (
     <View pointerEvents={rowOpacity < 0.25 ? 'none' : 'auto'} style={styles.lead(rowOpacity)}>
-      <SegmentedControl items={TABS} value={tab} onChange={pick} />
+      <SegmentedControl items={TABS} value={tab} from={prevTab} onChange={pick} />
     </View>
   )
 
