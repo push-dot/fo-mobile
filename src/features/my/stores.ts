@@ -1,11 +1,11 @@
 import { ApiError } from '@push/api-client'
 import { create } from 'zustand'
 import { queryClient } from '@/providers/query-client'
-import { showToast } from '@/shared/components'
+import { alertFailure, showToast } from '@/shared/components'
 import { myApi } from './api'
 import { UNDO_MS } from './constants'
 import type { MySource } from './types'
-import { createUndo, DELETE_REFERENCED, deleteDocCopy, RESTORE_FAILED, RETRY_LABEL } from './utils'
+import { createUndo, DELETE_FAILED_BODY, DELETE_REFERENCED, deleteDocCopy, RESTORE_FAILED, RETRY_LABEL } from './utils'
 
 export const useCalendarDay = create<{ day: Date }>(() => ({ day: new Date() }))
 
@@ -23,12 +23,7 @@ const showFailed = () => {
   if (!failed.ids.length || pending.busy()) return
   const { ids, bottom } = failed
   failed = { ids: [] }
-  showToast({
-    message: deleteDocCopy('').failed,
-    alert: true,
-    bottom,
-    action: { label: RETRY_LABEL, onPress: () => ids.forEach((id) => remove(id, bottom)) },
-  })
+  alertFailure(deleteDocCopy('').failed, DELETE_FAILED_BODY, { label: RETRY_LABEL, onPress: () => ids.forEach((id) => remove(id, bottom)) })
 }
 
 const pushDocs = new Set<string>()

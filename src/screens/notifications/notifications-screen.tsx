@@ -97,7 +97,7 @@ const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
   header: { paddingHorizontal: theme.spacing[6], paddingTop: 22, paddingBottom: theme.spacing[2] },
   headerFirst: { paddingTop: theme.spacing[2] },
-  allRead: (minHeight: number) => ({ minHeight }),
+  allRead: (minHeight: number) => ({ minHeight, borderRadius: theme.radius.pill }),
   list: (paddingTop: number) => ({ flexGrow: 1, paddingTop }),
   skeleton: { paddingHorizontal: theme.spacing[6], paddingVertical: theme.spacing[2] },
   error: { textAlign: 'center', marginTop: 40 },

@@ -11,7 +11,7 @@ export const companyVerificationValue = (v: CompanyVerification | null | undefin
   const state = companyVerificationState(v)
   if (state === 'NONE') return '인증 전'
   if (state === 'EXPIRED') return '만료'
-  return `인증됨 · ${v!.companyName ?? v!.emailDomain}`
+  return v!.companyName ?? v!.emailDomain
 }
 
 const dot = (iso: string) => {

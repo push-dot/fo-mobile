@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@push/api-client'
-import { canMoveDocuments, contactFailureLine } from './contact'
+import { contactFailureLine, isPhoneTaken } from './contact'
 
 describe('contact errors', () => {
   it('maps both code kinds to one line', () => {
@@ -10,8 +10,8 @@ describe('contact errors', () => {
     expect(contactFailureLine(new Error('x'))).toBe('잠시 후 다시 시도해 주세요.')
   })
 
-  it('offers a move only when the server says so', () => {
-    expect(canMoveDocuments(new ApiError('x', 'PHONE_TAKEN', 409, { canMoveDocuments: true }))).toBe(true)
-    expect(canMoveDocuments(new ApiError('x', 'PHONE_TAKEN', 409, { conflict: 'PHONE' }))).toBe(false)
+  it('spots a phone another account already uses', () => {
+    expect(isPhoneTaken(new ApiError('x', 'PHONE_TAKEN', 409, { conflict: 'PHONE' }))).toBe(true)
+    expect(isPhoneTaken(new ApiError('x', 'PHONE_CODE_INVALID', 400))).toBe(false)
   })
 })

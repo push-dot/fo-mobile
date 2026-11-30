@@ -25,7 +25,7 @@ export const fetchContact = () => api.me.contact()
 
 export const sendContactPhoneCode = (phone: string) => api.auth.phoneSend(phone)
 
-export const verifyContactPhone = (body: { phone: string; code: string; moveDocuments?: boolean }) => api.me.verifyContactPhone(body)
+export const verifyContactPhone = (body: { phone: string; code: string }) => api.me.verifyContactPhone(body)
 
 export const sendContactEmailCode = (email: string) => api.me.sendContactEmail(email)
 

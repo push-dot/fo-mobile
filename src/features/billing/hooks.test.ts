@@ -59,7 +59,7 @@ describe('usePersonalPurchase', () => {
     h.onUpdate?.({ productId: IAP_PRODUCT_TOPUP, purchaseState: 'purchased', purchaseToken: null })
     await vi.waitFor(() => expect(usePersonalPurchase().pending).toBe(false))
     expect(h.alert).toHaveBeenCalledTimes(1)
-    expect(h.alert).toHaveBeenCalledWith(IAP_FAILED_MESSAGE)
+    expect(h.alert).toHaveBeenCalledWith(IAP_FAILED_MESSAGE, undefined, expect.any(Array))
   })
 
   it('alerts once when the error listener fires and the request also rejects', async () => {
@@ -111,7 +111,7 @@ describe('recoverPurchases', () => {
     usePersonalPurchase().buyCredits()
     await vi.waitFor(() => expect(usePersonalPurchase().pending).toBe(false))
     expect(h.verify).toHaveBeenCalledTimes(1)
-    expect(h.alert).toHaveBeenCalledWith(IAP_FAILED_MESSAGE)
+    expect(h.alert).toHaveBeenCalledWith(IAP_FAILED_MESSAGE, undefined, expect.any(Array))
   })
 
   it('holds pending and then alerts once when recovery settles nothing', async () => {
@@ -128,7 +128,7 @@ describe('recoverPurchases', () => {
     await vi.waitFor(() => expect(usePersonalPurchase().pending).toBe(false))
     expect(h.pendingIOS).toHaveBeenCalledTimes(1)
     expect(h.alert).toHaveBeenCalledTimes(1)
-    expect(h.alert).toHaveBeenCalledWith(IAP_FAILED_MESSAGE)
+    expect(h.alert).toHaveBeenCalledWith(IAP_FAILED_MESSAGE, undefined, expect.any(Array))
   })
 
   it('skips android purchases the store still holds as pending', async () => {
@@ -202,7 +202,7 @@ describe('android plan change', () => {
     usePersonalPurchase().buyPlan('ULTRA', serverPlan)
     await vi.waitFor(() => expect(usePersonalPurchase().pending).toBe(false))
     expect(h.requestPurchase).not.toHaveBeenCalled()
-    expect(h.alert).toHaveBeenCalledWith(IAP_OTHER_ACCOUNT_MESSAGE)
+    expect(h.alert).toHaveBeenCalledWith(IAP_OTHER_ACCOUNT_MESSAGE, undefined, expect.any(Array))
   })
 
   it('ignores an owned plan the store still holds as pending', async () => {
@@ -232,7 +232,7 @@ describe('android plan change', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(h.verify).toHaveBeenCalledWith({ platform: 'GOOGLE_PLAY', productId, purchaseToken: 'replacement-token' })
     expect(h.alert).toHaveBeenCalledTimes(1)
-    expect(h.alert).toHaveBeenCalledWith(IAP_DEFERRED_PRO_MESSAGE)
+    expect(h.alert).toHaveBeenCalledWith(IAP_DEFERRED_PRO_MESSAGE, undefined, expect.any(Array))
   })
 
   it('drops the downgrade notice when verifying the replacement fails', async () => {
@@ -246,7 +246,7 @@ describe('android plan change', () => {
     h.onUpdate?.({ productId: IAP_PRODUCT_ULTRA, purchaseState: 'purchased', purchaseToken: 'retry-token' })
     await vi.waitFor(() => expect(h.verify).toHaveBeenCalledTimes(2))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(h.alert).not.toHaveBeenCalledWith(IAP_DEFERRED_PRO_MESSAGE)
+    expect(h.alert).not.toHaveBeenCalledWith(IAP_DEFERRED_PRO_MESSAGE, undefined, expect.any(Array))
   })
 
   it('does not show the downgrade notice when the upgrade settles', async () => {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, type CompanyVerification } from '@push/api-client'
-import { companyBadge } from '../../hub/utils/company-badge'
 import {
   companyFailureLine,
   companyVerificationState,
@@ -15,6 +14,7 @@ const verified: CompanyVerification = {
   verifiedAt: '2026-11-29T00:00:00.000Z',
   expiresAt: '2027-11-29T00:00:00.000Z',
   expired: false,
+  showBadge: true,
 }
 
 describe('company verification', () => {
@@ -23,10 +23,8 @@ describe('company verification', () => {
     expect(companyVerificationState(verified)).toBe('VERIFIED')
     expect(companyVerificationState({ ...verified, expired: true })).toBe('EXPIRED')
     expect(companyVerificationValue(undefined)).toBe('인증 전')
-    expect(companyVerificationValue(verified)).toBe('인증됨 · 모아페이')
-    expect(companyVerificationValue({ ...verified, companyName: null })).toBe(
-      '인증됨 · moapay.co.kr',
-    )
+    expect(companyVerificationValue(verified)).toBe('모아페이')
+    expect(companyVerificationValue({ ...verified, companyName: null })).toBe('moapay.co.kr')
     expect(companyVerificationValue({ ...verified, expired: true })).toBe('만료')
   })
 
@@ -51,11 +49,5 @@ describe('company verification', () => {
       '지금 다니는 회사 사람에게는 커리어 상태가 보이지 않아요.',
     )
     expect(hideCompanyNote(false, verified)).toBeUndefined()
-  })
-
-  it('shows the badge only for a linked company', () => {
-    expect(companyBadge({ verifiedCompany: { name: '모아페이' } })).toBe('모아페이 재직 인증')
-    expect(companyBadge({ verifiedCompany: null })).toBeNull()
-    expect(companyBadge({})).toBeNull()
   })
 })

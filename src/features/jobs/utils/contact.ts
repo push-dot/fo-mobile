@@ -12,5 +12,4 @@ export const contactFailureLine = (error: unknown) => {
   return CONTACT_TRY_AGAIN
 }
 
-export const canMoveDocuments = (error: unknown) =>
-  error instanceof ApiError && error.code === 'PHONE_TAKEN' && error.details?.canMoveDocuments === true
+export const isPhoneTaken = (error: unknown) => error instanceof ApiError && error.code === 'PHONE_TAKEN'

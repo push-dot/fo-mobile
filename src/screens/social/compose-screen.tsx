@@ -23,12 +23,17 @@ import {
   TITLE_LABEL,
   TITLE_MAX,
   acceptedPostImages,
+  AuthorName,
+  Avatar,
   categoryLabel,
+  profileAuthor,
   toSocialImage,
   useCreatePost,
   type SocialImage,
   POST_CATEGORIES,
 } from '@/features/social'
+import { isCompanyViewer, useViewerUser } from '@/features/hub'
+import { useMyProfile } from '@/features/my'
 import { Button, GlassButton, Icon, Menu, Text } from '@/shared/components'
 import { inputReset, iosLineBox } from '@/shared/components/text-field-metrics'
 import { pickImage } from '@/shared/infrastructure'
@@ -47,6 +52,9 @@ const ComposeScreen = () => {
   const titleRef = useRef<ComponentRef<typeof TextInput>>(null)
   const bodyRef = useRef<ComponentRef<typeof TextInput>>(null)
   const submit = useCreatePost()
+  const me = useMyProfile().data
+  const company = isCompanyViewer(useViewerUser())
+  const author = me && !company ? profileAuthor(me) : null
   const ready = !!category && title.trim().length > 0 && body.trim().length > 0 && !submit.isPending
 
   const pick = async () => {
@@ -89,6 +97,12 @@ const ComposeScreen = () => {
         contentContainerStyle={styles.content(insets.bottom)}
         keyboardShouldPersistTaps="handled"
       >
+        {author ? (
+          <View style={styles.author}>
+            <Avatar author={author} size={32} />
+            <AuthorName author={author} v="b2" />
+          </View>
+        ) : null}
         <Menu
           stretch
           accessibilityLabel={`카테고리, ${category ? categoryLabel(category) : '고르지 않음'}`}
@@ -217,6 +231,12 @@ const styles = StyleSheet.create((theme) => ({
   }),
   title: { flex: 1, textAlign: 'center' },
   submit: { flexGrow: 0 },
+  author: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: theme.spacing[1],
+  },
   content: (bottom: number) => ({
     paddingHorizontal: theme.spacing[5],
     gap: theme.spacing[4],

@@ -2,8 +2,8 @@ import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { companyBadge, profileShareMessage } from '@/features/hub'
-import { Badge, Button, Icon, SkeletonRows, Text } from '@/shared/components'
+import { profileShareMessage } from '@/features/hub'
+import { Badge, Button, Icon, SkeletonRows, Text, VerifiedBadge } from '@/shared/components'
 import { shareMessage } from '@/shared/infrastructure'
 import { radius, spacing } from '../../../theme'
 import { useMyProfile } from '../api/hooks'
@@ -63,7 +63,6 @@ const ProfileTab = ({ share = true, onExport, exporting }: { share?: boolean; on
   if (isLoading || !p) return <SkeletonRows {...LOADING_ROWS} />
   const job = JOB_CATEGORIES.find((j) => j.key === p.jobCategory)?.label ?? ''
   const status = CAREER_STATUSES.find((s) => s.key === p.careerStatus)?.label ?? ''
-  const company = companyBadge(p)
 
   return (
     <View style={[styles.tab, !share && styles.tabDetail]}>
@@ -77,10 +76,12 @@ const ProfileTab = ({ share = true, onExport, exporting }: { share?: boolean; on
             {p.headline}
           </Text>
         ) : null}
-        <View style={styles.badges}>
-          {job || p.tenureYears != null ? <Badge label={[job, tenureLabel(p.tenureYears)].filter(Boolean).join(' · ')} /> : null}
-          {status ? <Badge label={status} /> : null}
-          {company ? <Badge label={company} glyph={{ char: '✓', gap: 3 }} /> : null}
+        <View style={styles.badgeLines}>
+          <View style={styles.badges}>
+            {job || p.tenureYears != null ? <Badge label={[job, tenureLabel(p.tenureYears)].filter(Boolean).join(' · ')} /> : null}
+            {status ? <Badge label={status} /> : null}
+          </View>
+          {p.verifiedCompany ? <VerifiedBadge name={p.verifiedCompany.name} /> : null}
         </View>
         <View style={styles.counts}>
           {(
@@ -182,7 +183,8 @@ const styles = StyleSheet.create((theme) => ({
   hero: { alignItems: 'center', gap: theme.spacing[2], paddingHorizontal: theme.spacing[5] },
   name: { marginTop: PROFILE_NAME_TOP },
   headline: { textAlign: 'center' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: theme.spacing[2], marginTop: theme.spacing[1] },
+  badgeLines: { alignItems: 'center', gap: theme.spacing[2], marginTop: theme.spacing[1] },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: theme.spacing[2] },
   counts: { flexDirection: 'row', gap: theme.spacing[4], marginTop: theme.spacing[2] },
   actions: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2], marginTop: PROFILE_ACTIONS_TOP },
   career: { flexDirection: 'row', gap: theme.spacing[4] },
