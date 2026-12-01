@@ -1,5 +1,5 @@
 import type { Settings, Tone } from '@push/api-client'
-import { LEGAL_OPERATOR } from '@push/shared'
+import { LEGAL_OPERATOR, businessLines } from '@push/shared'
 import { TOAST_MS } from '@/shared/components/constants'
 import { THEME_CHOICES } from '../../theme/mode'
 import type { CalendarEventType } from './types'
@@ -145,6 +145,8 @@ export const PROFILE_NAME_TOP = 6
 export const PROFILE_ACTIONS_TOP = 10
 
 export const SUPPORT_MAIL = `mailto:${LEGAL_OPERATOR.contactEmail}`
+export const BUSINESS_TITLE = '사업자 정보'
+export const BUSINESS_LINES = businessLines(LEGAL_OPERATOR)
 
 export const COMPANY_TITLE = '회사 인증'
 export const COMPANY_HEADING = '지금 다니는 회사의 메일로 인증해 주세요'
