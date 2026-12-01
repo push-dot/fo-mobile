@@ -2,7 +2,6 @@ import type { AppNotification, Post, Posting, Profile } from '@push/api-client'
 import { searchHangul } from '@push/shared'
 import { forgetRequiredTerms } from './chat'
 import { postings } from './postings'
-import { usePhoneAuth } from '../shared/infrastructure/phone-auth-store'
 import { softPad } from '../features/auth/utils/soft-pad'
 import { MOCK_USER_ID, mock, page } from './server'
 
@@ -131,11 +130,6 @@ mock('POST', 'me/notifications/read', ({ body }) => {
   for (const n of notifications) if (!n.readAt && (b.all || b.ids?.includes(n.id))) n.readAt = now
   if (b.all) notifications.splice(0, notifications.length, ...notifications.filter((n) => n.createdAt < new Date(startOfToday).toISOString()))
 })
-
-export const pendingSocialPhone = () => {
-  const claims = btoa(JSON.stringify({ email: 'seojun.kim@gmail.com' })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-  usePhoneAuth.getState().beginSocial(`${claims}.mock`, 'seojun.kim@gmail.com', 'google')
-}
 
 const authError = (status: number, code: string, message: string, details?: Record<string, unknown>) => ({ status, body: { error: { code, message, details } } })
 const EXISTING_ACCOUNT = new Set(['482444', '482555', '482666'])

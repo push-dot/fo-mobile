@@ -3,7 +3,7 @@ import { TERMS_VERSION } from '../constants'
 
 export const sendPhoneCode = (phone: string) => api.auth.phoneSend(phone)
 
-export const verifyPhoneCode = (body: { phone: string; code: string; pendingToken?: string }) => api.auth.phoneVerify(body)
+export const verifyPhoneCode = (body: { phone: string; code: string }) => api.auth.phoneVerify(body)
 
 export const readConsents = (accessToken: string) => api.me.consents(accessToken)
 

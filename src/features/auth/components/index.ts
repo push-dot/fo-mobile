@@ -1,4 +1,3 @@
-export { default as AccountPill } from './account-pill'
 export { default as OtpBoxes } from './otp-boxes'
 export { default as OtpCells } from './otp-cells'
 export { default as PhoneField } from './phone-field'

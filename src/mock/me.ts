@@ -970,11 +970,15 @@ const contactError = (status: number, code: string, details?: Record<string, unk
 const codeOf = (body: unknown) => (body as { code?: string } | undefined)?.code ?? ''
 mock('GET', 'me/contact', () => ({ data: contact }))
 mock('POST', 'me/contact/phone', ({ body }) => {
-  const b = body as { phone: string }
+  const b = body as { phone: string; moveDocuments?: boolean }
+  const canMoveDocuments = codeOf(body) === '222222'
   if (codeOf(body) === '111111') return contactError(400, 'PHONE_CODE_INVALID', { attemptsLeft: 4 })
-  if (codeOf(body) === '222222') return contactError(409, 'PHONE_TAKEN', { conflict: 'PHONE', provider: 'phone' })
+  if ((canMoveDocuments || codeOf(body) === '333333') && b.moveDocuments !== true) {
+    return contactError(409, 'PHONE_TAKEN', { conflict: 'PHONE', provider: 'phone', canMoveDocuments })
+  }
   contact.phone = b.phone
-  return { data: { phone: b.phone } }
+  const moved = canMoveDocuments ? { documents: 2, files: 1 } : { documents: 0, files: 0 }
+  return { data: { phone: b.phone, ...(b.moveDocuments === true ? { moved } : {}) } }
 })
 mock('POST', 'me/contact/email/send', ({ body }) => {
   const email = String((body as { email?: string } | undefined)?.email ?? '').trim().toLowerCase()
