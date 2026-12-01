@@ -2,7 +2,6 @@ import { ApiError } from '@push/api-client'
 import { describe, expect, it } from 'vitest'
 import {
   countdownLabel,
-  emailFromPendingToken,
   formatCountdown,
   formatNational,
   isAppleCancel,
@@ -14,12 +13,6 @@ import {
   showAppleButton,
   toE164,
 } from './auth-flow'
-
-const pending = (email: string | null) => {
-  const json = JSON.stringify({ v: 1, provider: 'google', subject: 'sub', email, exp: 1 })
-  const body = btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
-  return `${body}.sig`
-}
 
 describe('countdown', () => {
   it('formats the server cooldown as m:ss', () => {
@@ -76,12 +69,6 @@ describe('phone number', () => {
     expect(formatNational('010-12')).toBe('010-12')
     expect(toE164('01012345678')).toBe('+821012345678')
     expect(toE164('1234')).toBeNull()
-  })
-
-  it('reads the email from a pending token', () => {
-    expect(emailFromPendingToken(pending('seojun.kim@gmail.com'))).toBe('seojun.kim@gmail.com')
-    expect(emailFromPendingToken(pending(null))).toBeNull()
-    expect(emailFromPendingToken('not-a-token')).toBeNull()
   })
 })
 

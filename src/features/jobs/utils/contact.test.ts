@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@push/api-client'
-import { contactFailureLine, isPhoneTaken } from './contact'
+import { contactFailureLine, movedToast, phoneTaken, takenCopy } from './contact'
+import { CONTACT_TAKEN_BODY, CONTACT_TAKEN_PHONE_BODY } from '../constants'
 
 describe('contact errors', () => {
   it('maps both code kinds to one line', () => {
@@ -10,8 +11,18 @@ describe('contact errors', () => {
     expect(contactFailureLine(new Error('x'))).toBe('잠시 후 다시 시도해 주세요.')
   })
 
-  it('spots a phone another account already uses', () => {
-    expect(isPhoneTaken(new ApiError('x', 'PHONE_TAKEN', 409, { conflict: 'PHONE' }))).toBe(true)
-    expect(isPhoneTaken(new ApiError('x', 'PHONE_CODE_INVALID', 400))).toBe(false)
+  it('offers moving documents only when the server allows it, and the number alone otherwise', () => {
+    expect(phoneTaken(new ApiError('x', 'PHONE_TAKEN', 409, { conflict: 'PHONE', canMoveDocuments: true }))).toEqual({ canMoveDocuments: true })
+    expect(phoneTaken(new ApiError('x', 'PHONE_TAKEN', 409, { conflict: 'PHONE', canMoveDocuments: false }))).toEqual({ canMoveDocuments: false })
+    expect(phoneTaken(new ApiError('x', 'PHONE_CODE_INVALID', 400))).toBeNull()
+    expect(takenCopy(true).body).toBe(CONTACT_TAKEN_BODY)
+    expect(takenCopy(true).body).toContain('그 계정은 탈퇴돼요')
+    expect(takenCopy(false).body).not.toContain('탈퇴')
+    expect(takenCopy(false).body).toBe(CONTACT_TAKEN_PHONE_BODY)
+  })
+
+  it('says what moved, or only that the number is linked', () => {
+    expect(movedToast({ documents: 2, files: 1 })).toBe('서류 2개와 파일 1개를 옮겼어요')
+    expect(movedToast({ documents: 0, files: 0 })).toBe('번호를 연결했어요')
   })
 })

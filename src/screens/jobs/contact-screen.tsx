@@ -12,19 +12,21 @@ import {
   CONTACT_KEY,
   CONTACT_LOGIN_EMAIL,
   CONTACT_PHONE,
-  CONTACT_TAKEN_BODY,
+  CONTACT_TAKEN_CLOSE,
   CONTACT_TAKEN_TITLE,
   CONTACT_TITLE,
   ContactCodeFields,
   contactFailureLine,
-  isPhoneTaken,
+  movedToast,
+  phoneTaken,
   sendContactEmailCode,
   sendContactPhoneCode,
   useContact,
   verifyContactEmail,
+  takenCopy,
   verifyContactPhone,
 } from '@/features/jobs'
-import { Button, Sheet, Text, TextField, alertFailure } from '@/shared/components'
+import { Button, Sheet, Text, TextField, askConfirm, showToast } from '@/shared/components'
 import { firstParam } from '@/shared/utility'
 import { StyleSheet } from 'react-native-unistyles'
 
@@ -111,10 +113,23 @@ const ContactScreen = () => {
           return refresh()
         })
         .catch((error: unknown) => {
-          if (!isPhoneTaken(error)) return setPhoneError(contactFailureLine(error))
+          const conflict = phoneTaken(error)
+          if (!conflict) return setPhoneError(contactFailureLine(error))
           setPhoneError(null)
-          alertFailure(CONTACT_TAKEN_TITLE, CONTACT_TAKEN_BODY)
+          const code = phoneCode
+          const copy = takenCopy(conflict.canMoveDocuments)
+          askConfirm({ title: CONTACT_TAKEN_TITLE, body: copy.body, cancel: CONTACT_TAKEN_CLOSE, confirm: copy.confirm, onConfirm: () => movePhone(e164, code) })
         }),
+    )
+
+  const movePhone = (phone: string, code: string) =>
+    run(() =>
+      verifyContactPhone({ phone, code, moveDocuments: true })
+        .then((result) => {
+          showToast({ message: movedToast(result.moved ?? { documents: 0, files: 0 }) })
+          return refresh()
+        })
+        .catch((error: unknown) => setPhoneError(contactFailureLine(error))),
     )
 
   const sendMail = () =>

@@ -1,15 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { TERM_DOCUMENTS, TERM_ROWS, isTermKey, type TermKey } from './constants'
-import { useTermsConsent, usePhoneAuth } from './stores'
-
-describe('usePhoneAuth', () => {
-  it('keeps the social provider for the email pill until cleared', () => {
-    usePhoneAuth.getState().beginSocial('pending', 'seojun.kim@gmail.com', 'google')
-    expect(usePhoneAuth.getState()).toMatchObject({ mode: 'social', email: 'seojun.kim@gmail.com', provider: 'google' })
-    usePhoneAuth.getState().beginPhone()
-    expect(usePhoneAuth.getState().provider).toBeNull()
-  })
-})
+import { useTermsConsent } from './stores'
 
 describe('useTermsConsent', () => {
   beforeEach(() => useTermsConsent.getState().reset())

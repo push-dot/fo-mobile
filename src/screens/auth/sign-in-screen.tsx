@@ -16,25 +16,18 @@ import {
   LOGO_TOP_COMPACT,
   PHONE_START,
   ProviderButton,
-  emailFromPendingToken,
   loginFailureCopy,
   useAppleSignIn,
   usePhoneAuth,
   type LoginProvider,
 } from '@/features/auth'
-import { DEV_AUTH_TOKEN, signIn, signInWithApple, signInWithDevToken, type SignInOutcome } from '@/shared/infrastructure'
+import { DEV_AUTH_TOKEN, signIn, signInWithApple, signInWithDevToken } from '@/shared/infrastructure'
 import { Mascot, Text } from '@/shared/components'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 import { useColors } from '@/theme'
 
 const devToken = __DEV__ ? DEV_AUTH_TOKEN : undefined
-
-const continueWith = (provider: LoginProvider, outcome: SignInOutcome) => {
-  if (outcome.kind !== 'phone') return
-  usePhoneAuth.getState().beginSocial(outcome.pendingToken, emailFromPendingToken(outcome.pendingToken), provider)
-  router.push('/phone')
-}
 
 const fail = (provider: LoginProvider) => {
   const { title, body } = loginFailureCopy(provider)
@@ -53,12 +46,7 @@ const SignInScreen = () => {
     const attempt = provider === 'apple' ? signInWithApple() : signIn(provider)
     attempt
       .then((outcome) => {
-        if (outcome.kind === 'cancelled') return
-        if (outcome.kind === 'failed') {
-          fail(provider)
-          return
-        }
-        continueWith(provider, outcome)
+        if (outcome.kind === 'failed') fail(provider)
       })
       .catch(() => fail(provider))
       .finally(() => setBusy(false))
