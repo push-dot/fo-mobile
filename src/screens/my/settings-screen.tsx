@@ -8,6 +8,8 @@ import {
   AGENT_NOTE,
   AGENT_TITLE,
   blockedRowLabel,
+  BUSINESS_LINES,
+  BUSINESS_TITLE,
   careerRowLabel,
   contactRowLabel,
   LANGS,
@@ -208,6 +210,18 @@ const SettingsScreen = () => {
         <SettingsRow label="회원 탈퇴" danger onPress={withdraw} right={<View />} />
       </SettingsGroup>
 
+      {BUSINESS_LINES.length === 0 ? null : (
+        <View accessibilityLabel={BUSINESS_TITLE} style={styles.business}>
+          <Text v="c1" weight="700" color="t3">
+            {BUSINESS_TITLE}
+          </Text>
+          {BUSINESS_LINES.map((line) => (
+            <Text key={line} v="c1" color="t3" selectable>
+              {line}
+            </Text>
+          ))}
+        </View>
+      )}
     </Screen>
   )
 }
@@ -218,6 +232,7 @@ const styles = StyleSheet.create((theme) => ({
   loadState: { marginTop: 40 },
   profile: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3] },
   profileText: { flex: 1 },
+  business: { gap: 2 },
 }))
 
 export default SettingsScreen
