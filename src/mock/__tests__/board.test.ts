@@ -79,16 +79,6 @@ describe('mock data drawn on the design boards', () => {
     expect((await verify('482915')).data).toMatchObject({ created: true, accessToken: expect.any(String) })
   })
 
-  it('opens the phone screen as after a Google sign-in', async () => {
-    const { pendingSocialPhone } = await import('../home')
-    const { usePhoneAuth } = await import('../../shared/infrastructure/phone-auth-store')
-    const { emailFromPendingToken } = await import('../../features/auth/utils/auth-flow')
-    pendingSocialPhone()
-    const draft = usePhoneAuth.getState()
-    expect(draft).toMatchObject({ mode: 'social', email: 'seojun.kim@gmail.com', provider: 'google' })
-    expect(emailFromPendingToken(draft.pendingToken!)).toBe('seojun.kim@gmail.com')
-  })
-
   it('leaves no 오늘 notifications after 모두 읽음', async () => {
     const { mockFetch } = await import('../server')
     await mockFetch('http://x/api/v1/me/notifications/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ all: true }) })

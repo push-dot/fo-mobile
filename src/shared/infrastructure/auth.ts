@@ -1,4 +1,4 @@
-import { needsTerms, type AuthResult } from '@push/api-client'
+import { needsTerms, type Session } from '@push/api-client'
 import * as Crypto from 'expo-crypto'
 import { router } from 'expo-router'
 import { Platform } from 'react-native'
@@ -13,12 +13,10 @@ import { useSession } from './session-store'
 export type SignInOutcome =
   | { kind: 'session' }
   | { kind: 'terms' }
-  | { kind: 'phone'; pendingToken: string }
   | { kind: 'cancelled' }
   | { kind: 'failed' }
 
-const applyAuthResult = async (result: AuthResult): Promise<SignInOutcome> => {
-  if (!('accessToken' in result)) return { kind: 'phone', pendingToken: result.pendingToken }
+const applyAuthResult = async (result: Session): Promise<SignInOutcome> => {
   const consent = await api.me.consents(result.accessToken)
   if (needsTerms(consent)) {
     usePhoneAuth.getState().hold(result)

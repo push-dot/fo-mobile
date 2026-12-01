@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Keyboard, Platform, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import {
-  AccountPill,
   CHANGE_NUMBER,
   CONFIRM,
   OTP_EXPIRED,
@@ -35,9 +34,6 @@ import { StyleSheet } from 'react-native-unistyles'
 const OtpScreen = () => {
   const keyboard = useKeyboardHeight()
   const digits = usePhoneAuth((state) => state.digits)
-  const email = usePhoneAuth((state) => state.email)
-  const provider = usePhoneAuth((state) => state.provider)
-  const pendingToken = usePhoneAuth((state) => state.pendingToken)
   const cooldownEndsAt = usePhoneAuth((state) => state.cooldownEndsAt)
   const setCooldown = usePhoneAuth((state) => state.setCooldown)
   const hold = usePhoneAuth((state) => state.hold)
@@ -85,7 +81,7 @@ const OtpScreen = () => {
     setBusy(true)
     setError(null)
     setOtpError(null)
-    verifyPhoneCode({ phone: e164, code, pendingToken: pendingToken ?? undefined })
+    verifyPhoneCode({ phone: e164, code })
       .then(async (session) => {
         const consent = await readConsents(session.accessToken).catch(() => null)
         if (consent && needsTerms(consent)) {
@@ -155,11 +151,6 @@ const OtpScreen = () => {
       <NativeTopBar onBack={() => router.back()} />
       <HeaderSpacer />
       <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.body}>
-        {email ? (
-          <View style={styles.pill}>
-            <AccountPill email={email} provider={provider} />
-          </View>
-        ) : null}
         <Text accessibilityRole="header" v="h1" style={styles.title}>
           {OTP_TITLE}
         </Text>
@@ -217,7 +208,6 @@ const styles = StyleSheet.create((theme) => ({
   subtitle: { marginTop: theme.spacing[2] },
   cells: { marginTop: 28 },
   cellsBlocked: { opacity: 0.5 },
-  pill: { marginBottom: 18 },
   tabular: { fontVariant: ['tabular-nums'] },
   countdown: { flex: 1, fontVariant: ['tabular-nums'] },
   notice: { marginTop: theme.spacing[4] },

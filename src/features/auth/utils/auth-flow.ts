@@ -72,23 +72,6 @@ export const toE164 = (value: string) => {
   return `+82${digits.slice(1)}`
 }
 
-const decodeB64Url = (value: string) => {
-  const padded = value.replace(/-/g, '+').replace(/_/g, '/')
-  const pad = padded.length % 4 === 0 ? '' : '='.repeat(4 - (padded.length % 4))
-  return atob(padded + pad)
-}
-
-export const emailFromPendingToken = (token: string) => {
-  const [part, signature] = token.split('.')
-  if (!part || !signature) return null
-  try {
-    const body = JSON.parse(decodeB64Url(part)) as { email?: unknown }
-    return typeof body.email === 'string' && body.email ? body.email : null
-  } catch {
-    return null
-  }
-}
-
 export { needsTerms } from '@push/api-client'
 
 export const phoneFailureLine = (failure: PhoneAuthFailure) => {

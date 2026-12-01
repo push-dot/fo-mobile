@@ -3,7 +3,7 @@ import { DESIGN_SOURCES, allowSites, emptyBot, fixtureOf, muteBot, readBot, rese
 import { resetDeadlineEvents } from './calendar-deadlines'
 import { setAccount } from './chat'
 import { grantReference } from './chat-state'
-import { hidePhonePad, pendingSocialPhone, unreadDeadline } from './home'
+import { hidePhonePad, unreadDeadline } from './home'
 import { lateSpec } from './late-spec'
 import { longIntro, setBlockedByThem } from './me'
 import { setMaterials } from './materials'
@@ -121,7 +121,6 @@ export const listenMockLinks = () =>
       if (materials) setMaterials((materials[1] ?? materials[2]) as Parameters<typeof setMaterials>[0])
     }
     if (specs.includes('unread-deadline')) unreadDeadline()
-    if (specs.includes('phone-social')) pendingSocialPhone()
     if (specs.includes('no-pad')) hidePhonePad()
     if (specs.includes('blocked-by-them')) setBlockedByThem(true)
     if (specs.includes('long-intro')) {
