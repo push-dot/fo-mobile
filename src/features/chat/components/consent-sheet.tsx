@@ -1,18 +1,22 @@
 import { useIsFocused } from 'expo-router'
 import { useEffect, useRef } from 'react'
-import { useReferenceConsent } from '@/features/my'
+import { useConsents } from '@/features/consent'
+import { CONSENT_ASK_KIND } from '../constants'
 import { askConsent } from '../stores'
+import type { ConsentSheetProps } from '../types'
 
-export const ConsentSheet = ({ kind }: { kind: 'push' | 'company' | undefined }) => {
+const ConsentSheet = ({ kind }: ConsentSheetProps) => {
   const focused = useIsFocused()
-  const off = useReferenceConsent().data?.referenceData === false
+  const off = useConsents().data?.referenceData === false
   const askedThisVisit = useRef(false)
 
   useEffect(() => {
-    if (!focused || !off || kind !== 'push' || askedThisVisit.current) return
+    if (!focused || !off || kind !== CONSENT_ASK_KIND || askedThisVisit.current) return
     askedThisVisit.current = true
     askConsent()
   }, [focused, off, kind])
 
   return null
 }
+
+export default ConsentSheet

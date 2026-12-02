@@ -1,19 +1,12 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react'
-import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native'
+import { useContext, useEffect, useState } from 'react'
+import { Animated, Easing } from 'react-native'
 import { BUBBLE } from '../constants'
-import { appearFrom, appearMoves, appearMs, playAppear, type AppearKind } from './appear'
-import { useReduceMotion } from '@/shared/components'
-import { RowMotion } from './row-motion'
+import type { AppearProps } from '../types'
+import { appearFrom, appearMoves, appearMs, playAppear } from '../utils/appear'
+import { useReduceMotion } from '@/shared/hooks/use-reduce-motion'
+import { RowMotion } from '../hooks'
 
 const played = new Set<string>()
-
-type AppearProps = {
-  children: ReactNode
-  style?: StyleProp<ViewStyle>
-  kind?: AppearKind
-  delay?: number
-  duration?: number
-}
 
 const Appear = ({ children, style, kind = 'up', delay = 0, duration }: AppearProps) => {
   const reduce = useReduceMotion()

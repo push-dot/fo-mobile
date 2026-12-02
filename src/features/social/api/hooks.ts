@@ -1,16 +1,17 @@
 import { infiniteQueryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import { Alert } from 'react-native'
-import { showToast, TOAST_ABOVE } from '@/shared/components'
 import type { PostCategory } from '@push/api-client'
-import { SAVE_COPY } from '../constants'
-import type { SocialImage } from '../types'
-import { invalidateAfterPostSaveToggle } from '../utils/post-save'
+import { loadNextPage } from '@/shared/utils'
+import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
+import type { CommentVars, Invalidator, NewPost } from '../types'
+import { threadComments } from '../utils/thread-comments'
 import { createComment, createPost, fetchComments, fetchPost, fetchPosts, savePost, unsavePost, uploadPostImage } from './fetchers'
+
+export const invalidateAfterPostSaveToggle = (qc: Invalidator, id: string) =>
+  Promise.all([qc.invalidateQueries({ queryKey: QUERY_KEYS.me.savedPosts }), qc.invalidateQueries({ queryKey: [...QUERY_KEYS.post, id] })])
 
 export const postsQuery = (category: PostCategory | null) =>
   infiniteQueryOptions({
-    queryKey: ['posts', category],
+    queryKey: [...QUERY_KEYS.posts, category],
     queryFn: ({ pageParam }) => fetchPosts(category, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.page.nextCursor ?? undefined,
@@ -18,70 +19,79 @@ export const postsQuery = (category: PostCategory | null) =>
 
 export const usePosts = (category: PostCategory | null) => useInfiniteQuery(postsQuery(category))
 
-export const usePost = (id: string) => useQuery({ queryKey: ['post', id], queryFn: () => fetchPost(id) })
+export const usePostFeed = (category: PostCategory | null) => {
+  const q = usePosts(category)
+  return {
+    posts: q.data?.pages.flatMap((p) => p.data) ?? [],
+    isPending: q.isPending,
+    isError: q.isError,
+    isFetchingNextPage: q.isFetchingNextPage,
+    refetch: () => q.refetch(),
+    loadMore: loadNextPage(q),
+  }
+}
+
+export const usePost = (id: string) => useQuery({ queryKey: [...QUERY_KEYS.post, id], queryFn: () => fetchPost(id) })
 
 export const useComments = (id: string, enabled: boolean) =>
   useInfiniteQuery({
-    queryKey: ['comments', id],
+    queryKey: [...QUERY_KEYS.comments, id],
     queryFn: ({ pageParam }) => fetchComments(id, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.page.nextCursor ?? undefined,
     enabled,
   })
 
-export const useCreateComment = (postId: string, onSent: () => void) => {
+export const useCommentThread = (id: string, enabled: boolean) => {
+  const q = useComments(id, enabled)
+  return {
+    rows: threadComments(q.data?.pages.flatMap((p) => p.data) ?? []),
+    loading: q.isPending || q.isFetchingNextPage,
+    loadMore: loadNextPage(q),
+  }
+}
+
+export const useCreateComment = (postId: string, onSent: () => void, onFailed: () => void) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ text, parentId }: { text: string; parentId?: string }) => createComment(postId, text.trim(), parentId),
+    mutationFn: ({ text, parentId }: CommentVars) => createComment(postId, text.trim(), parentId),
     onSuccess: () => {
       onSent()
-      void qc.invalidateQueries({ queryKey: ['comments', postId] })
-      void qc.invalidateQueries({ queryKey: ['post', postId] })
-      void qc.invalidateQueries({ queryKey: ['posts'] })
+      void qc.invalidateQueries({ queryKey: [...QUERY_KEYS.comments, postId] })
+      void qc.invalidateQueries({ queryKey: [...QUERY_KEYS.post, postId] })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.posts })
     },
-    onError: () => Alert.alert('댓글을 남기지 못했어요', '잠시 후 다시 시도해 주세요.'),
+    onError: onFailed,
   })
 }
 
 export const useCreatePost = () => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({
-      category,
-      title,
-      body,
-      images,
-    }: {
-      category: PostCategory
-      title: string
-      body: string
-      images: SocialImage[]
-    }) => {
+    mutationFn: async ({ category, title, body, images }: NewPost) => {
       const imageKeys = await Promise.all(images.map(uploadPostImage))
       return createPost({ category, title: title.trim(), body: body.trim(), imageKeys })
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['posts'] })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.posts })
     },
-    onError: () => Alert.alert('글을 올리지 못했어요', '잠시 후 다시 시도해 주세요.'),
   })
 }
 
-export const useTogglePostSave = (id: string) => {
+export const useTogglePostSave = (id: string, onToggled: (next: boolean, undo: () => void) => void, onFailed: () => void) => {
   const qc = useQueryClient()
   const mutation = useMutation({
     mutationFn: (next: boolean) => (next ? savePost(id) : unsavePost(id)),
     onSuccess: (_data, next) => {
       void invalidateAfterPostSaveToggle(qc, id)
-      showToast({
-        message: next ? SAVE_COPY.saved : SAVE_COPY.unsaved,
-        bottom: TOAST_ABOVE.cta,
-        action: next
-          ? { label: SAVE_COPY.view, onPress: () => router.push({ pathname: '/activity/posts', params: { box: 'saved' } }) }
-          : { label: SAVE_COPY.undo, onPress: () => mutation.mutate(true) },
-      })
+      onToggled(next, () => mutation.mutate(true))
     },
-    onError: () => showToast({ message: SAVE_COPY.failed, tone: 'error', bottom: TOAST_ABOVE.cta }),
+    onError: onFailed,
   })
   return mutation
+}
+
+export const usePrefetchPosts = () => {
+  const qc = useQueryClient()
+  return (category: PostCategory | null) => void qc.prefetchInfiniteQuery(postsQuery(category))
 }

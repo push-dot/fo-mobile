@@ -1,38 +1,24 @@
-import { Platform, Pressable, View, type LayoutChangeEvent } from 'react-native'
-import { FilterSheetNav, SheetScroll, Text } from '../../../shared/components'
+import { Platform, Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { hitSlopTo, type } from '../../../theme'
-import { CAREER_YEARS, EMPLOYMENT_TYPES, FILTER_TITLES, JOB_CATEGORIES } from '../constants'
-import { EMPTY, toggle, toggleRegion, type FilterKey, type Filters } from '../utils'
+import { FilterSheetNav, SheetScroll, Text } from '@/shared/components'
+import { toggle } from '@/shared/utils'
+import { CHIP_FILTER_OPTIONS, EMPTY, FILTER_TITLES, REGION_SLOT, RESET_HIT, RESET_LABEL, FILTER_SHEET_BODY_LAYOUT } from '../constants'
+import type { FilterKey, Filters, FilterSheetBodyProps } from '../types'
+import { toggleRegion } from '../utils/filters'
 import FilterOptions from './filter-options'
 import FilterRegions from './filter-regions'
 import FilterSkills from './filter-skills'
 
-const REGION_SLOT = 44
-
-type Props = {
-  kind: FilterKey
-  draft: Filters
-  trending: string[]
-  onChange: (filters: Filters) => void
-  compact?: boolean
-  scroll?: { maxHeight: number; onLayout: (e: LayoutChangeEvent) => void }
-}
-
-const FilterSheetBody = ({ kind, draft, trending, onChange, compact, scroll }: Props) => {
+const FilterSheetBody = ({ kind, draft, trending, onChange, compact, scroll }: FilterSheetBodyProps) => {
   const ios = Platform.OS === 'ios'
   const set = (list: Filters[FilterKey]) => onChange({ ...draft, [kind]: list })
   const options =
-    kind === 'category' ? (
-      <FilterOptions options={JOB_CATEGORIES} selected={draft.category} onToggle={(k) => set(toggle(draft.category, k))} />
-    ) : kind === 'careerYears' ? (
-      <FilterOptions options={CAREER_YEARS} selected={draft.careerYears} onToggle={(k) => set(toggle(draft.careerYears, k))} />
-    ) : kind === 'employmentType' ? (
-      <FilterOptions options={EMPLOYMENT_TYPES} selected={draft.employmentType} onToggle={(k) => set(toggle(draft.employmentType, k))} />
-    ) : kind === 'skills' ? (
+    kind === 'skills' ? (
       <FilterSkills selected={draft.skills} trending={trending} onToggle={(s) => set(toggle(draft.skills, s))} />
-    ) : (
+    ) : kind === 'location' ? (
       <FilterRegions draft={draft} onToggle={(v) => set(toggleRegion(draft.location, v))} maxHeight={scroll?.maxHeight} onLayout={scroll?.onLayout} />
+    ) : (
+      <FilterOptions options={CHIP_FILTER_OPTIONS[kind]} selected={draft[kind] as string[]} onToggle={(k) => set(toggle(draft[kind] as string[], k) as Filters[FilterKey])} />
     )
   const isheet = ios && kind !== 'location'
   const reset = () => set(EMPTY[kind])
@@ -46,9 +32,9 @@ const FilterSheetBody = ({ kind, draft, trending, onChange, compact, scroll }: P
           <Text v="h3" accessibilityRole="header" style={styles.title}>
             {FILTER_TITLES[kind]}
           </Text>
-          <Pressable accessibilityRole="button" onPress={reset} hitSlop={{ ...hitSlopTo(type.c1.lineHeight), left: 12, right: 12 }} style={styles.reset}>
+          <Pressable accessibilityRole="button" onPress={reset} hitSlop={RESET_HIT} style={styles.reset}>
             <Text v="c1" weight={ios ? '400' : '700'} color={ios ? 'ac' : 'acText'}>
-              초기화
+              {RESET_LABEL}
             </Text>
           </Pressable>
         </View>
@@ -65,11 +51,11 @@ const FilterSheetBody = ({ kind, draft, trending, onChange, compact, scroll }: P
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 14, flexGrow: 1 },
+  body: { gap: FILTER_SHEET_BODY_LAYOUT.bodyGap, flexGrow: 1 },
   tight: { gap: 0 },
-  options: { gap: 14 },
+  options: { gap: FILTER_SHEET_BODY_LAYOUT.optionsGap },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerCompact: { minHeight: 52 },
+  headerCompact: { minHeight: FILTER_SHEET_BODY_LAYOUT.headerCompactMinHeight },
   slot: { width: REGION_SLOT },
   title: { flex: 1, textAlign: 'center' },
   reset: { width: REGION_SLOT, alignItems: 'flex-end' },

@@ -1,22 +1,15 @@
-import { useState, type ComponentProps } from 'react'
-import { View, type StyleProp, type ViewStyle } from 'react-native'
+import { useState } from 'react'
+import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { type } from '../../theme'
-import { clampLines, dotted, longestFit } from '../utility'
+import { type } from '@/theme'
+import { clampLines, dotted, longestFit } from '@/shared/utils'
+import { WORD_CLAMP_SPACE_EM, WORD_CLAMP } from './constants'
 import Text from './text'
+import type { WordClampFit, WordClampLayout, WordClampTextProps } from './types'
 
-const SPACE_EM = 0.27
-
-type Props = Omit<ComponentProps<typeof Text>, 'children' | 'numberOfLines' | 'onTextLayout'> & {
-  children: string
-  lines: number
-  ellipsis: 'hang' | 'inline' | 'line'
-  wrapperStyle?: StyleProp<ViewStyle>
-}
-
-const WordClampText = ({ children: text, lines, ellipsis, wrapperStyle, style, ...rest }: Props) => {
-  const [laid, setLaid] = useState<{ text: string; lines: string[]; widest: number } | null>(null)
-  const [fitted, setFitted] = useState<{ text: string; line: string } | null>(null)
+const WordClampText = ({ children: text, lines, ellipsis, wrapperStyle, style, ...rest }: WordClampTextProps) => {
+  const [laid, setLaid] = useState<WordClampLayout | null>(null)
+  const [fitted, setFitted] = useState<WordClampFit | null>(null)
   const kept = laid?.text === text ? clampLines(laid.lines, lines) : null
   const last = kept?.at(-1)
   const candidates = ellipsis === 'line' && last !== undefined ? dotted(last) : null
@@ -40,7 +33,7 @@ const WordClampText = ({ children: text, lines, ellipsis, wrapperStyle, style, .
             accessible={false}
             importantForAccessibility="no-hide-descendants"
             style={style}
-            onTextLayout={(e) => setFitted({ text, line: longestFit(candidates, e.nativeEvent.lines.map((line) => line.width), laid.widest + SPACE_EM * fontSize) })}
+            onTextLayout={(e) => setFitted({ text, line: longestFit(candidates, e.nativeEvent.lines.map((line) => line.width), laid.widest + WORD_CLAMP_SPACE_EM * fontSize) })}
           >
             {candidates.join('\n')}
           </Text>
@@ -92,10 +85,10 @@ const WordClampText = ({ children: text, lines, ellipsis, wrapperStyle, style, .
 
 const styles = StyleSheet.create(() => ({
   measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
-  probe: { position: 'absolute', left: 0, width: 2000, opacity: 0 },
+  probe: { position: 'absolute', left: 0, width: WORD_CLAMP.probeWidth, opacity: 0 },
   row: { flexDirection: 'row' },
   zero: { width: 0 },
-  ellipsis: { width: 48, textAlign: 'left' },
+  ellipsis: { width: WORD_CLAMP.ellipsisWidth, textAlign: 'left' },
 }))
 
 export default WordClampText

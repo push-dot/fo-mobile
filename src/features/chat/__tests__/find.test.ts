@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { fromFirst, hitCount, hitOf, hitsBefore, markRects, matchItemId, matchLabel, prependOlder, revealMatch, splitMarks, stepMatch, type TextLine } from '../utils/find'
-import type { ChatItem } from '../types'
+import { fromFirst, hitCount, hitOf, hitsBefore, markRects, matchItemId, matchLabel, prependOlder, revealMatch, splitMarks, stepMatch } from '../utils/find'
+import type { ChatItem, TextLine } from '../types'
+import { FIND_TEXT } from './constants'
 
 const user = (id: string): ChatItem => ({ type: 'user', id, text: id })
 const bot = (id: string): ChatItem => ({ type: 'agentText', id, text: id })
@@ -70,7 +71,7 @@ describe('revealMatch', () => {
 
 describe('prependOlder', () => {
   it('puts older lines first and renames one that reuses a shown id', () => {
-    const tool = (id: string): ChatItem => ({ type: 'tool', id, action: '찾기', state: 'ok' })
+    const tool = (id: string): ChatItem => ({ type: 'tool', id, action: FIND_TEXT.find, state: 'ok' })
     const next = prependOlder([tool('tool-1'), user('m2')], [user('m1'), tool('tool-1')])
     expect(next.map((i) => i.id)).toEqual(['m1', 'older-tool-1', 'tool-1', 'm2'])
   })
@@ -96,12 +97,12 @@ describe('fromFirst', () => {
 
 describe('splitMarks', () => {
   it('marks every case-insensitive hit and keeps the rest', () => {
-    expect(splitMarks('좋아요 PDF로 보여 주세요, pdf도요', 'pdf')).toEqual([
-      { text: '좋아요 ', hit: false },
+    expect(splitMarks(FIND_TEXT.pdfRequest, 'pdf')).toEqual([
+      { text: FIND_TEXT.okPrefix, hit: false },
       { text: 'PDF', hit: true },
-      { text: '로 보여 주세요, ', hit: false },
+      { text: FIND_TEXT.showAsSuffix, hit: false },
       { text: 'pdf', hit: true },
-      { text: '도요', hit: false },
+      { text: FIND_TEXT.tooSuffix, hit: false },
     ])
   })
 
@@ -114,7 +115,7 @@ describe('splitMarks', () => {
   })
 
   it('draws a blank query plain', () => {
-    expect(splitMarks('안녕', '  ')).toEqual([{ text: '안녕', hit: false }])
+    expect(splitMarks(FIND_TEXT.hello, '  ')).toEqual([{ text: FIND_TEXT.hello, hit: false }])
   })
 })
 
@@ -151,13 +152,13 @@ describe('hitOf', () => {
 
 describe('hitCount', () => {
   it('counts the hits of a line, none without a query', () => {
-    expect(hitCount('Push 프로필에 이미 있고 프로필만', '프로필')).toBe(2)
-    expect(hitCount('Push 프로필에', '')).toBe(0)
+    expect(hitCount(FIND_TEXT.profileAlreadyOnly, FIND_TEXT.profile)).toBe(2)
+    expect(hitCount(FIND_TEXT.inPushProfile, '')).toBe(0)
   })
 })
 
 describe('hitsBefore', () => {
   it('counts the hits above each line, so the line holding the current hit can be told apart', () => {
-    expect(hitsBefore(['Push 프로필에 이미 드러나 있고', '결제 승인 API', 'Kafka 경험은 프로필에서 한 줄로'], '프로필')).toEqual([0, 1, 1])
+    expect(hitsBefore([FIND_TEXT.profileAlreadyShown, FIND_TEXT.paymentApprovalApi, FIND_TEXT.kafkaInOneLine], FIND_TEXT.profile)).toEqual([0, 1, 1])
   })
 })

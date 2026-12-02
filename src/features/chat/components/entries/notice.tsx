@@ -1,6 +1,7 @@
-import { noticeBubble, type Notice as NoticeModel } from '../../utils/status-line'
+import { noticeBubble } from '../../utils/status-line'
 import BotText from './bot'
+import type { NoticeProps } from '../../types'
 
-const Notice = ({ id, notice }: { id: string; notice: NoticeModel }) => <BotText item={{ type: 'agentText', id, ...noticeBubble(notice) }} />
+const Notice = ({ id, notice }: NoticeProps) => <BotText item={{ type: 'agentText', id, ...noticeBubble(notice) }} />
 
 export default Notice

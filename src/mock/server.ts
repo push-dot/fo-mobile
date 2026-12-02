@@ -1,7 +1,5 @@
-
-type Req = { method: string; path: string; query: URLSearchParams; body: unknown; params: Record<string, string> }
-type Handler = (req: Req) => unknown | Promise<unknown>
-type Route = { method: string; re: RegExp; keys: string[]; handler: Handler }
+import { MOCK_TIMING } from './constants'
+import type { MockHandler as Handler, MockNativeRequest, MockPagedBody, MockResult, MockRoute as Route, MockServerState, Rule } from './types'
 
 const routes: Route[] = []
 
@@ -25,15 +23,6 @@ trailer<</Root 1 0 R>>
 export const pdfResponse = () =>
   new Response(Uint8Array.from(PDF, (ch) => ch.charCodeAt(0)), { headers: { 'Content-Type': 'application/pdf' } })
 
-export const sortPosts = <T extends { viewCount: number; commentCount: number }>(items: T[], query: URLSearchParams) => {
-  const sort = query.get('sort') ?? 'latest'
-  if (!['latest', 'views', 'comments'].includes(sort)) {
-    return { fail: { status: 422, body: { error: { code: 'VALIDATION_ERROR', message: 'unsupported sort', details: { field: 'sort' } } } } }
-  }
-  const by = sort === 'views' ? 'viewCount' : sort === 'comments' ? 'commentCount' : null
-  return { rows: by ? [...items].sort((a, b) => b[by] - a[by]) : items }
-}
-
 export const page = <T>(items: T[], query: URLSearchParams, withTotal = false) => {
   const limit = Number(query.get('limit') ?? 20)
   const start = Number(query.get('cursor') ?? 0)
@@ -42,12 +31,10 @@ export const page = <T>(items: T[], query: URLSearchParams, withTotal = false) =
   return { data: slice, page: { nextCursor: next, hasMore: next !== null, ...(withTotal ? { total: items.length } : {}) } }
 }
 
-export type Rule = { kind: 'hang' | 'fail' | 'empty'; method: string; re: RegExp }
-let rules: Rule[] = []
+const state: MockServerState = { rules: [] }
 export const setRules = (next: Rule[]) => {
-  rules = next
+  state.rules = next
 }
-const HANG_MS = 10 * 60_000
 
 const json = (status: number, body: unknown) =>
   new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -59,7 +46,7 @@ export const mockFetch: typeof fetch = async (input, init) => {
   const url = new URL(req.url)
   const path = url.pathname.replace(/^.*\/api\/v1\//, '')
   const method = req.method.toUpperCase()
-  const form = (req as unknown as { _bodyFormData?: FormData })._bodyFormData
+  const form = (req as unknown as MockNativeRequest)._bodyFormData
   const text = form || method === 'GET' || method === 'HEAD' ? '' : await req.clone().text().catch(() => '')
   const parse = (t: string) => {
     try {
@@ -69,9 +56,9 @@ export const mockFetch: typeof fetch = async (input, init) => {
     }
   }
   const body: unknown = form ?? (text ? parse(text) : undefined)
-  await delay(250)
-  const rule = rules.find((x) => x.method === method && (x.re.test(path) || x.re.test(path + url.search)))
-  if (rule?.kind === 'hang') await delay(HANG_MS)
+  await delay(MOCK_TIMING.responseMs)
+  const rule = state.rules.find((x) => x.method === method && (x.re.test(path) || x.re.test(path + url.search)))
+  if (rule?.kind === 'hang') await delay(MOCK_TIMING.hangMs)
   if (rule?.kind === 'fail') return json(500, { error: { code: 'INTERNAL', message: 'mock: injected failure' } })
   for (const r of routes) {
     if (r.method !== method) continue
@@ -80,12 +67,12 @@ export const mockFetch: typeof fetch = async (input, init) => {
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1]!)]))
     const out = await r.handler({ method, path, query: url.searchParams, body, params })
     if (rule?.kind === 'empty' && out && typeof out === 'object' && 'data' in out && Array.isArray(out.data)) {
-      const pg = (out as { page?: Record<string, unknown> }).page
+      const pg = (out as MockPagedBody).page
       return json(200, { ...out, data: [], page: pg && { ...pg, nextCursor: null, hasMore: false, ...('total' in pg ? { total: 0 } : {}) } })
     }
     if (out instanceof Response) return out
     if (out && typeof out === 'object' && 'status' in out && 'body' in out) {
-      const o = out as { status: number; body: unknown }
+      const o = out as MockResult
       return json(o.status, o.body)
     }
     return out === undefined ? json(204, null) : json(200, out)

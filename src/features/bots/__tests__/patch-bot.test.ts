@@ -1,3 +1,5 @@
+import { TEST_COPY } from './constants'
+import { BOT_ERROR_COPY } from '../constants'
 import { MutationObserver, QueryClient } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@push/api-client'
@@ -5,31 +7,32 @@ import type { Bot, BotId, BotProfile, CompanyBot } from '../types'
 
 const updateBot = vi.fn()
 vi.mock('../api/fetchers', () => ({ fetchBots: vi.fn(), updateBot: (...args: unknown[]) => updateBot(...args) }))
+vi.mock('@/features/jobs', () => ({ fetchPosting: vi.fn(), searchPostings: vi.fn() }))
 const showToast = vi.fn()
-vi.mock('@/shared/components/toast-store', () => ({ showToast: (...args: unknown[]) => showToast(...args) }))
 const { patchBotMutation } = await import('../api/hooks')
+const { botErrorCopy } = await import('../utils/bot-errors')
 
 const moapay: CompanyBot = {
-  id: 'b1' as BotId, kind: 'company', name: '모아페이', color: 'teal', postingId: 'p1', muted: false, revision: 3,
+  id: 'b1' as BotId, kind: 'company', name: TEST_COPY.moapay, color: 'teal', postingId: 'p1', muted: false, revision: 3,
   lastActivityAt: new Date(2026, 10, 9), lastMessage: null, unread: false, activity: { phase: 'idle' }, outcome: null,
 }
 const LIST = ['bots', 'list']
 const DETAIL = ['bots', 'detail', 'b1']
 
-let qc: QueryClient
-const listed = () => qc.getQueryData<{ bots: Bot[] }>(LIST)?.bots[0]
-const profiled = () => qc.getQueryData<BotProfile>(DETAIL)?.bot
+const h = { qc: new QueryClient() }
+const listed = () => h.qc.getQueryData<{ bots: Bot[] }>(LIST)?.bots[0]
+const profiled = () => h.qc.getQueryData<BotProfile>(DETAIL)?.bot
 
 beforeEach(() => {
   updateBot.mockReset()
   showToast.mockReset()
-  qc = new QueryClient()
-  qc.setQueryData(LIST, { bots: [moapay], limit: undefined })
-  qc.setQueryData(DETAIL, { bot: moapay, posting: null, fitScore: null, materialCount: 8 })
+  h.qc = new QueryClient()
+  h.qc.setQueryData(LIST, { bots: [moapay], limit: undefined })
+  h.qc.setQueryData(DETAIL, { bot: moapay, posting: null, fitScore: null, materialCount: 8 })
 })
 
 const patch = (vars: Parameters<ReturnType<typeof patchBotMutation>['mutationFn']>[0]) =>
-  new MutationObserver(qc, patchBotMutation(qc)).mutate(vars).catch((e: unknown) => e)
+  new MutationObserver(h.qc, patchBotMutation(h.qc, showToast)).mutate(vars).catch((e: unknown) => e)
 
 describe('changing a bot colour or mute', () => {
   it('draws the change at once and sends the revision it was made on', async () => {
@@ -59,15 +62,15 @@ describe('changing a bot colour or mute', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(listed()).toEqual(moapay)
     expect(profiled()).toEqual(moapay)
-    expect(qc.getQueryState(LIST)?.isInvalidated).toBe(true)
+    expect(h.qc.getQueryState(LIST)?.isInvalidated).toBe(true)
   })
 
-  it('rolls back on any other failure, reloads the bots and says so once', async () => {
+  it('rolls back on any other failure, reloads the bots and hands the error to the caller once', async () => {
     updateBot.mockRejectedValue(new Error('offline'))
     await patch({ bot: moapay, patch: { notificationsMuted: true } })
     expect(listed()).toEqual(moapay)
-    expect(qc.getQueryState(LIST)?.isInvalidated).toBe(true)
+    expect(h.qc.getQueryState(LIST)?.isInvalidated).toBe(true)
     expect(showToast).toHaveBeenCalledTimes(1)
-    expect(showToast).toHaveBeenCalledWith({ message: '처리하지 못했어요', tone: 'error' })
+    expect(botErrorCopy(showToast.mock.calls[0]?.[0]).title).toBe(BOT_ERROR_COPY.fallback.title)
   })
 })

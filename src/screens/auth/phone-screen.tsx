@@ -1,51 +1,13 @@
-import { useState } from 'react'
 import { Keyboard, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
-import {
-  PHONE_BODY,
-  PHONE_TITLE,
-  PhoneField,
-  SEND_CODE,
-  formatNational,
-  mapPhoneAuthError,
-  nationalDigits,
-  phoneFailureLine,
-  sendPhoneCode,
-  toE164,
-  usePhoneAuth,
-} from '@/features/auth'
-import { Button, CtaBar, Text, HeaderSpacer, NativeTopBar, useKeyboardHeight } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
+import { FIELD_GAP, PHONE_BODY, PHONE_TITLE, PhoneField, SEND_CODE, SIGN_IN_LAYOUT, usePhoneEntry } from '@/features/auth'
+import { Button, CtaBar, Text, HeaderSpacer, NativeTopBar } from '@/shared/components'
+import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height'
 
 const PhoneScreen = () => {
   const keyboard = useKeyboardHeight()
-  const digits = usePhoneAuth((state) => state.digits)
-  const setDigits = usePhoneAuth((state) => state.setDigits)
-  const setCooldown = usePhoneAuth((state) => state.setCooldown)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const e164 = toE164(digits)
-
-  const send = () => {
-    if (!e164) return
-    setBusy(true)
-    setError(null)
-    sendPhoneCode(e164)
-      .then((sent) => {
-        setCooldown(Date.now() + sent.cooldownSeconds * 1000)
-        router.push('/verify-phone')
-      })
-      .catch((caught: unknown) => {
-        const mapped = mapPhoneAuthError(caught)
-        if (mapped.kind === 'cooldown') {
-          setCooldown(Date.now() + mapped.retryAfterSec * 1000)
-          router.push('/verify-phone')
-          return
-        }
-        setError(phoneFailureLine(mapped))
-      })
-      .finally(() => setBusy(false))
-  }
+  const phone = usePhoneEntry()
 
   return (
     <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.screen}>
@@ -59,26 +21,16 @@ const PhoneScreen = () => {
           {PHONE_BODY}
         </Text>
         <View style={styles.field}>
-          <PhoneField
-            value={formatNational(digits)}
-            onChange={(next) => {
-              const incoming = nationalDigits(next)
-              if (incoming === digits && next.length < formatNational(digits).length) {
-                setDigits(digits.slice(0, -1))
-                return
-              }
-              setDigits(incoming)
-            }}
-          />
+          <PhoneField value={phone.display} onChange={phone.onChange} />
         </View>
-        {error ? (
+        {phone.error ? (
           <Text v="c1" color="red" accessibilityRole="alert" style={styles.error}>
-            {error}
+            {phone.error}
           </Text>
         ) : null}
       </Pressable>
       <CtaBar lift={keyboard}>
-        <Button label={SEND_CODE} disabled={!e164 || busy} onPress={send} style={styles.flex} />
+        <Button label={SEND_CODE} disabled={!phone.canSend} onPress={phone.send} style={styles.flex} />
       </CtaBar>
     </Pressable>
   )
@@ -87,9 +39,9 @@ const PhoneScreen = () => {
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
   body: { paddingHorizontal: theme.spacing[6], paddingTop: theme.spacing[3] },
-  title: { fontSize: 24, lineHeight: 33 },
+  title: { fontSize: SIGN_IN_LAYOUT.titleSize, lineHeight: SIGN_IN_LAYOUT.titleLine },
   subtitle: { marginTop: theme.spacing[2] },
-  field: { marginTop: 28 },
+  field: { marginTop: FIELD_GAP },
   error: { marginTop: theme.spacing[3] },
   flex: { flex: 1 },
 }))

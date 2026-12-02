@@ -1,34 +1,15 @@
-import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { largeType, type } from '../../theme'
+import { SETTINGS_ROW_HEIGHT, XL_ROW_HEIGHT, XL_ROW_LABEL, XL_ROW_VALUE, SETTINGS_ROW_ICON } from './constants'
 import Icon from './icon'
 import Text from './text'
+import type { SettingsRowProps } from './types'
 
-type RowProps = {
-  label: string
-  sub?: string
-  value?: string
-  onPress?: () => void
-  right?: ReactNode
-  danger?: boolean
-  chevron?: boolean
-  mutedChevron?: boolean
-  picker?: boolean
-  xl?: boolean
-}
-
-export const XL_ROW_LABEL = { fontSize: largeType.b1.fontSize, lineHeight: largeType.b2.lineHeight }
-export const XL_ROW_VALUE = { fontSize: 18 }
-export const XL_ROW_HEIGHT = 80
-
-const SettingsRow = ({ label, sub, value, onPress, right, danger, chevron, mutedChevron, picker, xl }: RowProps) => {
-  const labelSize = xl ? XL_ROW_LABEL : { lineHeight: type.b2.lineHeight }
-  const valueSize = xl ? XL_ROW_VALUE : undefined
+const SettingsRow = ({ label, sub, value, onPress, right, danger, chevron, mutedChevron, picker, xl }: SettingsRowProps) => {
+  const labelSize = xl ? styles.labelXl : styles.label
+  const valueSize = xl ? styles.valueXl : undefined
   const body = (
-    <View
-      style={[styles.row, xl && styles.rowXl]}
-    >
+    <View style={[styles.row, xl && styles.rowXl]}>
       <View style={styles.labels}>
         <Text v="b1" color={danger ? 'red' : 't1'} allowFontScaling={xl ? false : undefined} style={labelSize}>
           {label}
@@ -41,7 +22,7 @@ const SettingsRow = ({ label, sub, value, onPress, right, danger, chevron, muted
       </View>
       {right ??
         (picker ? (
-          <Icon name="updown" size={14} color="t3" />
+          <Icon name="updown" size={SETTINGS_ROW_ICON.picker} color="t3" />
         ) : onPress || chevron ? (
           <View style={styles.trail}>
             {value ? (
@@ -49,7 +30,7 @@ const SettingsRow = ({ label, sub, value, onPress, right, danger, chevron, muted
                 {value}
               </Text>
             ) : null}
-            <Icon name="chev" size={16} color={mutedChevron || value ? 't3' : 't1'} />
+            <Icon name="chev" size={SETTINGS_ROW_ICON.chevron} color={mutedChevron || value ? 't3' : 't1'} />
           </View>
         ) : value ? (
           <Text v="b2" color="t3" allowFontScaling={xl ? false : undefined} style={valueSize}>
@@ -68,10 +49,13 @@ const SettingsRow = ({ label, sub, value, onPress, right, danger, chevron, muted
 }
 
 const styles = StyleSheet.create((theme) => ({
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], paddingVertical: theme.spacing[2] },
+  label: { lineHeight: theme.type.b2.lineHeight },
+  labelXl: XL_ROW_LABEL,
+  valueXl: XL_ROW_VALUE,
+  row: { minHeight: SETTINGS_ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], paddingVertical: theme.spacing[2] },
   rowXl: { minHeight: XL_ROW_HEIGHT },
   labels: { flex: 1 },
-  trail: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  trail: { flexDirection: 'row', alignItems: 'center', gap: SETTINGS_ROW_ICON.trailGap },
 }))
 
 export default SettingsRow

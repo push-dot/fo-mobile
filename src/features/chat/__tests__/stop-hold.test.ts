@@ -1,30 +1,51 @@
+import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import { emptyChat } from '../utils/reducer'
+import { STOPPING_TEXT } from '../constants'
+import { STOP_HOLD_TEXT } from './constants'
 
 const api = vi.hoisted(() => ({ conversations: {}, me: {} }))
-vi.mock('@/shared/infrastructure', () => ({ api, botApi: { bots: {} }, http: {}, API_MOCK: true, hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
-vi.mock('@/shared/infrastructure/sources', () => ({ sourcesApi: {} }))
-vi.mock('../api/fetchers', () => ({ chatApi: {} }))
-vi.mock('@/shared/components/toast-store', () => ({ showToast: vi.fn() }))
+const dev = vi.hoisted(() => ({ transport: undefined as object | undefined }))
+vi.mock('@/features/my', () => ({}))
+vi.mock('@/features/consent', async () => import('@/features/consent/utils/consent-error'))
+vi.mock('@/shared/infrastructure', () => ({ devOverrides: () => ({ chatTransport: () => dev.transport }), api, botApi: { bots: {} }, http: {}, hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
+vi.mock('@/features/chat', async () => ({ ...(await import('../api/fetchers')), ...(await import('../api/schemas')), ...(await import('../stores')) }))
+vi.mock('@/features/sources', () => ({ sourcesApi: {} }))
+vi.mock('@/shared/infrastructure/api-client', () => ({ http: {} }))
+vi.mock('@/shared/stores/toast-store', () => ({ showToast: vi.fn() }))
+vi.mock('expo-router', () => ({ router: {}, useLocalSearchParams: vi.fn() }))
+vi.mock('react-native', () => ({ Alert: {}, Keyboard: {}, Platform: {} }))
+vi.mock('@/features/auth', () => ({}))
+vi.mock('@/features/billing', () => ({}))
+vi.mock('@/features/bots', () => ({}))
+vi.mock('@/shared/components', () => ({}))
+vi.mock('@/shared/dialogs/alert', () => ({}))
+vi.mock('@/shared/navigation', () => ({}))
 
-const { holdMockStop, nextMockStep, stop, useChatStore } = await import('../stores')
+const { createChatRunEngine } = await import('../hooks')
+const { holdMockStop, installChatMock, mockChatTransport, nextMockStep } = await import('@/mock/chat-transport')
+installChatMock()
+dev.transport = mockChatTransport
+const engine = createChatRunEngine(new QueryClient())
+const { stop } = engine
 
-const prime = () => useChatStore.setState({ chats: { c1: { ...emptyChat, working: { verbs: ['공고 요건을 읽는 중'], startedAt: 1 }, runStartedAt: 1 } } })
+const prime = () => engine.edit('c1', () => ({ ...emptyChat, working: { verbs: [STOP_HOLD_TEXT.readingRequirements], startedAt: 1 }, runStartedAt: 1 }))
 
 describe('a held mock stop (ChatBotStatusStopped)', () => {
-  it('stays on 중지하는 중 until step-next, then ends once', () => {
+  it('stays on the stopping status until step-next, then ends once', async () => {
     prime()
     holdMockStop()
-    stop('c1')
-    expect(useChatStore.getState().chats.c1!.working?.verbs).toEqual(['중지하는 중'])
+    const done = stop('c1')
+    expect(engine.chat('c1')!.working?.verbs).toEqual([STOPPING_TEXT])
     nextMockStep()
-    expect(useChatStore.getState().chats.c1!.working).toBeNull()
-    expect(useChatStore.getState().chats.c1!.items.at(-1)).toMatchObject({ type: 'notice', notice: { kind: 'stopped' } })
+    await done
+    expect(engine.chat('c1')!.working).toBeNull()
+    expect(engine.chat('c1')!.items.at(-1)).toMatchObject({ type: 'notice', notice: { kind: 'stopped' } })
   })
 
-  it('ends at once when no hold was asked for', () => {
+  it('ends at once when no hold was asked for', async () => {
     prime()
-    stop('c1')
-    expect(useChatStore.getState().chats.c1!.working).toBeNull()
+    await stop('c1')
+    expect(engine.chat('c1')!.working).toBeNull()
   })
 })

@@ -1,34 +1,22 @@
 import { Redirect, useIsFocused } from 'expo-router'
-import { BotHomeView, botChatPath, useBot, useBots, useDeleteBot, useMarkBotRead, useSetBotMuted } from '@/features/bots'
-import { forget, useChatAccount, useLocalActivity, useMe } from '@/features/chat'
-import { useReferenceConsent } from '@/features/my'
+import { BotHomeView, botChatInstantPath } from '@/features/bots'
+import { useChatAccount, useForgetChat, useLocalActivity, useMe } from '@/features/chat'
+import { useNeedsReferenceConsent } from '@/features/consent'
+import { Avatar } from '@/features/my'
 
 const BotHomeScreen = () => {
   const focused = useIsFocused()
-  const list = useBots({ live: focused })
-  const push = useBot('push')
   const me = useMe()
   const account = useChatAccount(focused)
-  const remove = useDeleteBot()
-  const markRead = useMarkBotRead()
-  const setMuted = useSetBotMuted()
   const local = useLocalActivity()
-  const consent = useReferenceConsent()
-  if (consent.data?.referenceData === false) return <Redirect href={`${botChatPath('push')}?instant=1`} />
+  const forget = useForgetChat()
+  if (useNeedsReferenceConsent()) return <Redirect href={botChatInstantPath('push')} />
   return (
     <BotHomeView
-      bots={list.data}
-      fallbackPush={list.data ? undefined : push.data}
+      live={focused}
       local={local}
-      loading={list.isLoading}
-      error={list.isError}
-      accountName={me.name}
-      accountAvatar={me.avatarUrl}
-      plan={account.data?.plan}
-      onRetry={list.refetch}
-      onDelete={remove}
-      onRead={markRead}
-      onMute={setMuted}
+      account={{ name: me.name, plan: account.data?.plan }}
+      renderAvatar={(size) => <Avatar name={me.name} url={me.avatarUrl} size={size} />}
       onForget={forget}
     />
   )

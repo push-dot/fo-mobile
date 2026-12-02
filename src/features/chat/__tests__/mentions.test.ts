@@ -1,47 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { filterMentions, insertMention, mentionMaxHeight, mentionQuery, type MentionGroup } from '../utils/mentions'
+import { filterMentions, insertMention, mentionMaxHeight, mentionQuery } from '../utils/mentions'
+import type { MentionGroup } from '../types'
+import { MENTION_GROUP_TITLES } from '../constants'
+import { MENTIONS_TEXT } from './constants'
 
 const groups: MentionGroup[] = [
-  { title: '북마크 공고', items: [{ id: 'p', kind: 'job', title: '백엔드 엔지니어 (Kotlin·Spring)', sub: '모아페이 · 서울 강남구' }] },
+  { title: MENTION_GROUP_TITLES.jobs, items: [{ id: 'p', kind: 'job', title: MENTIONS_TEXT.backendKotlinSpring, sub: MENTIONS_TEXT.moapayGangnam }] },
   {
-    title: '마이 › 서류',
+    title: MENTION_GROUP_TITLES.docs,
     items: [
-      { id: 'd1', kind: 'doc', title: '경력기술서_모아페이.docx', sub: '9월 28일 · 640KB' },
-      { id: 'd2', kind: 'doc', title: '포트폴리오_결제시스템.pdf', sub: '8월 3일' },
+      { id: 'd1', kind: 'doc', title: MENTIONS_TEXT.careerDocx, sub: MENTIONS_TEXT.sep28Size },
+      { id: 'd2', kind: 'doc', title: MENTIONS_TEXT.portfolioPdf, sub: MENTIONS_TEXT.aug3 },
     ],
   },
-  { title: '내 링크', items: [{ id: 'l', kind: 'link', title: '캘린더 관리', sub: '' }] },
+  { title: MENTION_GROUP_TITLES.links, items: [{ id: 'l', kind: 'link', title: MENTIONS_TEXT.calendar, sub: '' }] },
 ]
 
 describe('mentions', () => {
   it('reads the query after a word-starting @', () => {
-    expect(mentionQuery('@모아')).toBe('모아')
-    expect(mentionQuery('이거 @')).toBe('')
+    expect(mentionQuery(MENTIONS_TEXT.moaMention)).toBe(MENTIONS_TEXT.moa)
+    expect(mentionQuery(MENTIONS_TEXT.thisMention)).toBe('')
     expect(mentionQuery('mail@x')).toBeNull()
-    expect(mentionQuery('@모아 끝')).toBeNull()
+    expect(mentionQuery(MENTIONS_TEXT.moaEnd)).toBeNull()
   })
 
   it('filters by title or sub and hides empty groups', () => {
-    const out = filterMentions(groups, '모아')
-    expect(out.map((g) => g.title)).toEqual(['북마크 공고', '마이 › 서류'])
+    const out = filterMentions(groups, MENTIONS_TEXT.moa)
+    expect(out.map((g) => g.title)).toEqual([MENTION_GROUP_TITLES.jobs, MENTION_GROUP_TITLES.docs])
     expect(out[1]!.items.map((i) => i.id)).toEqual(['d1'])
   })
 
-  it('keeps the order of the full list while filtering (ChatEmpty: 경력기술서 above 모아페이_맞춤_이력서)', () => {
+  it('keeps the order of the full list while filtering (ChatEmpty: the career doc above the tailored resume)', () => {
     const docs: MentionGroup[] = [
       {
-        title: '마이 › 서류',
+        title: MENTION_GROUP_TITLES.docs,
         items: [
-          { id: 'a', kind: 'doc', title: '경력기술서_모아페이.docx', sub: '9월 28일 · 640KB' },
-          { id: 'b', kind: 'doc', title: '모아페이_맞춤_이력서_v2.pdf', sub: 'Bot으로 만듦 · 10분 전' },
+          { id: 'a', kind: 'doc', title: MENTIONS_TEXT.careerDocx, sub: MENTIONS_TEXT.sep28Size },
+          { id: 'b', kind: 'doc', title: MENTIONS_TEXT.moapayResumeV2, sub: MENTIONS_TEXT.botMade10MinAgo },
         ],
       },
     ]
-    expect(filterMentions(docs, '모아')[0]!.items.map((i) => i.id)).toEqual(['a', 'b'])
+    expect(filterMentions(docs, MENTIONS_TEXT.moa)[0]!.items.map((i) => i.id)).toEqual(['a', 'b'])
   })
 
   it('matches choseong while typing', () => {
-    expect(filterMentions(groups, 'ㅋㄹㄷ').map((g) => g.title)).toEqual(['내 링크'])
+    expect(filterMentions(groups, MENTIONS_TEXT.consonants).map((g) => g.title)).toEqual([MENTION_GROUP_TITLES.links])
   })
 
   it('shows everything for a bare @', () => {
@@ -49,7 +52,7 @@ describe('mentions', () => {
   })
 
   it('inserts the picked title', () => {
-    expect(insertMention('이거 봐 @모아', '경력기술서_모아페이.docx')).toBe('이거 봐 @경력기술서_모아페이.docx ')
+    expect(insertMention(MENTIONS_TEXT.lookMoa, MENTIONS_TEXT.careerDocx)).toBe(MENTIONS_TEXT.lookCareerDoc)
   })
 
   it('fills the space above the composer and shrinks for the keyboard', () => {

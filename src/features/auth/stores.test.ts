@@ -1,6 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { TERM_DOCUMENTS, TERM_ROWS, isTermKey, type TermKey } from './constants'
+import { TEST_COPY } from './__tests__/constants'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TERM_DOCUMENTS, TERM_ROWS } from './constants'
+import type { TermKey } from './types'
+import { isTermKey } from './utils/terms'
 import { useTermsConsent } from './stores'
+
+vi.mock('@/shared/infrastructure', () => ({}))
+vi.mock('./api/fetchers', () => ({}))
 
 describe('useTermsConsent', () => {
   beforeEach(() => useTermsConsent.getState().reset())
@@ -28,7 +34,7 @@ describe('useTermsConsent', () => {
     const rows = TERM_DOCUMENTS.privacy.articles
       .flatMap((article) => article.blocks)
       .flatMap((block) => (block.kind === 'table' ? block.rows : []))
-    expect(rows.some((row) => row.join(' ').includes('이메일 주소, 비밀번호(되돌릴 수 없게 암호화해 저장), 이름, 약관 동의 기록'))).toBe(true)
+    expect(rows.some((row) => row.join(' ').includes(TEST_COPY.employerSignupItems))).toBe(true)
   })
 
   it('accepts only own term keys, not inherited object properties or other values', () => {

@@ -1,6 +1,4 @@
-import type { Colors } from './tokens'
-
-export type TabPlatform = 'ios' | 'android'
+import type { Colors, TabPlatform } from './types'
 
 export const tabColor = (
   platform: TabPlatform,

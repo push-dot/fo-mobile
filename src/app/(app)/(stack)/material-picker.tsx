@@ -1,12 +1,10 @@
-import { useLocalSearchParams, router } from 'expo-router'
-import { useState } from 'react'
-import { LOCAL_DRAFT } from '@/features/chat'
+import { router, useLocalSearchParams } from 'expo-router'
 import MaterialPickerScreen from '@/screens/chat/material-picker-screen'
+import type { BotParams } from '@/shared/navigation/types'
 
 const MaterialPicker = () => {
-  const rawBot = useLocalSearchParams<{ bot?: string | string[] }>().bot
-  const [target] = useState(() => (Array.isArray(rawBot) ? rawBot[0] : rawBot) || LOCAL_DRAFT)
-  return <MaterialPickerScreen target={target} onClose={() => router.back()} />
+  const { bot } = useLocalSearchParams<BotParams>()
+  return <MaterialPickerScreen bot={bot} onClose={() => router.back()} />
 }
 
 export default MaterialPicker

@@ -1,28 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
+import { accountPath, botChatPath, botPickPath, botProfilePath, materialDetailPath, materialPickerPath, materialsPath, ROUTES } from '@/shared/navigation/routes'
 import type { BotId } from '../types'
-import {
-  accountPath,
-  botChatAtPath,
-  botChatPath,
-  botColorPath,
-  botHomePath,
-  botNewPath,
-  botPickPath,
-  botProfilePath,
-  materialDetailPath,
-  materialLinkAddPath,
-  materialPickerPath,
-  materialsPath,
-} from '../utils/paths'
-
-type Push = typeof import('expo-router').router.push
+import type { Push } from './types'
+import { botChatAtPath, botColorPath, botNewPath } from '../constants'
 
 const id = 'b1' as BotId
 
 export const everyBuilderCompiles = (push: Push) => {
-  push(botHomePath)
+  push(ROUTES.botHome)
   push(botChatPath(id))
   push(botChatPath('push'))
   push(botChatAtPath(id, 'm1'))
@@ -35,26 +22,24 @@ export const everyBuilderCompiles = (push: Push) => {
   push(materialsPath(id))
   push(materialDetailPath('file', 'f1'))
   push(materialDetailPath('link', 'l1', id))
-  push(materialLinkAddPath())
+  push(ROUTES.materialLinkAdd)
   push(materialPickerPath(id))
   push(accountPath())
   push(accountPath('plan'))
-  // @ts-expect-error a route that does not exist. If typed routes were not generated, this line would compile.
-  push('/no-such-route')
+  expectTypeOf<'/no-such-route'>().not.toExtend<Parameters<Push>[0]>()
   const widened = (page?: 'plan') => (page ? `/plan?page=${page}` : '/account')
-  // @ts-expect-error a builder without literal types widens to string
-  push(widened('plan'))
+  expectTypeOf(widened('plan')).not.toExtend<Parameters<Push>[0]>()
 }
 
 const STACK = join(__dirname, '../../../app/(app)/(stack)')
 const layout = readFileSync(join(STACK, '_layout.tsx'), 'utf8')
 const TAB_SHARED = join(STACK, '(tabs)/(bots,home,hub,my,social)')
-const tabScreens = readFileSync(join(__dirname, '../../../shared/navigation/tab-stack-screens.ts'), 'utf8')
+const tabScreens = readFileSync(join(__dirname, '../../../screens/tabs/constants.ts'), 'utf8')
 
 describe('bot and material routes', () => {
   it.each([
-    [botChatPath(id), 'bots/[botId]/index', 'instantNone'],
-    [botProfilePath(id), 'bots/[botId]/profile', 'undefined'],
+    [botChatPath(id), 'bots/[botId]/index', 'barInstant'],
+    [botProfilePath(id), 'bots/[botId]/profile', 'plain'],
   ])('%s opens %s inside every tab stack', (_href, route, options) => {
     expect(existsSync(join(TAB_SHARED, `${route}.tsx`))).toBe(true)
     expect(tabScreens.split('\n').find((line) => line.includes(`['${route}',`))).toContain(options)
@@ -66,7 +51,7 @@ describe('bot and material routes', () => {
     [botPickPath({ kind: 'file', id: 'f1' }), 'materials/pick', '{sheetOptions(c)}'],
     [materialsPath(id), 'materials/index', '{modalOptions(c)}'],
     [materialDetailPath('posting', 'p1'), 'materials/[kind]/[id]', '{sheetOptions(c)}'],
-    [materialLinkAddPath(), 'materials/link-add', '{sheetOptions(c)}'],
+    [ROUTES.materialLinkAdd, 'materials/link-add', '{sheetOptions(c)}'],
     [materialPickerPath(id), 'material-picker', '{sheetOptions(c)}'],
     [accountPath(), 'account/index', '{modalOptions(c)}'],
     [accountPath('plan'), 'plan', '{fullPageOptions()}'],

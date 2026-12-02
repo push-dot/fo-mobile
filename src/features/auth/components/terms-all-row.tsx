@@ -1,12 +1,13 @@
 import { Pressable } from 'react-native'
-import { Text } from '../../../shared/components'
+import { Text } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
-import { FIELD_RADIUS, TERMS_ALL } from '../constants'
+import { FIELD_RADIUS, TERM_CHECK, TERMS_ALL } from '../constants'
 import TermCheckbox from './term-checkbox'
+import type { TermsAllRowProps } from '../types'
 
-const TermsAllRow = ({ checked, onPress }: { checked: boolean; onPress: () => void }) => (
+const TermsAllRow = ({ checked, onPress }: TermsAllRowProps) => (
   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} style={styles.row}>
-    <TermCheckbox checked={checked} size={26} />
+    <TermCheckbox checked={checked} size={TERM_CHECK.all} />
     <Text v="b1" weight="700">
       {TERMS_ALL}
     </Text>

@@ -1,16 +1,14 @@
 import type { BotContract } from '@push/api-client'
 import { fixtureOf } from './bots'
+import { MATERIALS_COPY } from './constants'
 import { mock } from './server'
+import type { MockLinkKind as LinkKind, MockMaterial as Material, MockMaterialKey, MockMaterialKind as Kind, MockMaterialSection as Section } from './types'
 
-type Material = BotContract.Material
-type Section = BotContract.MaterialSection
-type Kind = BotContract.MaterialKind
-type LinkKind = Extract<Material, { kind: 'link' }>['linkKind']
 
-const MOA: BotContract.BotRef = { id: 'b-moa', kind: 'company', displayName: '모아페이', color: 'teal' }
-const DOTORI: BotContract.BotRef = { id: 'b-dotori', kind: 'company', displayName: '도토리증권', color: 'amber' }
+const MOA: BotContract.BotRef = { id: 'b-moa', kind: 'company', displayName: MATERIALS_COPY.bots.moa, color: 'teal' }
+const DOTORI: BotContract.BotRef = { id: 'b-dotori', kind: 'company', displayName: MATERIALS_COPY.bots.dotori, color: 'amber' }
 const PUSH: BotContract.BotRef = { id: 'b-push', kind: 'push', displayName: 'Push Bot', color: null }
-const NURI_LONG: BotContract.BotRef = { id: 'b-nuri', kind: 'company', displayName: '누리클라우드 플랫폼엔지니어링코리아 판교캠퍼스 유한회사', color: 'pink' }
+const NURI_LONG: BotContract.BotRef = { id: 'b-nuri', kind: 'company', displayName: MATERIALS_COPY.bots.nuriLong, color: 'pink' }
 
 const KB = 1000
 const PDF = 'application/pdf'
@@ -37,28 +35,28 @@ const link = (id: string, url: string, linkKind: LinkKind, addedAt: string, titl
 const yesterday = () => new Date(Date.now() - DAY).toISOString()
 
 const docs = (): Material[] => [
-  pdf('f0', '모아페이_지원동기_초안.pdf', '2026-11-05T02:00:00Z', MOA),
-  pdf('f1', '김서준_백엔드_이력서.pdf', '2026-11-02T06:14:00Z', MOA, 312 * KB, 2),
-  pdf('f2', '경력기술서_2026.pdf', '2026-10-28T02:00:00Z', null),
-  pdf('f3', '파도AI_자기소개서_초안.pdf', '2026-10-16T02:00:00Z', PUSH),
-  pdf('f4', '포트폴리오_결제시스템.pdf', '2026-09-30T02:00:00Z', null),
-  pdf('f5', '면접_예상질문_모아페이.pdf', '2026-09-12T02:00:00Z', MOA),
-  pdf('f6', '졸업증명서.pdf', '2026-08-30T02:00:00Z', null),
-  pdf('f7', '경력증명서_2025.pdf', '2026-08-02T02:00:00Z', null),
-  { kind: 'document', id: 'd1', title: '김서준 기본 이력서', docKind: 'RESUME', origin: 'UPLOAD', createdBy: null, updatedAt: '2026-07-15T02:00:00Z' },
+  pdf('f0', MATERIALS_COPY.files.f0, '2026-11-05T02:00:00Z', MOA),
+  pdf('f1', MATERIALS_COPY.files.f1, '2026-11-02T06:14:00Z', MOA, 312 * KB, 2),
+  pdf('f2', MATERIALS_COPY.files.f2, '2026-10-28T02:00:00Z', null),
+  pdf('f3', MATERIALS_COPY.files.f3, '2026-10-16T02:00:00Z', PUSH),
+  pdf('f4', MATERIALS_COPY.files.f4, '2026-09-30T02:00:00Z', null),
+  pdf('f5', MATERIALS_COPY.files.f5, '2026-09-12T02:00:00Z', MOA),
+  pdf('f6', MATERIALS_COPY.files.f6, '2026-08-30T02:00:00Z', null),
+  pdf('f7', MATERIALS_COPY.files.f7, '2026-08-02T02:00:00Z', null),
+  { kind: 'document', id: 'd1', title: MATERIALS_COPY.files.d1, docKind: 'RESUME', origin: 'UPLOAD', createdBy: null, updatedAt: '2026-07-15T02:00:00Z' },
 ]
 
 const bookmarks = (): Material[] => [
-  bookmark('p1', '모아페이', '백엔드 엔지니어', 11, '2026-11-01T02:00:00Z', { careerMin: 3, employmentType: 'full_time', location: '서울 강남구' }),
-  bookmark('p3', '도토리증권', '서버 개발자', 3, '2026-10-30T02:00:00Z'),
-  bookmark('p9', '누리클라우드', '플랫폼 엔지니어', null, '2026-10-12T02:00:00Z'),
-  bookmark('p-hanbit', '한빛모빌리티', '데이터 엔지니어', 22, '2026-09-28T02:00:00Z'),
-  bookmark('p-sodam', '소담헬스', '백엔드 개발자', 21, '2026-09-10T02:00:00Z'),
-  bookmark('p14', '파도AI', 'ML 플랫폼 엔지니어', null, '2026-09-03T02:00:00Z'),
+  bookmark('p1', ...MATERIALS_COPY.bookmarks['p1'], 11, '2026-11-01T02:00:00Z', { careerMin: 3, employmentType: 'full_time', location: MATERIALS_COPY.gangnam }),
+  bookmark('p3', ...MATERIALS_COPY.bookmarks['p3'], 3, '2026-10-30T02:00:00Z'),
+  bookmark('p9', ...MATERIALS_COPY.bookmarks['p9'], null, '2026-10-12T02:00:00Z'),
+  bookmark('p-hanbit', ...MATERIALS_COPY.bookmarks['p-hanbit'], 22, '2026-09-28T02:00:00Z'),
+  bookmark('p-sodam', ...MATERIALS_COPY.bookmarks['p-sodam'], 21, '2026-09-10T02:00:00Z'),
+  bookmark('p14', ...MATERIALS_COPY.bookmarks['p14'], null, '2026-09-03T02:00:00Z'),
 ]
 
 const links = (): Material[] => [
-  link('l1', 'https://github.com/cyjoon68', 'github', '2026-10-03T02:00:00Z', '김서준 GitHub', yesterday()),
+  link('l1', 'https://github.com/cyjoon68', 'github', '2026-10-03T02:00:00Z', MATERIALS_COPY.links.l1, yesterday()),
   link('l2', 'https://seojun.dev/blog/payment-retry', 'blog', '2026-09-21T02:00:00Z'),
   link('l3', 'https://linkedin.com/in/seojun-kim', 'other', '2026-09-02T02:00:00Z'),
   link('l4', 'https://seojun.dev', 'portfolio', '2026-08-30T02:00:00Z'),
@@ -71,17 +69,17 @@ const links = (): Material[] => [
 ]
 
 const longSections = (): Record<Section, Material[]> => ({
-  doc: [pdf('f1', '김서준_모아페이_백엔드엔지니어_지원서류_최종_진짜최종_v7_수정본.pdf', '2026-11-02T06:14:00Z', NURI_LONG, 312 * KB, 2), ...docs().filter((m) => m.id !== 'f1')],
-  bookmark: [bookmark('p-nuri-senior', '누리클라우드 플랫폼엔지니어링본부', '시니어 백엔드 엔지니어(결제·정산 플랫폼)', 21, '2026-11-01T02:00:00Z'), ...bookmarks().slice(1)],
+  doc: [pdf('f1', MATERIALS_COPY.files.f1Long, '2026-11-02T06:14:00Z', NURI_LONG, 312 * KB, 2), ...docs().filter((m) => m.id !== 'f1')],
+  bookmark: [bookmark('p-nuri-senior', ...MATERIALS_COPY.bookmarks['p-nuri-senior'], 21, '2026-11-01T02:00:00Z'), ...bookmarks().slice(1)],
   link: [
-    link('l0', 'https://careers.nuricloud.co.kr/jobs/platform-engineering/backend-senior-2026-recruit?utm_source=push&utm_medium=app', 'job', '2026-11-01T02:00:00Z', '누리클라우드 시니어 백엔드 엔지니어(결제·정산 플랫폼) 채용 페이지', yesterday()),
+    link('l0', 'https://careers.nuricloud.co.kr/jobs/platform-engineering/backend-senior-2026-recruit?utm_source=push&utm_medium=app', 'job', '2026-11-01T02:00:00Z', MATERIALS_COPY.links.l0, yesterday()),
     ...links().slice(0, 9),
   ],
 })
 
 const defaults = (): Record<Section, Material[]> => ({ doc: docs(), bookmark: bookmarks(), link: links() })
 
-const keyOf = (m: { kind: Kind; id: string }) => `${m.kind}:${m.id}`
+const keyOf = (m: MockMaterialKey) => `${m.kind}:${m.id}`
 
 const ATTACHED_IN: Record<string, BotContract.BotRef[]> = {
   'file:f1': [DOTORI],
@@ -106,23 +104,22 @@ const usedBy = (m: Material): BotContract.BotRef[] => {
 const ONLY_IN_BOT_LIST = new Set(['file:f0'])
 const NOT_IN_BOT_LIST = new Set(['file:f5'])
 
-let sections = defaults()
-let kept = new Set<string>()
+const state = { sections: defaults(), kept: new Set<string>() }
 
 export const setMaterials = (set: 'default' | 'none' | 'long' | Section) => {
-  sections = set === 'long' ? longSections() : defaults()
-  kept = new Set()
-  if (set === 'none') sections = { doc: [], bookmark: [], link: [] }
-  else if (set !== 'default' && set !== 'long') sections[set] = []
+  state.sections = set === 'long' ? longSections() : defaults()
+  state.kept = new Set()
+  if (set === 'none') state.sections = { doc: [], bookmark: [], link: [] }
+  else if (set !== 'default' && set !== 'long') state.sections[set] = []
 }
 
 export const SECTION_OF: Record<Kind, Section> = { file: 'doc', document: 'doc', posting: 'bookmark', link: 'link' }
 
-const stored = (kind: Kind, id: string) => sections[SECTION_OF[kind]].find((m) => m.kind === kind && m.id === id)
+const stored = (kind: Kind, id: string) => state.sections[SECTION_OF[kind]].find((m) => m.kind === kind && m.id === id)
 
 export const findMaterial = (kind: Kind, id: string) => {
   const m = stored(kind, id)
-  return m && !kept.has(keyOf(m)) ? m : undefined
+  return m && !state.kept.has(keyOf(m)) ? m : undefined
 }
 
 const PREVIEW: Record<Section, number> = { doc: 4, bookmark: 3, link: 3 }
@@ -144,7 +141,7 @@ mock('GET', 'materials', ({ query }) => {
   const bot = address === null ? null : fixtureOf(address)?.bot.id
   if (bot === undefined) return notFound()
   const of = (s: Section) =>
-    sections[s].filter((m) => !kept.has(keyOf(m)) && (!q || textOf(m).includes(q)) && (bot ? !NOT_IN_BOT_LIST.has(keyOf(m)) && usedBy(m).some((b) => b.id === bot) : !ONLY_IN_BOT_LIST.has(keyOf(m)))).map(listed)
+    state.sections[s].filter((m) => !state.kept.has(keyOf(m)) && (!q || textOf(m).includes(q)) && (bot ? !NOT_IN_BOT_LIST.has(keyOf(m)) && usedBy(m).some((b) => b.id === bot) : !ONLY_IN_BOT_LIST.has(keyOf(m)))).map(listed)
   const counts = { doc: of('doc').length, bookmark: of('bookmark').length, link: of('link').length }
   if (tab === 'all') {
     const all: BotContract.MaterialsPage = { counts, sections: (['doc', 'bookmark', 'link'] as const).map((s) => ({ section: s, items: of(s).slice(0, PREVIEW[s]), nextCursor: null })) }
@@ -173,7 +170,7 @@ mock('DELETE', 'materials/:kind/:id', ({ params }) => {
   const kind = kindOf(params.kind)
   const m = kind && stored(kind, params.id!)
   if (!m) return notFound()
-  kept.add(keyOf(m))
+  state.kept.add(keyOf(m))
   return undefined
 })
 
@@ -181,6 +178,6 @@ mock('POST', 'materials/:kind/:id/restore', ({ params }) => {
   const kind = kindOf(params.kind)
   const m = kind && stored(kind, params.id!)
   if (!m) return notFound()
-  kept.delete(keyOf(m))
+  state.kept.delete(keyOf(m))
   return { data: listed(m) }
 })

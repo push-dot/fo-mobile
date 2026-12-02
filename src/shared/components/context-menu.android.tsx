@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable } from 'react-native'
-import type { ContextMenuProps } from './menu-action'
+import type { ContextMenuProps } from './types'
 import MenuAnchor from './menu-anchor'
 
 const ContextMenu = ({ actions, accessibilityLabel, onPress, children }: ContextMenuProps) => {

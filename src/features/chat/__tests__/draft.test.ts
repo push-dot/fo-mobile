@@ -1,6 +1,8 @@
+import { QueryClient } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { queryClient } from '@/providers/query-client'
 import { emptyChat } from '../utils/reducer'
+import { QS_COPY, TONE_COPY } from '../constants'
+import { DRAFT_TEXT } from './constants'
 
 const botApi = vi.hoisted(() => ({
   bots: {
@@ -18,58 +20,68 @@ const api = vi.hoisted(() => ({
   conversations: { cancel: vi.fn(), stream: vi.fn(), follow: vi.fn(), resolveApproval: vi.fn(), messages: vi.fn(), turns: vi.fn() },
   me: { updateSettings: vi.fn() },
 }))
-vi.mock('@/shared/infrastructure', () => ({ api, botApi, http: {}, API_MOCK: false, hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
-vi.mock('@/shared/infrastructure/sources', () => ({ sourcesApi: { upload: vi.fn(), list: vi.fn() } }))
-vi.mock('../api/fetchers', () => ({
-  chatApi: { run: vi.fn() },
-}))
-vi.mock('@/shared/components/toast-store', () => ({ showToast: vi.fn() }))
+vi.mock('@/features/my', () => ({}))
+vi.mock('@/features/consent', async () => import('@/features/consent/utils/consent-error'))
+vi.mock('@/shared/infrastructure', () => ({ api, botApi, http: {}, devOverrides: () => ({ chatTransport: () => undefined }), hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
+vi.mock('@/features/sources', () => ({ sourcesApi: { upload: vi.fn(), list: vi.fn() } }))
+vi.mock('@/shared/stores/toast-store', () => ({ showToast: vi.fn() }))
+vi.mock('expo-router', () => ({ router: {}, useLocalSearchParams: vi.fn() }))
+vi.mock('react-native', () => ({ Alert: {}, Keyboard: {}, Platform: {} }))
+vi.mock('@/features/auth', () => ({}))
+vi.mock('@/features/billing', () => ({}))
+vi.mock('@/features/bots', () => ({}))
+vi.mock('@/shared/components', () => ({}))
+vi.mock('@/shared/dialogs/alert', () => ({}))
+vi.mock('@/shared/navigation', () => ({}))
 
-const { appendDraftText, attach, attachDraftChip, attachDraftFile, clearDraft, clearPushChat, deleteCompanyBot, detachDraft, setDraftText, useChatStore, useDraftStore } = await import('../stores')
+const { appendDraftText, attach, attachDraftChip, attachDraftFile, clearDraft, detachDraft, setDraftText, useDraftStore } = await import('../stores')
+const { createChatRunEngine } = await import('../hooks')
+const qc = new QueryClient()
+const engine = createChatRunEngine(qc)
+const { botHeaderMenu } = await import('../utils/header-menu')
 
 const file = { uri: 'file:///a.pdf', name: 'a.pdf', mimeType: 'application/pdf', size: 4 }
-const user = { type: 'user' as const, id: 'u', text: '질문' }
+const user = { type: 'user' as const, id: 'u', text: DRAFT_TEXT.question }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  useChatStore.setState({ chats: {} })
+  qc.clear()
   useDraftStore.setState({ byBot: {} })
   botApi.bots.clearChat.mockResolvedValue(undefined)
   botApi.bots.remove.mockResolvedValue(undefined)
-  vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue()
 })
 
 describe('draft per bot', () => {
   it('lands a material on the bot that opened the sheet', () => {
-    appendDraftText('b1', '이력서.pdf')
-    appendDraftText('b2', '다른 공고')
-    appendDraftText('b1', '공고 링크')
-    expect(useDraftStore.getState().byBot.b1?.text).toBe('이력서.pdf 공고 링크')
-    expect(useDraftStore.getState().byBot.b2?.text).toBe('다른 공고')
+    appendDraftText('b1', DRAFT_TEXT.resumePdf)
+    appendDraftText('b2', DRAFT_TEXT.otherPosting)
+    appendDraftText('b1', QS_COPY.linkLabel)
+    expect(useDraftStore.getState().byBot.b1?.text).toBe(DRAFT_TEXT.resumeWithLink)
+    expect(useDraftStore.getState().byBot.b2?.text).toBe(DRAFT_TEXT.otherPosting)
     expect(useDraftStore.getState().byBot.local).toBeUndefined()
   })
 
   it('attaches a file, then detaches it without clearing the text', () => {
-    setDraftText('b1', '같이 보낼 말')
+    setDraftText('b1', DRAFT_TEXT.messageToSend)
     attachDraftFile('b1', file)
-    expect(useDraftStore.getState().byBot.b1).toMatchObject({ text: '같이 보낼 말', file, chip: undefined })
+    expect(useDraftStore.getState().byBot.b1).toMatchObject({ text: DRAFT_TEXT.messageToSend, file, chip: undefined })
     detachDraft('b1')
-    expect(useDraftStore.getState().byBot.b1).toEqual({ text: '같이 보낼 말' })
+    expect(useDraftStore.getState().byBot.b1).toEqual({ text: DRAFT_TEXT.messageToSend })
   })
 
   it('puts a material chip on that bot only', () => {
-    setDraftText('b2', '그대로')
-    attach('b1' as never, { kind: 'document', id: 'd1', title: '김서준_백엔드_이력서.pdf' })
-    expect(useDraftStore.getState().byBot.b1?.chip).toBe('김서준_백엔드_이력서.pdf')
+    setDraftText('b2', TONE_COPY.asIs)
+    attach('b1' as never, { kind: 'document', id: 'd1', title: DRAFT_TEXT.kimSeojunResumePdf })
+    expect(useDraftStore.getState().byBot.b1?.chip).toBe(DRAFT_TEXT.kimSeojunResumePdf)
     expect(useDraftStore.getState().byBot.b1?.file).toBeUndefined()
-    expect(useDraftStore.getState().byBot.b2?.text).toBe('그대로')
-    attachDraftChip('b1', '다른 자료', 'document')
+    expect(useDraftStore.getState().byBot.b2?.text).toBe(TONE_COPY.asIs)
+    attachDraftChip('b1', DRAFT_TEXT.otherMaterial, 'document')
     detachDraft('b1')
     expect(useDraftStore.getState().byBot.b1?.chip).toBeUndefined()
   })
 
   it('drops the draft after a send clears it', () => {
-    setDraftText('local', '홈')
+    setDraftText('local', DRAFT_TEXT.home)
     clearDraft('local')
     expect(useDraftStore.getState().byBot.local).toBeUndefined()
   })
@@ -77,39 +89,26 @@ describe('draft per bot', () => {
 
 describe('header destructive actions', () => {
   beforeEach(() => {
-    useChatStore.setState({ chats: { b1: { ...emptyChat, items: [user] } } })
-    setDraftText('b1', '남길 말')
+    engine.edit('b1', () => ({ ...emptyChat, items: [user] }))
+    setDraftText('b1', DRAFT_TEXT.noteToLeave)
   })
 
-  it('clears only a Push Bot chat, and only after the call succeeds', async () => {
-    expect(await clearPushChat('b1', 'company')).toBe(false)
-    expect(botApi.bots.clearChat).not.toHaveBeenCalled()
-    expect(useChatStore.getState().chats.b1?.items).toHaveLength(1)
-
-    botApi.bots.clearChat.mockRejectedValueOnce(new Error('no'))
-    await expect(clearPushChat('b1', 'push')).rejects.toThrow('no')
-    expect(useChatStore.getState().chats.b1?.items).toHaveLength(1)
-
-    expect(await clearPushChat('b1', 'push')).toBe(true)
-    expect(botApi.bots.clearChat).toHaveBeenCalledWith('b1')
-    expect(useChatStore.getState().chats.b1).toEqual(emptyChat)
+  it('clears a Push Bot chat locally once the server cleared it', () => {
+    engine.clearLocal('b1')
+    expect(engine.chat('b1')).toEqual(emptyChat)
     expect(useDraftStore.getState().byBot.b1).toBeUndefined()
-    expect(botApi.bots.remove).not.toHaveBeenCalled()
   })
 
-  it('deletes only a company bot', async () => {
-    expect(await deleteCompanyBot('b1', 'push')).toBe(false)
-    expect(botApi.bots.remove).not.toHaveBeenCalled()
-
-    botApi.bots.remove.mockRejectedValueOnce(new Error('no'))
-    await expect(deleteCompanyBot('b1', 'company')).rejects.toThrow('no')
-    expect(useChatStore.getState().chats.b1?.items).toHaveLength(1)
-
-    expect(await deleteCompanyBot('b1', 'company')).toBe(true)
-    expect(botApi.bots.remove).toHaveBeenCalledWith('b1')
-    expect(useChatStore.getState().chats.b1).toBeUndefined()
+  it('forgets a deleted company bot locally', () => {
+    engine.removeLocal('b1')
+    expect(engine.chat('b1')).toBeUndefined()
     expect(useDraftStore.getState().byBot.b1).toBeUndefined()
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['bots'] })
-    expect(botApi.bots.clearChat).not.toHaveBeenCalled()
+  })
+
+  it('offers clear on Push Bot and delete on company bots only', () => {
+    expect(botHeaderMenu('push').map((i) => i.id)).toContain('clear')
+    expect(botHeaderMenu('push').map((i) => i.id)).not.toContain('delete')
+    expect(botHeaderMenu('company').map((i) => i.id)).toContain('delete')
+    expect(botHeaderMenu('company').map((i) => i.id)).not.toContain('clear')
   })
 })

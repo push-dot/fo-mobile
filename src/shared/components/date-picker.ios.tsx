@@ -1,25 +1,15 @@
 import { DatePicker as SwiftDatePicker } from '@expo/ui/swift-ui'
 import { accessibilityLabel as a11yLabel, datePickerStyle, labelsHidden } from '@expo/ui/swift-ui/modifiers'
 import { View } from 'react-native'
-import { radius, spacing, useColors } from '../../theme'
-import { clampMonth, yearsBetween } from '../utility'
-import { MONTHS } from './constants'
-import type { DatePickerProps } from './date-picker.android'
-import Menu from './menu.ios'
+import { StyleSheet } from 'react-native-unistyles'
+import { clampMonth, yearsBetween } from '@/shared/utils'
+import { DATE_FIELD_HEIGHT, MONTH_SUFFIX, MONTHS, PICKER_LABEL, YEAR_SUFFIX } from './constants'
+import Menu from './menu'
 import NativeHost from './native-host'
 import Text from './text'
+import type { DatePickerProps, DateSurface } from './types'
 
-const DatePicker = ({
-  value,
-  onChange,
-  label,
-  mode = 'date',
-  min,
-  max,
-  surface = 'fill',
-  minHeight = 48,
-}: DatePickerProps) => {
-  const c = useColors()
+const DatePicker = ({ value, onChange, label, mode = 'date', min, max, surface = 'fill', minHeight = DATE_FIELD_HEIGHT }: DatePickerProps) => {
   if (mode !== 'month')
     return (
       <NativeHost matchContents>
@@ -32,31 +22,41 @@ const DatePicker = ({
         />
       </NativeHost>
     )
-  const pick = (year: number, month: number) =>
-    onChange(clampMonth(new Date(year, month - 1, 1), min, max))
-  const field = { minHeight, borderRadius: radius.md, backgroundColor: c[surface], paddingHorizontal: spacing[4], flexDirection: 'row', alignItems: 'center', gap: spacing[1] } as const
+  const pick = (year: number, month: number) => onChange(clampMonth(new Date(year, month - 1, 1), min, max))
   const year = value?.getFullYear()
   const month = value ? value.getMonth() + 1 : new Date().getMonth() + 1
   return (
-    <View style={field}>
+    <View style={styles.field(minHeight, surface)}>
       <Menu
-        accessibilityLabel={`${label} 연도`}
-        actions={yearsBetween(min, max).map((y) => ({ key: String(y), label: `${y}년`, selected: y === year, onPress: () => pick(y, month) }))}
+        accessibilityLabel={`${label} ${PICKER_LABEL.year}`}
+        actions={yearsBetween(new Date(), min, max).map((y) => ({ key: String(y), label: `${y}${YEAR_SUFFIX}`, selected: y === year, onPress: () => pick(y, month) }))}
       >
         <Text v="b1" color={value ? 't1' : 't3'}>
-          {value ? `${year}년` : label}
+          {value ? `${year}${YEAR_SUFFIX}` : label}
         </Text>
       </Menu>
       {value ? (
         <Menu
-          accessibilityLabel={`${label} 월`}
-          actions={MONTHS.map((m) => ({ key: String(m), label: `${m}월`, selected: m === month, onPress: () => pick(value.getFullYear(), m) }))}
+          accessibilityLabel={`${label} ${PICKER_LABEL.month}`}
+          actions={MONTHS.map((m) => ({ key: String(m), label: `${m}${MONTH_SUFFIX}`, selected: m === month, onPress: () => pick(value.getFullYear(), m) }))}
         >
-          <Text v="b1">{`${month}월`}</Text>
+          <Text v="b1">{`${month}${MONTH_SUFFIX}`}</Text>
         </Menu>
       ) : null}
     </View>
   )
 }
+
+const styles = StyleSheet.create((theme) => ({
+  field: (minHeight: number, surface: DateSurface) => ({
+    minHeight,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors[surface],
+    paddingHorizontal: theme.spacing[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing[1],
+  }),
+}))
 
 export default DatePicker

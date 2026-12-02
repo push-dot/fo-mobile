@@ -1,5 +1,5 @@
 import type { AccessMode } from '@push/api-client'
-import type { MenuSection } from '@/shared/components/menu-action'
+import type { MenuSection } from '@/shared/components'
 import { ACCESS_MODES, ACCESS_TITLE, DEFAULT_ACCESS_MODE } from '../constants'
 
 export const accessLabel = (current: AccessMode | null | undefined) =>

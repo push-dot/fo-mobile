@@ -1,8 +1,8 @@
 import { SegmentedControl } from '@/shared/components'
 import { TABS } from '../constants'
-import type { MaterialTab } from '../types'
+import type { MaterialsTabsProps } from '../types'
 
-const MaterialsTabs = ({ value, onChange }: { value: MaterialTab; onChange: (tab: MaterialTab) => void }) => (
+const MaterialsTabs = ({ value, onChange }: MaterialsTabsProps) => (
   <SegmentedControl items={TABS} value={value} onChange={onChange} />
 )
 

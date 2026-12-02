@@ -1,8 +1,8 @@
 import { BlurView } from 'expo-blur'
-import type { StyleProp, ViewStyle } from 'react-native'
-import { useThemeMode } from '../../theme'
+import { useThemeMode } from '@/theme'
+import type { BlurProps } from './types'
 
-const Blur = ({ intensity, style }: { intensity: number; style?: StyleProp<ViewStyle> }) => (
+const Blur = ({ intensity, style }: BlurProps) => (
   <BlurView intensity={intensity} tint={useThemeMode()} style={style} />
 )
 

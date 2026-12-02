@@ -1,11 +1,8 @@
-import { FAILED_LINE, LIVE_POLL_MS, MASCOT_LABEL } from '../constants'
-import type { Bot, BotActivity, BotOutcome, BotRow, LocalActivity, MascotState } from '../types'
+import { FAILED_LINE, LIVE_POLL_MS, MASCOT_LABEL, MASCOT_PRIORITY } from '../constants'
+import type { Bot, BotActivity, BotRow, LocalActivity, MascotFacts as Facts, MascotState } from '../types'
 import { homeRowLabel } from './home-rows'
+import { botColorOf } from './bot-color'
 import { rowTime } from './row-time'
-
-type Facts = { activity: BotActivity; unread: boolean; outcome: BotOutcome | null }
-
-export const MASCOT_PRIORITY = ['help', 'done', 'work', 'think', 'idle'] as const satisfies readonly MascotState[]
 
 const SHOWS: Record<MascotState, (f: Facts) => boolean> = {
   help: (f) => f.activity.phase === 'waiting' || f.outcome?.kind === 'failed',
@@ -39,7 +36,7 @@ export const botRow = (bot: Bot, local: LocalActivity | undefined, now: Date, sh
   return {
     id: bot.id,
     name: bot.name,
-    color: bot.kind === 'push' ? 'push' : bot.color,
+    color: botColorOf(bot),
     mascot,
     unreadDot: mascot === 'done',
     line,
@@ -52,3 +49,8 @@ const RUN_PHASES: ReadonlySet<BotActivity['phase']> = new Set(['queued', 'thinki
 
 export const pollIntervalOf = (bots: readonly Bot[] | undefined, live: boolean): number | false =>
   live && (bots ?? []).some((b) => RUN_PHASES.has(b.activity.phase)) ? LIVE_POLL_MS : false
+
+export const botShowsDone = (bots: readonly Bot[], local: Readonly<Record<string, LocalActivity | undefined>>, id: string, now: Date) => {
+  const found = bots.find((bot) => bot.id === id)
+  return found ? botRow(found, local[found.id], now).mascot === 'done' : false
+}

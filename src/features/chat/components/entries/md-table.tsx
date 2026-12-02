@@ -1,11 +1,12 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import type { TableBlock } from '../../utils/bot-text'
-import { CELL, cellPadRight, tableColumns } from '../../utils/table-columns'
+import { CELL, MD_TABLE_LAYOUT } from '../../constants'
+import { cellPadRight, tableColumns } from '../../utils/table-columns'
 import Rich from './rich'
+import type { MdTableProps } from '../../types'
 
-const MdTable = ({ table, width }: { table: TableBlock; width: number }) => {
+const MdTable = ({ table, width }: MdTableProps) => {
   const columns = tableColumns(table.head, table.rows, width)
   const row = (cells: string[], head: boolean, key: string, last: boolean) => (
     <View key={key} style={[styles.row, last && styles.rowLast]}>
@@ -36,7 +37,7 @@ const styles = StyleSheet.create((theme) => ({
   cell: (width: number, paddingRight: number) => ({ width, paddingRight }),
   head: { lineHeight: CELL.line },
   body: { fontSize: CELL.body, lineHeight: CELL.line },
-  table: (width: number) => ({ width, marginVertical: 2 }),
+  table: (width: number) => ({ width, marginVertical: MD_TABLE_LAYOUT.tableMarginVertical }),
 }))
 
 export default MdTable

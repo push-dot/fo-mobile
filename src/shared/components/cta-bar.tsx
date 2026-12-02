@@ -1,13 +1,14 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import type { ReactNode } from 'react'
 import { Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
-import { useColors } from '../../theme'
+import { useColors } from '@/theme'
+import type { CtaBarProps } from './types'
+import { CTA_BAR } from './constants'
 
 const ios = Platform.OS === 'ios'
 
-const CtaBar = ({ children, light = false, lift = 0 }: { children: ReactNode; light?: boolean; lift?: number }) => {
+const CtaBar = ({ children, light = false, lift = 0 }: CtaBarProps) => {
   const c = useColors()
   const insets = useSafeAreaInsets()
   return (
@@ -17,7 +18,7 @@ const CtaBar = ({ children, light = false, lift = 0 }: { children: ReactNode; li
       {ios ? (
         <LinearGradient
           colors={light ? [`${c.bg}B3`, `${c.bg}66`, `${c.bg}00`] : [c.bg, c.bg, `${c.bg}00`]}
-          locations={light ? [0, 0.6, 1] : [0, 0.72, 1]}
+          locations={light ? CTA_BAR.fadeLight : CTA_BAR.fadeSolid}
           start={{ x: 0, y: 1 }}
           end={{ x: 0, y: 0 }}
           style={styles.fade}
@@ -34,12 +35,12 @@ const styles = StyleSheet.create((theme) => ({
     left: 0,
     right: 0,
     bottom: lift,
-    zIndex: 4,
+    zIndex: CTA_BAR.zIndex,
     flexDirection: 'row',
     gap: theme.spacing[2],
-    paddingTop: 14,
+    paddingTop: CTA_BAR.paddingTop,
     paddingHorizontal: theme.spacing[4],
-    paddingBottom: (lift > 0 ? 0 : insetBottom) + (ios ? 6 : 10),
+    paddingBottom: (lift > 0 ? 0 : insetBottom) + (ios ? CTA_BAR.bottomIos : CTA_BAR.bottomOther),
     backgroundColor: ios ? undefined : theme.colors.bg,
     borderTopWidth: ios ? 0 : 1,
     borderTopColor: theme.colors.line,

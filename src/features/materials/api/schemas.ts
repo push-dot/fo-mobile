@@ -1,9 +1,7 @@
 import type { BotContract } from '@push/api-client'
 import { dateOf, dayOf, toBotRef } from '@/features/bots'
+import { LINKEDIN_HOST } from '../constants'
 import type { MadeBy, Material, MaterialDetail, MaterialsPage } from '../types'
-
-
-const LINKEDIN_HOST = /(^|\.)linkedin\.com$/
 
 const madeByOf = (origin: 'UPLOAD' | 'AI', createdBy: BotContract.BotRef | null): MadeBy =>
   origin === 'UPLOAD' ? { by: 'user' } : { by: 'bot', bot: createdBy && toBotRef(createdBy) }

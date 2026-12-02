@@ -1,6 +1,5 @@
-export type ComposerLayout = { box: boolean; wrapLength: number }
-
-export const COMPOSER_ROW: ComposerLayout = { box: false, wrapLength: 0 }
+import { COMPOSER_ROW } from '../constants'
+import type { ComposerLayout } from '../types'
 
 export const settleComposerLayout = (prev: ComposerLayout, lines: number, length: number): ComposerLayout => {
   if (length === 0) return prev.box ? COMPOSER_ROW : prev

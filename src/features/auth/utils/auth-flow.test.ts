@@ -1,10 +1,12 @@
+import { FAILURE_BODY } from '../constants'
+import { TEST_COPY } from '../__tests__/constants'
 import { ApiError } from '@push/api-client'
+import { isAppleCancel } from '@/shared/infrastructure/apple-cancel'
 import { describe, expect, it } from 'vitest'
 import {
   countdownLabel,
   formatCountdown,
   formatNational,
-  isAppleCancel,
   loginFailureCopy,
   mapPhoneAuthError,
   otpErrorAfterInput,
@@ -19,7 +21,7 @@ describe('countdown', () => {
     expect(formatCountdown(168)).toBe('2:48')
     expect(formatCountdown(61)).toBe('1:01')
     expect(formatCountdown(0)).toBe('0:00')
-    expect(countdownLabel(168)).toBe('2:48 후에 다시 받을 수 있어요')
+    expect(countdownLabel(168)).toBe(TEST_COPY.countdownLabel)
   })
 
   it('counts down to zero and stays there', () => {
@@ -54,12 +56,12 @@ describe('apple sign-in gating', () => {
     expect(isAppleCancel({ code: 'ERR_REQUEST_FAILED' })).toBe(false)
     expect(isAppleCancel(new Error('no'))).toBe(false)
     expect(loginFailureCopy('apple')).toEqual({
-      title: 'Apple 로그인에 실패했어요',
-      body: '잠시 후 다시 시도해 주세요.',
+      title: TEST_COPY.appleLoginFailed,
+      body: FAILURE_BODY,
     })
-    expect(loginFailureCopy('google').title).toBe('Google 로그인에 실패했어요')
-    expect(loginFailureCopy('github').title).toBe('GitHub 로그인에 실패했어요')
-    expect(loginFailureCopy('github').body).toBe('잠시 후 다시 시도해 주세요.')
+    expect(loginFailureCopy('google').title).toBe(TEST_COPY.googleLoginFailed)
+    expect(loginFailureCopy('github').title).toBe(TEST_COPY.githubLoginFailed)
+    expect(loginFailureCopy('github').body).toBe(FAILURE_BODY)
   })
 })
 

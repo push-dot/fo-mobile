@@ -2,8 +2,13 @@ import { router, useNavigation } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Sheet, SheetScroll, Text, useSheetScrollMax } from '@/shared/components'
-import { CHOICE_HANDOFF_MS, CONSENT_DETAIL_LABEL, CONSENT_LATER_LABEL, useConsentModal } from '@/shared/navigation'
+import { Sheet, SheetScroll, Text } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
+import { APP_TERMS_VIEW_ROUTE } from '@/features/auth'
+import { CONSENT_DETAIL_LABEL, CONSENT_LATER_LABEL, useConsentModal } from '@/features/consent'
+import { CHOICE_HANDOFF_MS } from '@/shared/navigation'
+import { CONSENT_SHEET_SCREEN_LAYOUT, PRIVACY_TERM } from './constants'
+import { spacing } from '@/theme'
 
 const ConsentSheetScreen = () => {
   const request = useConsentModal((s) => s.request)
@@ -33,7 +38,7 @@ const ConsentSheetScreen = () => {
     setTimeout(request.onAgree, CHOICE_HANDOFF_MS)
   }
   return (
-    <Sheet onLayout={bound.onSheetLayout} gap={12} actionGap={12} secondaryGap={8} action={{ label: request.agree, onPress: agree }} secondary={required ? undefined : { label: CONSENT_LATER_LABEL, onPress: () => router.back() }}>
+    <Sheet onLayout={bound.onSheetLayout} gap={spacing[3]} layout={{ actionGap: spacing[3], secondaryGap: spacing[2] }} action={{ label: request.agree, onPress: agree }} secondary={required ? undefined : { label: CONSENT_LATER_LABEL, onPress: () => router.back() }}>
       <View style={styles.body}>
         <Text v="h2" accessibilityRole="header" style={styles.title}>
           {request.title}
@@ -47,8 +52,8 @@ const ConsentSheetScreen = () => {
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={CONSENT_DETAIL_LABEL}
-        hitSlop={12}
-        onPress={() => router.push({ pathname: '/(app)/(stack)/terms-view', params: { term: 'privacyPolicy' } })}
+        hitSlop={CONSENT_SHEET_SCREEN_LAYOUT.pressableHitSlop}
+        onPress={() => router.push({ pathname: APP_TERMS_VIEW_ROUTE, params: { term: PRIVACY_TERM } })}
         style={styles.detail}
       >
         <Text v="c1" weight="600" style={styles.underline}>
@@ -63,7 +68,7 @@ const styles = StyleSheet.create((theme) => ({
   body: { gap: theme.spacing[3] },
   title: { paddingTop: theme.spacing[1] },
   scroll: (maxHeight: number | undefined) => ({ maxHeight }),
-  detail: { alignSelf: 'flex-start', marginTop: 5 },
+  detail: { alignSelf: 'flex-start', marginTop: CONSENT_SHEET_SCREEN_LAYOUT.detailMarginTop },
   underline: { textDecorationLine: 'underline' },
 }))
 

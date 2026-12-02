@@ -1,9 +1,9 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router'
-import type { ReactNode } from 'react'
 import { navigationColors } from './navigation-colors'
-import { useColors, useThemeMode } from './index'
+import { useColors, useThemeMode } from './hooks'
+import type { DesignThemeProviderProps } from './types'
 
-const DesignThemeProvider = ({ children }: { children: ReactNode }) => {
+const DesignThemeProvider = ({ children }: DesignThemeProviderProps) => {
   const mode = useThemeMode()
   const colors = useColors()
   const base = mode === 'dark' ? DarkTheme : DefaultTheme

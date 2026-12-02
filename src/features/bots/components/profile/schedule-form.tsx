@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Button, Chip, SegmentedControl, Sheet, SheetScroll, Text, TextField, WheelPicker, useSheetScrollMax } from '@/shared/components'
-import { spacing } from '../../../../theme'
+import { Button, Chip, SegmentedControl, Sheet, SheetScroll, Text, TextField, WheelPicker } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
+import { spacing } from '@/theme'
 import { useCreateSchedule } from '../../api/hooks'
-import type { BotId, ScheduleCadence } from '../../types'
 import {
   CADENCE_ITEMS,
-  HOUR_ITEMS,
+  CLOSE_LABEL,
+  SCHEDULE_ADD,
   SCHEDULE_ASK_NOTE,
+  SCHEDULE_DEFAULT_HOUR,
+  SCHEDULE_DEFAULT_WEEKDAY,
   SCHEDULE_HOUR_LABEL,
-  SCHEDULE_NEW_TITLE,
   SCHEDULE_PRESETS,
   SCHEDULE_PROMPT_LABEL,
   SCHEDULE_PROMPT_MAX,
@@ -18,22 +20,19 @@ import {
   SCHEDULE_SAVE,
   SCHEDULE_WHEN_LABEL,
   WEEKDAY_ITEMS,
-  scheduleBody,
-  scheduleSaveError,
-} from '../../utils/schedules'
-import { CLOSE_LABEL } from '../new/copy'
+} from '../../constants'
+import type { ScheduleCadence, ScheduleFormProps } from '../../types'
+import { hourItems, scheduleBody, scheduleSaveError } from '../../utils'
 
-const DEFAULT_HOUR = 9
-const MONDAY = 1
-
-const ScheduleForm = ({ botId, onDone }: { botId: BotId; onDone: () => void }) => {
+const ScheduleForm = ({ botId, onDone }: ScheduleFormProps) => {
   const { create, isPending } = useCreateSchedule(botId)
   const bound = useSheetScrollMax()
   const [prompt, setPrompt] = useState('')
   const [cadence, setCadence] = useState<ScheduleCadence>('DAILY')
-  const [weekday, setWeekday] = useState(MONDAY)
-  const [hour, setHour] = useState(DEFAULT_HOUR)
+  const [weekday, setWeekday] = useState<number>(SCHEDULE_DEFAULT_WEEKDAY)
+  const [hour, setHour] = useState<number>(SCHEDULE_DEFAULT_HOUR)
   const [error, setError] = useState<string | null>(null)
+  const [hours] = useState(hourItems)
   const body = scheduleBody({ prompt, cadence, hour, weekday })
   const save = async () => {
     if (!body || isPending) return
@@ -48,7 +47,7 @@ const ScheduleForm = ({ botId, onDone }: { botId: BotId; onDone: () => void }) =
   return (
     <Sheet gap={spacing[2]} onLayout={bound.onSheetLayout}>
       <Text v="h3" accessibilityRole="header" style={styles.title}>
-        {SCHEDULE_NEW_TITLE}
+        {SCHEDULE_ADD}
       </Text>
       <Text v="b2" color="t2">
         {SCHEDULE_ASK_NOTE}
@@ -76,7 +75,7 @@ const ScheduleForm = ({ botId, onDone }: { botId: BotId; onDone: () => void }) =
           <Text v="c1" weight="700" color="t3">
             {SCHEDULE_HOUR_LABEL}
           </Text>
-          <WheelPicker items={HOUR_ITEMS} value={String(hour)} onChange={(h) => setHour(Number(h))} accessibilityLabel={SCHEDULE_HOUR_LABEL} short />
+          <WheelPicker items={hours} value={String(hour)} onChange={(h) => setHour(Number(h))} accessibilityLabel={SCHEDULE_HOUR_LABEL} short />
         </View>
       </SheetScroll>
       {error ? (

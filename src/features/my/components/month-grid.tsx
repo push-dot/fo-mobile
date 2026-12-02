@@ -2,20 +2,17 @@ import { useState } from 'react'
 import { Platform, Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { GlassButton, Text } from '@/shared/components'
-import { spacing } from '../../../theme'
+import { DAY } from '@/shared/utils'
 import { useCalendarEvents } from '../api/hooks'
-import { dayTitle, monthGrid, sameDay } from '../utils'
+import { MONTH_COPY, MONTH_DAY_SIZE, MONTH_HEAD_PAD_RIGHT, MONTH_ROW_PAD, MONTH_SHEET_INSET, WEEKDAYS, MONTH_GRID_LAYOUT, ACTION_ICON } from '../constants'
+import { dayCellLabel, dayTitle, monthGrid, monthTitle, sameDay } from '../utils'
+import type { MonthGridProps } from '../types'
 
-const DAY_SIZE = 30
-const SHEET_INSET = Platform.OS === 'ios' ? spacing[2] : 0
-const ROW_PAD = SHEET_INSET ? spacing[3] : 0
-const WEEK = ['일', '월', '화', '수', '목', '금', '토']
-
-const MonthGrid = ({ selected, onSelect }: { selected: Date; onSelect: (d: Date) => void }) => {
+const MonthGrid = ({ selected, onSelect }: MonthGridProps) => {
   const today = new Date()
   const [month, setMonth] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1))
   const cells = monthGrid(month.getFullYear(), month.getMonth())
-  const to = new Date(cells[cells.length - 1]!.getTime() + 86_400_000)
+  const to = new Date(cells[cells.length - 1]!.getTime() + DAY)
   const { data } = useCalendarEvents(cells[0]!.toISOString(), to.toISOString())
   const events = data?.data ?? []
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
@@ -23,17 +20,17 @@ const MonthGrid = ({ selected, onSelect }: { selected: Date; onSelect: (d: Date)
     <View style={styles.grid}>
       <View style={styles.head}>
         <Text v="h2" accessibilityRole="header" style={styles.month}>
-          {month.getFullYear()}년 {month.getMonth() + 1}월
+          {monthTitle(month)}
         </Text>
         <View style={styles.nav}>
-          <GlassButton filled actions={[{ icon: 'back', label: '이전 달', onPress: () => shift(-1) }]} />
+          <GlassButton filled actions={[{ icon: ACTION_ICON.back, label: MONTH_COPY.prev, onPress: () => shift(-1) }]} />
         </View>
         <View style={styles.nav}>
-          <GlassButton filled actions={[{ icon: 'chev', label: '다음 달', onPress: () => shift(1) }]} />
+          <GlassButton filled actions={[{ icon: ACTION_ICON.next, label: MONTH_COPY.next, onPress: () => shift(1) }]} />
         </View>
       </View>
       <View style={styles.week}>
-        {WEEK.map((w) => (
+        {WEEKDAYS.map((w) => (
           <Text key={w} v="c2" weight="700" color="t3" style={styles.weekday}>
             {w}
           </Text>
@@ -49,7 +46,7 @@ const MonthGrid = ({ selected, onSelect }: { selected: Date; onSelect: (d: Date)
             <Pressable
               key={d.toISOString()}
               accessibilityRole="button"
-              accessibilityLabel={`${dayTitle(d, today)}${count ? `, 일정 ${count}개` : ''}`}
+              accessibilityLabel={dayCellLabel(dayTitle(d, today), count)}
               accessibilityState={{ selected: isSel }}
               onPress={() => onSelect(d)}
               style={styles.cell}
@@ -61,7 +58,7 @@ const MonthGrid = ({ selected, onSelect }: { selected: Date; onSelect: (d: Date)
                 </Text>
               </View>
               <View style={styles.dots}>
-                {Array.from({ length: Math.min(count, 3) }, (_, i) => (
+                {Array.from({ length: Math.min(count, MONTH_GRID_LAYOUT.maxDots) }, (_, i) => (
                   <View key={i} style={styles.dot} />
                 ))}
               </View>
@@ -74,21 +71,21 @@ const MonthGrid = ({ selected, onSelect }: { selected: Date; onSelect: (d: Date)
 }
 
 const styles = StyleSheet.create((theme) => ({
-  grid: { marginHorizontal: -SHEET_INSET, gap: theme.spacing[2] },
-  head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[1], paddingLeft: ROW_PAD, paddingRight: SHEET_INSET ? theme.spacing[1] : 0 },
+  grid: { marginHorizontal: -Platform.select(MONTH_SHEET_INSET), gap: theme.spacing[2] },
+  head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[1], paddingLeft: Platform.select(MONTH_ROW_PAD), paddingRight: Platform.select(MONTH_HEAD_PAD_RIGHT) },
   month: { flex: 1 },
   nav: { marginVertical: -theme.spacing[1] },
-  week: { flexDirection: 'row', paddingHorizontal: ROW_PAD },
+  week: { flexDirection: 'row', paddingHorizontal: Platform.select(MONTH_ROW_PAD) },
   weekday: { flex: 1, textAlign: 'center' },
-  cells: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: theme.spacing[1], paddingBottom: SHEET_INSET, paddingHorizontal: ROW_PAD },
-  cell: { width: `${100 / 7}%`, height: 42, alignItems: 'center', gap: theme.spacing[1] },
-  day: { width: DAY_SIZE, height: DAY_SIZE, alignItems: 'center', justifyContent: 'center' },
-  selected: { position: 'absolute', inset: 0, borderRadius: DAY_SIZE / 2, backgroundColor: theme.colors.t1 },
-  date: { fontSize: 14, color: theme.colors.t1 },
+  cells: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: theme.spacing[1], paddingBottom: Platform.select(MONTH_SHEET_INSET), paddingHorizontal: Platform.select(MONTH_ROW_PAD) },
+  cell: { width: `${MONTH_GRID_LAYOUT.cellWidth / MONTH_GRID_LAYOUT.cellWidth2}%`, height: MONTH_GRID_LAYOUT.cellHeight, alignItems: 'center', gap: theme.spacing[1] },
+  day: { width: MONTH_DAY_SIZE, height: MONTH_DAY_SIZE, alignItems: 'center', justifyContent: 'center' },
+  selected: { position: 'absolute', inset: 0, borderRadius: MONTH_DAY_SIZE / 2, backgroundColor: theme.colors.t1 },
+  date: { fontSize: MONTH_GRID_LAYOUT.dateFontSize, color: theme.colors.t1 },
   dateOut: { color: theme.colors.t4 },
   dateSelected: { color: theme.colors.bg },
-  dots: { flexDirection: 'row', gap: theme.spacing[1], height: 5 },
-  dot: { width: 5, height: 5, borderRadius: theme.radius.pill, backgroundColor: theme.colors.t2 },
+  dots: { flexDirection: 'row', gap: theme.spacing[1], height: MONTH_GRID_LAYOUT.dotsHeight },
+  dot: { width: MONTH_GRID_LAYOUT.dotWidth, height: MONTH_GRID_LAYOUT.dotHeight, borderRadius: theme.radius.pill, backgroundColor: theme.colors.t2 },
 }))
 
 export default MonthGrid

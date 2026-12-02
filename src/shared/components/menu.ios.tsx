@@ -1,8 +1,8 @@
 import { Menu as SwiftMenu, RNHostView } from '@expo/ui/swift-ui'
 import { accessibilityLabel as a11yLabel } from '@expo/ui/swift-ui/modifiers'
-import type { MenuProps } from './menu-action'
+import type { MenuProps } from './types'
 import MenuButtons from './menu-buttons'
-import { useColors } from '../../theme'
+import { useColors } from '@/theme'
 import NativeHost from './native-host'
 
 const Menu = ({ actions, accessibilityLabel, children, stretch }: MenuProps) => (

@@ -1,15 +1,17 @@
 import { TextInput, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { OTP_LENGTH } from '../constants'
+import { OTP_INPUT_LABEL, OTP_LENGTH, OTP_CELLS_LAYOUT } from '../constants'
+import { otpDigits } from '../utils/auth-flow'
 import OtpBoxes from './otp-boxes'
+import type { OtpCellsProps } from '../types'
 
-const OtpCells = ({ value, onChange, error }: { value: string; onChange: (next: string) => void; error?: boolean }) => (
+const OtpCells = ({ value, onChange, error }: OtpCellsProps) => (
   <View style={styles.wrap}>
     <OtpBoxes value={value} active={value.length < OTP_LENGTH ? value.length : null} error={error} />
     <TextInput
-      accessibilityLabel="인증번호"
+      accessibilityLabel={OTP_INPUT_LABEL}
       value={value}
-      onChangeText={(next) => onChange(next.replace(/\D/g, '').slice(0, OTP_LENGTH))}
+      onChangeText={(next) => onChange(otpDigits(next))}
       keyboardType="number-pad"
       textContentType="oneTimeCode"
       autoComplete="sms-otp"
@@ -24,7 +26,7 @@ const OtpCells = ({ value, onChange, error }: { value: string; onChange: (next: 
 
 const styles = StyleSheet.create({
   wrap: { position: 'relative' },
-  input: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, color: 'transparent', opacity: 0.02 },
+  input: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, color: 'transparent', opacity: OTP_CELLS_LAYOUT.inputOpacity },
 })
 
 export default OtpCells

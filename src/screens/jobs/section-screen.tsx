@@ -1,17 +1,18 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
-import { PostingGrid, SECTIONS, withDeadlineWindow, type SectionKind } from '@/features/jobs'
-import { ScreenBar, Text } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
+import { PostingGrid, SECTIONS, sectionFilters } from '@/features/jobs'
+import { ScreenBar, Text } from '@/shared/components'
+import type { SectionScreenProps } from './types'
 
-const SectionScreen = ({ kind }: { kind: SectionKind }) => {
+const SectionScreen = ({ kind }: SectionScreenProps) => {
   const s = SECTIONS[kind]
   return (
     <View style={styles.screen}>
       <ScreenBar bar={{ title: s.title, onBack: () => router.back() }}>
         {({ topInset }) => (
           <PostingGrid
-            filters={withDeadlineWindow({ sort: kind })}
+            filters={sectionFilters(kind)}
             topInset={topInset}
             header={
               <Text v="b2" color="t3" style={styles.description}>

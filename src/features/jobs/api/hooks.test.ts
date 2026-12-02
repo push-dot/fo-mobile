@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import type { Posting } from '@push/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_COPY } from '../__tests__/constants'
 
 const h = vi.hoisted(() => ({ qc: null as unknown as QueryClient, toggle: vi.fn() }))
 
@@ -12,7 +13,6 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
     useMutation: (options: object) => ({ mutate: (variables: unknown) => new actual.MutationObserver(h.qc, options as never).mutate(variables as never).catch(() => undefined) }),
   }
 })
-vi.mock('@/providers/query-client', () => ({ queryClient: {} }))
 vi.mock('@/shared/infrastructure', () => ({ WEB_BASE_URL: 'https://example.test' }))
 vi.mock('./fetchers', () => ({ togglePostingBookmark: h.toggle }))
 
@@ -23,7 +23,7 @@ const envelope = (bookmarked: boolean) => ({ data: [{ ...posting, bookmarked }],
 const KEYS = {
   list: ['postings', 'list', {}],
   detail: ['postings', 'detail', 'p1'],
-  search: ['search', 'postings', '백엔드', 'relevance'],
+  search: ['search', 'postings', TEST_COPY.backend, 'relevance'],
   bookmarks: ['me', 'bookmarks'],
   calendar: ['calendar', '2026-11-20T00:00:00.000Z'],
   profile: ['me', 'profile'],

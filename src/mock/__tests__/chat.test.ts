@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ChatEvent, Step } from '@/features/chat'
-import { applyEvent, emptyChat } from '../../features/chat/utils/reducer'
-import { mapEvent } from '../../features/chat/utils/stream'
+import { applyEvent, emptyChat } from '@/features/chat/utils/reducer'
+import { mapEvent } from '@/features/chat/api/schemas'
 import { mockFetch } from '../server'
 import '../bots'
 import { setAccount } from '../chat'
+import { CHAT_MOCK_TEXT } from './constants'
+import type { Surface } from './types'
+
+vi.mock('@/features/my', () => ({}))
 
 const call = async (method: string, path: string, body?: unknown) => {
   const res = await mockFetch(new Request(`http://x/api/v1/${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }))
@@ -14,7 +18,6 @@ const steps = async (conversationId: string, extra: object) => (await call('POST
 const run = async (conversationId: string, extra: object) => (await steps(conversationId, extra)).flatMap((s) => mapEvent(s.frame))
 const answer = (conversationId: string, approvalId: string, optionId: string) => run(conversationId, { resolve: { approvalId, optionId } })
 const types = (events: ChatEvent[]) => events.map((e) => e.type)
-type Surface = Extract<ChatEvent, { type: 'surface' }>
 const surfaces = (events: ChatEvent[]) => events.filter((e): e is Surface => e.type === 'surface')
 const kinds = (events: ChatEvent[]) => surfaces(events).map((e) => e.kind)
 const asks = (events: ChatEvent[], id: string) => surfaces(events).some((e) => e.id === id)
@@ -24,21 +27,21 @@ const component = (e: Surface | undefined, type: string) => {
 }
 
 describe('chat mock', () => {
-  it('draws the 가져올 자료 board: four rows with the first two on, and 원래 말투로 first and on', async () => {
+  it('draws the materials-to-import board: four rows with the first two on, and the keep-original-tone option first and on', async () => {
     const events = await run('t-ph0', { text: 'ph0-input' })
     const card = surfaces(events).find((e) => e.id === 'ph0-input')
     expect(component(card, 'PushChoice')).toMatchObject({ answer: 'submit', questions: [{ id: 'targets' }, { id: 'materials' }, { id: 'tone' }] })
   })
 
-  it('lists the bookmarks and recent postings in the 부족한 점 찾기 sheet like 적합도 보기', async () => {
+  it('lists the bookmarks and recent postings in the find-gaps sheet like the view-fit sheet', async () => {
     const gap = (await call('GET', 'chat/quick-starts/gap')).data as { segments: string[]; items: { over?: string }[] }
     const fit = (await call('GET', 'chat/quick-starts/fit')).data
     expect(gap).toEqual(fit)
-    expect(gap.items.some((i) => i.over === '모아페이')).toBe(true)
+    expect(gap.items.some((i) => i.over === CHAT_MOCK_TEXT.moapay)).toBe(true)
   })
 
-  it('starts Bot으로 고치기 by reading the file, with no todo yet', async () => {
-    const events = await run('t-fixdoc', { text: '이 서류를 고쳐 줘' })
+  it('starts fix-with-Bot by reading the file, with no todo yet', async () => {
+    const events = await run('t-fixdoc', { text: CHAT_MOCK_TEXT.fixDoc })
     expect(types(events).slice(0, 2)).toEqual(['status', 'tool'])
     expect(kinds(events)).not.toContain('todo')
   })
@@ -49,7 +52,7 @@ describe('chat mock', () => {
   })
 
   it('draws the blueprints alone, with no failed check before them, for the ChatPh2XBlueprints shot', async () => {
-    for (const text of ['ph2x-blueprints', '기획서 보여 줘']) {
+    for (const text of ['ph2x-blueprints', CHAT_MOCK_TEXT.showBlueprint]) {
       const events = await run(`t-bp-${text}`, { text })
       expect(kinds(events)).toContain('plan')
       expect(events.some((e) => e.type === 'notice')).toBe(false)
@@ -57,7 +60,7 @@ describe('chat mock', () => {
     }
   })
 
-  it('fails the first 병목 강도 pick and passes the second', async () => {
+  it('fails the first bottleneck-level pick and passes the second', async () => {
     await run('t-verify', { text: 'ph2x' })
     await answer('t-verify', 'ph2x-approach', '0')
     const first = await answer('t-verify', 'ph2x-level', '1')
@@ -66,9 +69,9 @@ describe('chat mock', () => {
     expect(kinds(second)).toContain('plan')
   })
 
-  it('draws the failed check of the first 병목 강도 pick as a red line under the user line (ChatVerifyFail)', async () => {
+  it('draws the failed check of the first bottleneck-level pick as a red line under the user line (ChatVerifyFail)', async () => {
     const events = await run('t-verify-notice', { text: 'verify-fail' })
-    expect(events.find((e) => e.type === 'notice')).toMatchObject({ notice: { kind: 'failed', text: '방향 검증을 통과하지 못했어요.' } })
+    expect(events.find((e) => e.type === 'notice')).toMatchObject({ notice: { kind: 'failed', text: CHAT_MOCK_TEXT.verifyFailed } })
   })
 
   it('names the tool card in a waiting status right before it, as push-be does (ChatBotStatusApprove)', async () => {
@@ -80,55 +83,55 @@ describe('chat mock', () => {
 
   it('plays a run1 token for one natural line only, then the normal route', async () => {
     setAccount({ run: 'ext-done', once: true })
-    const first = await run('t-once', { text: '이 이력서 더 좋게 고쳐 줘' })
+    const first = await run('t-once', { text: CHAT_MOCK_TEXT.improveResume })
     expect(kinds(first)).toContain('result')
-    const second = await run('t-once-2', { text: '모아페이에 바로 지원해 줘' })
+    const second = await run('t-once-2', { text: CHAT_MOCK_TEXT.applyNow })
     expect(kinds(second)).not.toContain('result')
     expect(asks(second, 'apply')).toBe(true)
   })
 
   it('maps quick-start intents to their scenario', async () => {
-    const boost = await run('t-boost', { text: '점수를 올려 주세요', intent: 'boost' })
+    const boost = await run('t-boost', { text: CHAT_MOCK_TEXT.raiseScore, intent: 'boost' })
     expect(asks(boost, 'ph3-boost')).toBe(true)
   })
 
-  it('answers 마감 임박 공고 정리 in the chat as a list of bullets and to-dos, with no card', async () => {
-    const events = await run('t-deadline', { text: '북마크한 공고 중 일주일 안에 마감되는 공고와 준비할 일을 알려 주세요', intent: 'deadline_postings' })
+  it('answers the closing-soon postings summary in the chat as a list of bullets and to-dos, with no card', async () => {
+    const events = await run('t-deadline', { text: CHAT_MOCK_TEXT.deadlineAsk, intent: 'deadline_postings' })
     const text = events.filter((e) => e.type === 'token').map((e) => e.text).join('\n')
-    expect(text).toContain('• 파도AI · 데이터 분석가 · D-2')
-    expect(text).toContain('1. 파도AI는')
+    expect(text).toContain(CHAT_MOCK_TEXT.deadlineBullet)
+    expect(text).toContain(CHAT_MOCK_TEXT.deadlineTodo)
     expect(surfaces(events)).toHaveLength(0)
     expect(events.at(-1)).toMatchObject({ type: 'done' })
   })
 
   it('jumps to the quality check without the boost card and applies the recommended fixes without asking; the design is the next turn', async () => {
-    const events = await run('t-quality', { text: '품질 검사로 넘어가기' })
+    const events = await run('t-quality', { text: CHAT_MOCK_TEXT.toQualityCheck })
     expect(kinds(events)).not.toContain('fit')
-    expect(events.some((e) => e.type === 'token' && e.text.includes('추천 수정까지 반영했어요'))).toBe(true)
+    expect(events.some((e) => e.type === 'token' && e.text.includes(CHAT_MOCK_TEXT.appliedFixes))).toBe(true)
     expect(surfaces(events)).toHaveLength(0)
     expect(events.at(-1)).toMatchObject({ type: 'done' })
-    const design = await run('t-design', { text: '2개 반영하고 디자인으로' })
+    const design = await run('t-design', { text: CHAT_MOCK_TEXT.applyTwoThenDesign })
     const sentences = design.filter((e) => e.type === 'token').map((e) => e.text)
-    expect(sentences).toEqual(['템플릿을 골라 주세요. 처음이라면 클래식을 추천해요.', '검증을 마쳤어요. 디자인을 골라 주세요.'])
-    expect(component(surfaces(design).find((e) => e.id === 'ph4-design'), 'PushChoice')).toMatchObject({ answer: 'submit', submit: { labels: { MODERN: '모던으로 만들기' } } })
+    expect(sentences).toEqual([CHAT_MOCK_TEXT.pickTemplate, CHAT_MOCK_TEXT.pickDesign])
+    expect(component(surfaces(design).find((e) => e.id === 'ph4-design'), 'PushChoice')).toMatchObject({ answer: 'submit', submit: { labels: { MODERN: CHAT_MOCK_TEXT.makeModern } } })
   })
 
-  it('selects 중간 제약으로 in the 병목 강도 gate', async () => {
+  it('selects the medium constraint in the bottleneck-level gate', async () => {
     const events = await run('t-level', { text: 'ph2x' })
     const gate = surfaces(await answer('t-level', 'ph2x-approach', '0')).find((e) => e.id === 'ph2x-level')
     expect(events).not.toHaveLength(0)
-    expect(component(gate, 'PushChoice')).toMatchObject({ questions: [{ choices: [{ label: '가벼운 제약' }, { label: '중간 제약', recommended: true }, {}, {}] }] })
+    expect(component(gate, 'PushChoice')).toMatchObject({ questions: [{ choices: [{ label: CHAT_MOCK_TEXT.lightConstraint }, { label: CHAT_MOCK_TEXT.mediumConstraint, recommended: true }, {}, {}] }] })
   })
 
   it('jumps to one phase in a fresh conversation, under the typed user line alone', async () => {
-    expect(kinds(await run('t-ph2', { text: '네, 맞춰서 고쳐 주세요' }))).toContain('plan')
-    const verify = await run('t-vf', { text: '중간 제약으로' })
+    expect(kinds(await run('t-ph2', { text: CHAT_MOCK_TEXT.fitAndFix }))).toContain('plan')
+    const verify = await run('t-vf', { text: CHAT_MOCK_TEXT.withMediumConstraint })
     expect(verify).toContainEqual(expect.objectContaining({ type: 'tool', state: 'err' }))
     expect(asks(verify, 'ph2x-verify')).toBe(true)
   })
 
   it('holds the writing state with the draft card, while the run to the boost gate has no draft card', async () => {
-    const writing = await steps('t-write', { text: '네, 써 주세요' })
+    const writing = await steps('t-write', { text: CHAT_MOCK_TEXT.yesWrite })
     const paper = writing.findIndex((st) => st.frame.type === 'a2ui' && st.frame.kind === 'paper')
     expect(paper).toBeGreaterThan(-1)
     expect(writing[paper + 1]!.wait).toBeGreaterThan(30_000)
@@ -140,7 +143,7 @@ describe('chat mock', () => {
     expect(asks(review, 'ph3-boost')).toBe(true)
   })
 
-  it('draws the result boards as the result card alone, with no gate to answer, and the failed save with 다시 저장하기 only', async () => {
+  it('draws the result boards as the result card alone, with no gate to answer, and the failed save with save-again only', async () => {
     for (const text of ['profile-result', 'ext-ok', 'ext-fail']) {
       const events = await run(`t-result-${text}`, { text })
       expect(types(events)).toEqual(['surface', 'done'])
@@ -152,7 +155,7 @@ describe('chat mock', () => {
 
   it('numbers a new run in a seeded conversation after its stored frames, also once its restored card is closed', async () => {
     expect(await steps('c-dotori', { resolve: { approvalId: 'ph3-review', optionId: 'review' } })).toEqual([])
-    const frames = await steps('c-dotori', { text: '이어서 봐 주세요' })
+    const frames = await steps('c-dotori', { text: CHAT_MOCK_TEXT.continueReview })
     expect(Math.min(...frames.map((s) => s.frame.seq ?? 0))).toBeGreaterThan(2)
   })
 
@@ -182,7 +185,7 @@ describe('chat mock', () => {
     expect((await call('GET', 'chat/account')).data).toMatchObject({ plan: 'ULTRA', credits: { used: 12_800, total: 20_000 } })
     setAccount({ spent: true })
     expect((await call('GET', 'chat/account')).data).toMatchObject({ plan: 'ULTRA', credits: { used: 20_000, total: 20_000 } })
-    const events = await run('t-spent', { text: '모아페이 공고에 맞춰 경력기술서도 써 줘' })
+    const events = await run('t-spent', { text: CHAT_MOCK_TEXT.careerDocToo })
     expect(events).toMatchObject([{ type: 'error', code: 'INSUFFICIENT_CREDITS' }])
     setAccount({ ultra: false, spent: false })
     expect(kinds(await run('t-spent', { text: 'ph1-free' }))).toContain('fit')
@@ -200,9 +203,9 @@ describe('chat mock', () => {
     const file = await run('t-states', { text: 'states-file' })
     expect(kinds(file)).toEqual(['result'])
     const applied = await run('t-states', { text: 'states-apply' })
-    expect(applied).toContainEqual(expect.objectContaining({ type: 'token', text: '모아페이에 지원했어요.\n[이동하기](/my)' }))
-    expect(await run('t-states', { text: '도토리증권 공고도 맞춰 줘' })).toContainEqual(
-      expect.objectContaining({ type: 'error', code: 'QUEUE_BUSY', text: '지금 요청이 많아요. 12초 뒤에 다시 보내 주세요.' }),
+    expect(applied).toContainEqual(expect.objectContaining({ type: 'token', text: CHAT_MOCK_TEXT.appliedLink }))
+    expect(await run('t-states', { text: CHAT_MOCK_TEXT.fitDotori })).toContainEqual(
+      expect.objectContaining({ type: 'error', code: 'QUEUE_BUSY', text: CHAT_MOCK_TEXT.tooManyRequests }),
     )
   })
 
@@ -217,7 +220,7 @@ describe('chat mock', () => {
     const id = 't-twice'
     let state = emptyChat
     for (const n of [1, 2]) {
-      state = applyEvent(state, { type: 'user', id: `u${n}`, text: '프로필 고쳐 줘' })
+      state = applyEvent(state, { type: 'user', id: `u${n}`, text: CHAT_MOCK_TEXT.fixProfile })
       for (const e of await run(id, { text: 'profile-done' })) state = applyEvent(state, e)
     }
     const at = (type: string) => state.items.flatMap((it, i) => (it.type === type || (it.type === 'surface' && it.kind === type) ? [i] : []))
@@ -229,17 +232,17 @@ describe('chat mock', () => {
 
   it('plays a chat token for any text when a run: switch is set, until reset', async () => {
     setAccount({ run: 'err-unavailable' })
-    expect(await run('t-switch', { text: '모아페이 백엔드 공고에 맞춰 이력서 고쳐 주세요' })).toMatchObject([{ type: 'error', code: 'NOT_CONFIGURED' }])
+    expect(await run('t-switch', { text: CHAT_MOCK_TEXT.fixMoapayResume })).toMatchObject([{ type: 'error', code: 'NOT_CONFIGURED' }])
     setAccount({ run: undefined })
-    expect(kinds(await run('t-switch-off', { text: '모아페이 백엔드 공고에 맞춰 이력서 고쳐 주세요' }))).toContain('todo')
+    expect(kinds(await run('t-switch-off', { text: CHAT_MOCK_TEXT.fixMoapayResume }))).toContain('todo')
   })
 
   it('keeps one status verb while the interrupted run resumes', async () => {
     await run('t-int', { text: 'tailor hold' })
     const events = await run('t-int', { text: 'wait also write cover letter', interrupted: true })
     const verbs = events.flatMap((e) => (e.type === 'status' ? [e.verbs] : []))
-    expect(verbs.flat()).toContain('다시 맞춰보는 중…')
-    expect(verbs.flat()).not.toContain('견주어 보는 중…')
+    expect(verbs.flat()).toContain(CHAT_MOCK_TEXT.refitting)
+    expect(verbs.flat()).not.toContain(CHAT_MOCK_TEXT.comparing)
   })
 
   it('serves two bookmarks-worth of documents and one link on the few-materials account', async () => {
@@ -252,7 +255,7 @@ describe('chat mock', () => {
 })
 
 describe('clear chat', () => {
-  const stale = (events: ChatEvent[]) => events.some((e) => e.type === 'token' && e.text.includes('다시 불러 주세요'))
+  const stale = (events: ChatEvent[]) => events.some((e) => e.type === 'token' && e.text.includes(CHAT_MOCK_TEXT.callAgain))
 
   it('forgets the open card, so the next token runs its script', async () => {
     await run('push', { text: 'ph0-start' })

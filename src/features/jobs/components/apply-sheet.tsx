@@ -1,18 +1,9 @@
 import { View } from 'react-native'
-import type { ApplyDoc } from '../types'
+import type { ApplySheetProps } from '../types'
 import { extraNote } from '../utils'
 import DocRow from './doc-row'
 
-type Props = {
-  main: ApplyDoc[]
-  extras: ApplyDoc[]
-  pickedId?: string
-  extraIds: string[]
-  onPick: (id: string) => void
-  onToggleExtra: (id: string) => void
-}
-
-const ApplySheet = ({ main, extras, pickedId, extraIds, onPick, onToggleExtra }: Props) => (
+const ApplySheet = ({ main, extras, pickedId, extraIds, onPick, onToggleExtra }: ApplySheetProps) => (
   <View>
     {main.map((d) => (
       <DocRow key={d.id} doc={d} on={d.id === pickedId} onPress={() => onPick(d.id)} />

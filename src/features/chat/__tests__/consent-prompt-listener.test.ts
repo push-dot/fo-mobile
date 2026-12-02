@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StateCreator } from 'zustand'
+import type { Ref } from './types'
 
 const pushed = vi.hoisted(() => vi.fn())
 const shown = vi.hoisted(() => vi.fn())
 const effects = vi.hoisted(() => new Map<string, unknown[]>())
-const refs = vi.hoisted(() => ({ current: undefined as { current: unknown } | undefined }))
+const refs = vi.hoisted(() => ({ current: undefined as Ref | undefined }))
 const nav = vi.hoisted(() => ({ focused: false }))
 const qc = vi.hoisted(() => ({}))
 
@@ -31,9 +32,15 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQueryClient: () => qc,
 }))
+const grant = vi.hoisted(() => ({ mutate: vi.fn() }))
 vi.mock('react-native', () => ({ Alert: { alert: vi.fn() } }))
-vi.mock('@/features/my', () => ({ grantReferenceAccess: vi.fn(), useReferenceConsent: () => ({ data: { referenceData: false } }) }))
-vi.mock('@/shared/navigation', () => ({ showConsentModal: shown }))
+vi.mock('@/features/my', () => ({}))
+vi.mock('@/features/consent', async (orig) => ({
+  ...(await orig<typeof import('@/features/consent')>()),
+  useShowConsentModal: () => shown,
+  useGrantReferenceAccess: () => grant,
+  useConsents: () => ({ data: { referenceData: false } }),
+}))
 
 vi.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => pushed(...args) },
@@ -42,18 +49,18 @@ vi.mock('expo-router', () => ({
 vi.mock('@/shared/infrastructure', () => ({
   api: {},
   http: {},
-  API_MOCK: true,
+  devOverrides: () => ({ chatTransport: () => undefined }),
   hapticImpactLight: vi.fn(),
   hapticNotify: vi.fn(),
 }))
-vi.mock('@/shared/infrastructure/sources', () => ({ sourcesApi: { upload: vi.fn() } }))
-vi.mock('../api/fetchers', () => ({
-  chatApi: {},
-}))
+vi.mock('@/features/sources', () => ({ sourcesApi: { upload: vi.fn() } }))
+const grantConsent = vi.hoisted(() => vi.fn())
+const laterConsent = vi.hoisted(() => vi.fn())
+vi.mock('../hooks', () => ({ useGrantConsent: () => grantConsent, useLaterConsent: () => laterConsent }))
 
 const { askConsent, useConsentPrompt } = await import('../stores')
-const { ConsentPromptListener } = await import('../components/consent-prompt-listener')
-const { ConsentSheet } = await import('../components/consent-sheet')
+const { default: ConsentPromptListener } = await import('../components/consent-prompt-listener')
+const { default: ConsentSheet } = await import('../components/consent-sheet')
 
 const chatTabSource = readFileSync(
   new URL('../../../app/(app)/(stack)/(tabs)/(bots)/bots.tsx', import.meta.url),
@@ -95,8 +102,8 @@ describe('ConsentPromptListener', () => {
     expect(stackLayoutSource).not.toMatch(/from ['"]@\/features\/chat\//)
     expect(storesSource).not.toMatch(/from ['"]@\/features\/my['"]/)
     expect(fetchersSource).not.toMatch(/from ['"]@\/features\/my['"]/)
-    expect(storesSource).toContain("@/shared/infrastructure/sources")
-    expect(fetchersSource).toContain("@/shared/infrastructure/sources")
+    expect(storesSource).toContain("@/features/sources")
+    expect(fetchersSource).toContain("@/features/sources")
   })
 
   it('opens the consent sheet again after the user dismissed it', () => {

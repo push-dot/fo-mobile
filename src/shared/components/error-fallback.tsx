@@ -1,23 +1,23 @@
-import * as SplashScreen from 'expo-splash-screen'
-import { Component, type ErrorInfo, type ReactNode, useEffect } from 'react'
+import { useEffect } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import { hideSplash } from '@/shared/infrastructure'
 import Button from './button'
+import { RETRY_LABEL, SCREEN_FAILED } from './constants'
 import Text from './text'
+import type { ErrorFallbackProps } from './types'
 
-const ErrorFallbackView = ({ onRetry }: { onRetry: () => void }) => {
+const ErrorFallback = ({ onRetry }: ErrorFallbackProps) => {
   useEffect(() => {
-    void SplashScreen.hideAsync().catch(() => undefined)
+    void hideSplash()
   }, [])
 
   return (
-    <View
-      style={styles.screen}
-    >
+    <View style={styles.screen}>
       <Text v="h2" style={styles.title}>
-        화면을 불러오지 못했어요
+        {SCREEN_FAILED}
       </Text>
-      <Button label="다시 시도" onPress={onRetry} />
+      <Button label={RETRY_LABEL} onPress={onRetry} />
     </View>
   )
 }
@@ -27,29 +27,4 @@ const styles = StyleSheet.create((theme) => ({
   title: { textAlign: 'center' },
 }))
 
-type State = { failed: boolean }
-
-type Props = { children: ReactNode }
-
-class RootErrorBoundary extends Component<Props, State> {
-  state: State = { failed: false }
-
-  static getDerivedStateFromError = (): State => ({ failed: true })
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(error, info.componentStack)
-  }
-
-  private retry = () => {
-    this.setState({ failed: false })
-  }
-
-  render() {
-    if (this.state.failed) {
-      return <ErrorFallbackView onRetry={this.retry} />
-    }
-    return this.props.children
-  }
-}
-
-export default RootErrorBoundary
+export default ErrorFallback

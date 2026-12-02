@@ -1,8 +1,9 @@
-import { Suspense, createElement, lazy, useEffect, type ComponentType } from 'react'
+import { Suspense, createElement, lazy, useEffect } from 'react'
+import type { LazyTabModule } from './types'
 import TabFade from './tab-fade'
 import { useFocusedOnce } from './use-focused-once'
 
-export const lazyTab = (load: () => Promise<{ default: ComponentType }>) => {
+export const lazyTab = (load: () => Promise<LazyTabModule>) => {
   const Screen = lazy(load)
   const Tab = () => {
     'use no memo'

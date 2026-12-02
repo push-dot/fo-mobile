@@ -1,13 +1,10 @@
 import { SkeletonRows } from '@/shared/components'
-import { radius } from '../../../theme'
+import { radius } from '@/theme'
+import { LIST_SKELETON_LINES, LIST_SKELETON_LAYOUT } from '../constants'
+import type { ListSkeletonProps } from '../types'
 
-const LINES = [
-  { width: '60%', height: 16 },
-  { width: '40%', height: 12 },
-] as const
-
-const ListSkeleton = ({ count = 5 }: { count?: number }) => (
-  <SkeletonRows count={count} lead={{ size: 48, radius: radius.md }} lines={LINES} />
+const ListSkeleton = ({ count = LIST_SKELETON_LAYOUT.defaultCount }: ListSkeletonProps) => (
+  <SkeletonRows count={count} lead={{ size: LIST_SKELETON_LAYOUT.skeletonRowsLeadSize, radius: radius.md }} lines={LIST_SKELETON_LINES} />
 )
 
 export default ListSkeleton

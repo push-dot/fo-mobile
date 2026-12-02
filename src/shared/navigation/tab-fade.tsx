@@ -1,11 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Animated, Easing } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { useReduceMotion } from '../components/use-reduce-motion'
+import { useReduceMotion } from '@/shared/hooks/use-reduce-motion'
+import { TAB_FADE_MS } from './constants'
+import type { TabFadeProps } from './types'
 
-const TAB_FADE_MS = 200
-
-const TabFade = ({ children }: { children: ReactNode }) => {
+const TabFade = ({ children }: TabFadeProps) => {
   const reduce = useReduceMotion()
   const [opacity] = useState(() => new Animated.Value(reduce ? 1 : 0))
   useEffect(() => {

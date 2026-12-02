@@ -1,8 +1,10 @@
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Text } from '@/shared/components'
+import type { PickRowProps } from '../types'
+import { PICK_ROW_LAYOUT } from '../constants'
 
-const PickRow = ({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) => (
+const PickRow = ({ title, sub, onPress }: PickRowProps) => (
   <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
     <View style={styles.body}>
       <Text v="b1" weight="700">
@@ -12,7 +14,7 @@ const PickRow = ({ title, sub, onPress }: { title: string; sub: string; onPress:
         {sub}
       </Text>
     </View>
-    <Icon name="chev" size={18} color="t1" />
+    <Icon name="chev" size={PICK_ROW_LAYOUT.chevIconSize} color="t1" />
   </Pressable>
 )
 

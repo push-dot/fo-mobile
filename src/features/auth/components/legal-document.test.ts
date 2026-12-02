@@ -1,4 +1,5 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
+import type { Node, Props } from '../__tests__/types'
 import type { LegalDocument as Document } from '@push/shared'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -12,9 +13,6 @@ vi.mock('@/theme', () => ({
 }))
 
 const { default: LegalDocument } = await import('./legal-document')
-
-type Props = { children?: ReactNode; style?: unknown; v?: string }
-type Node = ReactElement<Props>
 
 const expand = (node: ReactNode): Node[] => {
   if (Array.isArray(node)) return node.flatMap(expand)

@@ -1,21 +1,30 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
-import { EVENT_TYPES, fromDayParam, useAddCalendarEvent, type CalendarEventType } from '@/features/my'
+import {
+  ADD_EVENT_COPY,
+  atHour,
+  CALENDAR_ADD,
+  DATE_FIELD_HEIGHT,
+  EVENT_DEFAULT_HOUR,
+  EVENT_TYPES,
+  fromDayParam,
+  useAddCalendarEvent,
+  type CalendarEventType,
+} from '@/features/my'
 import { Chip, DatePicker, Sheet, Text, TextField } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
 import { spacing } from '@/theme'
-import { firstParam, withTime } from '@/shared/utility'
-
-const atNine = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9, 0)
+import { firstParam, withTime } from '@/shared/utils'
+import type { DayParams } from '@/shared/navigation/types'
 
 const AddEventSheetScreen = () => {
-  const dayParam = firstParam(useLocalSearchParams<{ day?: string }>().day)
+  const dayParam = firstParam(useLocalSearchParams<DayParams>().day)
   const day = dayParam ? fromDayParam(dayParam) : null
   const [title, setTitle] = useState('')
   const [type, setType] = useState<CalendarEventType>('INTERVIEW')
   const [date, setDate] = useState<Date | null>(day)
-  const [time, setTime] = useState<Date | null>(day ? atNine(day) : null)
+  const [time, setTime] = useState<Date | null>(day ? atHour(day, EVENT_DEFAULT_HOUR) : null)
   const add = useAddCalendarEvent(() => router.back())
 
   const missing = !day
@@ -27,23 +36,23 @@ const AddEventSheetScreen = () => {
 
   return (
     <Sheet
-      title="어떤 일정을 추가할까요?"
+      title={ADD_EVENT_COPY.title}
       gap={Platform.OS === 'ios' ? spacing[4] : undefined}
       action={{
-        label: '일정 추가하기',
+        label: CALENDAR_ADD,
         disabled: !title.trim() || add.isPending,
         onPress: () => add.mutate({ type, title: title.trim(), startsAt: withTime(date, time).toISOString() }),
       }}
     >
       <View style={styles.dates}>
         <View style={styles.dateCell}>
-          <DatePicker label="날짜" mode="date" value={date} onChange={setDate} minHeight={52} />
+          <DatePicker label={ADD_EVENT_COPY.date} mode="date" value={date} onChange={setDate} minHeight={DATE_FIELD_HEIGHT} />
         </View>
         <View style={styles.dateCell}>
-          <DatePicker label="시간" mode="time" value={time} onChange={setTime} minHeight={52} />
+          <DatePicker label={ADD_EVENT_COPY.time} mode="time" value={time} onChange={setTime} minHeight={DATE_FIELD_HEIGHT} />
         </View>
       </View>
-      <TextField accessibilityLabel="일정 이름" value={title} onChangeText={setTitle} placeholder="일정 이름" />
+      <TextField accessibilityLabel={ADD_EVENT_COPY.name} value={title} onChangeText={setTitle} placeholder={ADD_EVENT_COPY.name} />
       <View style={styles.types}>
         {EVENT_TYPES.map((t) => (
           <Chip key={t.key} label={t.label} on={type === t.key} onPress={() => setType(t.key)} />
@@ -51,7 +60,7 @@ const AddEventSheetScreen = () => {
       </View>
       {add.isError ? (
         <Text v="c1" color="red">
-          일정을 추가하지 못했어요. 잠시 후 다시 해 주세요.
+          {ADD_EVENT_COPY.failed}
         </Text>
       ) : null}
     </Sheet>

@@ -2,18 +2,15 @@ import { router } from 'expo-router'
 import { LegendList } from '@legendapp/list/react-native'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { Posting } from '@push/api-client'
-import { prefetchPosting, type SectionKind } from '@/features/jobs'
-import { Button, Icon, JobCard, Text } from '../../../shared/components'
+import { Button, Icon, Text } from '@/shared/components'
 import { useHomePostings } from '../api/hooks'
-import { SECTION_ERROR_LINES, SECTION_RETRY_LABEL } from '../constants'
+import { SECTION_CARD_ESTIMATE, SECTION_ERROR_LINES, SECTION_RETRY_LABEL, SECTION_SEE_ALL_LABEL, SECTION_LAYOUT } from '../constants'
+import { homeSectionPath, seeAllA11y } from '../utils'
+import SectionCard from './section-card'
 import SectionSkeleton from './section-skeleton'
+import type { SectionProps } from '../types'
 
-const SectionCard = ({ posting, onBookmark }: { posting: Posting; onBookmark: (posting: Posting) => void }) => (
-  <JobCard posting={posting} onPress={() => router.push(`/postings/${posting.id}`)} onPressIn={() => prefetchPosting(posting.id)} onBookmark={() => onBookmark(posting)} />
-)
-
-const Section = ({ kind, title, skeleton, onBookmark }: { kind: SectionKind; title: string; skeleton: boolean; onBookmark: (posting: Posting) => void }) => {
+const Section = ({ kind, title, skeleton, onBookmark }: SectionProps) => {
   const q = useHomePostings(kind)
   const items = q.data?.data ?? []
   if (q.isSuccess && !items.length) return null
@@ -26,15 +23,15 @@ const Section = ({ kind, title, skeleton, onBookmark }: { kind: SectionKind; tit
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${title} 전체보기`}
-          onPress={() => router.push(`/section/${kind}`)}
-          hitSlop={14}
+          accessibilityLabel={seeAllA11y(title, SECTION_SEE_ALL_LABEL)}
+          onPress={() => router.push(homeSectionPath(kind))}
+          hitSlop={SECTION_LAYOUT.pressableHitSlop}
           style={styles.seeAll}
         >
           <Text v="c1" weight="600" color="t3">
-            전체보기
+            {SECTION_SEE_ALL_LABEL}
           </Text>
-          <Icon name="chev" size={14} color="t3" />
+          <Icon name="chev" size={SECTION_LAYOUT.chevIconSize} color="t3" />
         </Pressable>
       </View>
       {q.isError ? (
@@ -52,7 +49,7 @@ const Section = ({ kind, title, skeleton, onBookmark }: { kind: SectionKind; tit
         <LegendList
           horizontal
           recycleItems
-          estimatedItemSize={200}
+          estimatedItemSize={SECTION_CARD_ESTIMATE}
           data={items}
           keyExtractor={(p) => p.id}
           showsHorizontalScrollIndicator={false}
@@ -84,7 +81,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[3],
   },
   errorLine: { textAlign: 'center' },
-  list: { gap: 14, paddingHorizontal: theme.spacing[5] },
+  list: { gap: SECTION_LAYOUT.listGap, paddingHorizontal: theme.spacing[5] },
 }))
 
 export default Section

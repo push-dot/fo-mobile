@@ -1,98 +1,8 @@
-import { stageBadge, type Application, type Offer, type Posting, type Profile } from '@push/api-client'
-import { brandColor, careerLabel, cardCareerLabel } from '@push/shared'
-import { dday, givenName, stageSolid, timeAgo } from '@/features/my'
-import { palette } from '../../../theme/tokens'
-import type { ChatDoc, QsData, QsItem } from '../api/schemas'
-import type { QuickStart } from '../constants'
-
-export type QsSources = {
-  bookmarks?: Posting[]
-  applications?: Application[]
-  offers?: Offer[]
-  follows?: Profile[]
-  recent?: Posting[]
-  recommended?: Profile[]
-  profile?: Profile
-  doc?: string
-}
-
-const ACTIVE = new Set(['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER'])
-const PRESELECT = new Set(['APPLIED', 'SCREENING', 'INTERVIEW'])
-
-const job = (p: Pick<Posting, 'id' | 'company' | 'title'>, extra: Partial<QsItem> = {}): QsItem => ({
-  id: p.id,
-  over: p.company,
-  title: p.title,
-  logo: { text: [...p.company][0] ?? '', color: brandColor(p.company) },
-  ...extra,
-})
-const person = (id: string, name: string, extra: Partial<QsItem> = {}): QsItem => ({
-  id,
-  title: name,
-  avatar: { text: givenName(name), color: palette.light.t1 },
-  ...extra,
-})
-
-const where = (p: Posting) => [p.location, cardCareerLabel(p)].filter(Boolean).join(' · ')
-
-const segmented = (first: string, items: QsItem[], second?: { label: string; items: QsItem[]; empty: string }): QsData =>
-  second
-    ? { segments: [first, second.label], items: [...items, ...second.items.map((it) => ({ ...it, seg: 1 }))], empty: [undefined, second.empty] }
-    : { items }
-
-export const quickStartFrom = (key: string, s: QsSources, now = new Date()): QsData => {
-  const bookmarks = s.bookmarks ?? []
-  switch (key) {
-    case 'gap':
-    case 'fit': {
-      const items = bookmarks.map((p, i) => job(p, { sub: where(p), selected: i === 0 }))
-      const recent = s.recent && { label: '최근 본 공고', items: s.recent.map((p) => job(p, { sub: where(p) })), empty: '최근 본 공고가 없어요.' }
-      return { doc: s.doc, ...segmented(`북마크 ${bookmarks.length}`, items, recent) }
-    }
-    case 'boost':
-      return { doc: s.doc, items: bookmarks.map((p, i) => job(p, { sub: where(p), selected: i === 0 })) }
-    case 'status': {
-      const all = (s.applications ?? []).map((a) => ({
-        active: ACTIVE.has(a.stage),
-        item: job({ id: a.id, company: a.company, title: a.title }, { badge: { label: stageBadge(a.stage), solid: stageSolid(a.stage) }, selected: PRESELECT.has(a.stage) }),
-      }))
-      const active = all.filter((x) => x.active).map((x) => x.item)
-      return { segments: [`진행 중 ${active.length}`, `전체 ${all.length}`], items: [...active, ...all.map((x) => ({ ...x.item, seg: 1 }))] }
-    }
-    case 'reply':
-      return {
-        items: (s.offers ?? [])
-          .filter((o) => o.status === 'SENT' || o.status === 'READ')
-          .map((o) =>
-            person(o.id, o.sender.displayName, {
-              sub: o.posting ? `${o.posting.company} · ${o.posting.title}` : '',
-              badge: o.status === 'SENT' ? { label: '새 제안' } : undefined,
-              meta: timeAgo(o.createdAt, now),
-              body: o.message,
-            }),
-          ),
-      }
-    case 'coffee': {
-      const follows = (s.follows ?? []).map((p, i) => person(p.userId, p.displayName, { sub: p.headline, selected: i === 0 }))
-      const hub = s.recommended && { label: '허브 추천', items: s.recommended.map((p) => person(p.userId, p.displayName, { sub: p.headline })), empty: '추천할 사람이 없어요.' }
-      return segmented(`팔로잉 ${follows.length}`, follows, hub)
-    }
-    case 'hub':
-      return {
-        doc: s.doc,
-        items: [
-          { id: 'headline', title: '헤드라인', sub: '한 줄 소개', selected: true },
-          { id: 'intro', title: '소개', sub: '3~4문장', selected: true },
-          { id: 'careers', title: '경력', sub: s.profile?.careers && `${s.profile.careers.length}건` },
-          { id: 'skills', title: '기술 스택', sub: s.profile?.skills && `${s.profile.skills.length}개` },
-        ],
-      }
-    case 'calendar':
-      return { items: [] }
-    default:
-      return { doc: s.doc, items: [] }
-  }
-}
+import type { Posting } from '@push/api-client'
+import { careerLabel } from '@push/shared'
+import { dday } from '@/features/my'
+import type { QuickStart, ChatDoc, QsItem } from '../types'
+import { AGO_COPY, BYTES_PER_KB, BYTES_PER_MB, QS_DATA_COPY, SIZE_UNIT_KB, SIZE_UNIT_MB } from '../constants'
 
 export const initialPicks = (qs: Pick<QuickStart, 'layout' | 'multi'>, items: QsItem[]) => {
   const chosen = items.filter((i) => i.selected).map((i) => i.id)
@@ -101,25 +11,11 @@ export const initialPicks = (qs: Pick<QuickStart, 'layout' | 'multi'>, items: Qs
 
 export const docMeta = (d: Pick<ChatDoc, 'size' | 'createdAt'>) => {
   const at = new Date(d.createdAt)
-  const size = d.size >= 1_000_000 ? `${(d.size / 1_000_000).toFixed(1)}MB` : `${Math.max(1, Math.round(d.size / 1000))}KB`
-  return `${size} · ${at.getMonth() + 1}월 ${at.getDate()}일`
+  const size = d.size >= BYTES_PER_MB ? `${(d.size / BYTES_PER_MB).toFixed(1)}${SIZE_UNIT_MB}` : `${Math.max(1, Math.round(d.size / BYTES_PER_KB))}${SIZE_UNIT_KB}`
+  return `${size} · ${at.getMonth() + 1}${AGO_COPY.month} ${at.getDate()}${AGO_COPY.day}`
 }
 
-export const postingMeta = (p: Posting, now = new Date()) =>
-  [p.location, p.careerMin === 0 && !p.careerMax ? careerLabel(p) : `경력 ${careerLabel(p)}`, p.deadline && dday(p.deadline, now)].filter(Boolean).join(' · ')
-
-export const QS_NEEDS: Record<string, (keyof QsSources)[]> = {
-  link: ['doc'],
-  gap: ['bookmarks', 'recent', 'doc'],
-  fit: ['bookmarks', 'recent', 'doc'],
-  boost: ['bookmarks', 'doc'],
-  status: ['applications'],
-  calendar: [],
-  hub: ['doc', 'profile'],
-  reply: ['offers'],
-  coffee: ['follows', 'recommended'],
-}
-
-export const QS_OPTIONAL = new Set(['hub'])
+export const postingMeta = (p: Posting, now: Date) =>
+  [p.location, p.careerMin === 0 && !p.careerMax ? careerLabel(p) : `${QS_DATA_COPY.career} ${careerLabel(p)}`, p.deadline && dday(p.deadline, now)].filter(Boolean).join(' · ')
 
 export const startLink = (typed: string, copied: string) => (typed.trim() ? typed : copied)

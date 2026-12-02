@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { MonthGrid, useCalendarDay } from '@/features/my'
+import { MonthGrid, setCalendarDay, useCalendarDay } from '@/features/my'
 import { Sheet } from '@/shared/components'
 import { spacing } from '@/theme'
 
@@ -10,7 +10,7 @@ const CalendarSheetScreen = () => {
       <MonthGrid
         selected={day}
         onSelect={(d) => {
-          useCalendarDay.setState({ day: d })
+          setCalendarDay(d)
           router.back()
         }}
       />

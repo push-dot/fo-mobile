@@ -1,5 +1,5 @@
 import { botApi } from '@/shared/infrastructure'
-import type { BotAddress, BotColor, BotId, CreateBotResult, NewBot, NewSchedule } from '../types'
+import type { BotAddress, BotId, BotUpdateBody, CreateBotResult, NewBot, NewSchedule } from '../types'
 import { toBotProfile, toBotSchedule, toBotSearch, toBots, toCompanyBot, toLinkCheck, toOneBot } from './schemas'
 
 export const fetchBots = async () => {
@@ -20,7 +20,7 @@ export const createBot = async (input: NewBot): Promise<CreateBotResult> => {
   return { bot: toCompanyBot(bot), existing: !created }
 }
 
-export const updateBot = async (id: BotId, body: { expectedRevision: number; notificationsMuted?: boolean; color?: BotColor }) =>
+export const updateBot = async (id: BotId, body: BotUpdateBody) =>
   toOneBot(await botApi.bots.update(id, body))
 
 export const deleteBot = (id: BotId) => botApi.bots.remove(id)

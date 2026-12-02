@@ -1,21 +1,22 @@
 import { View } from 'react-native'
-import { Skeleton } from '../../../shared/components'
+import { Skeleton } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
-import { radius } from '../../../theme'
-import { CARD_RADIUS } from '../constants'
+import { radius } from '@/theme'
+import { CARD_RADIUS, POSTING_CARD_SKELETON_LAYOUT } from '../constants'
+import type { PostingCardSkeletonProps } from '../types'
 
-const PostingCardSkeleton = ({ width }: { width: number }) => (
+const PostingCardSkeleton = ({ width }: PostingCardSkeletonProps) => (
   <View style={styles.card(width)}>
     <View style={styles.head}>
-      <Skeleton width={32} height={32} />
-      <Skeleton width={72} height={12} />
+      <Skeleton width={POSTING_CARD_SKELETON_LAYOUT.skeletonWidth} height={POSTING_CARD_SKELETON_LAYOUT.skeletonHeight} />
+      <Skeleton width={POSTING_CARD_SKELETON_LAYOUT.skeletonWidth2} height={POSTING_CARD_SKELETON_LAYOUT.skeletonHeight2} />
     </View>
-    <Skeleton width="100%" height={16} />
-    <Skeleton width="70%" height={16} />
-    <Skeleton width="50%" height={12} />
+    <Skeleton width="100%" height={POSTING_CARD_SKELETON_LAYOUT.skeletonHeight3} />
+    <Skeleton width="70%" height={POSTING_CARD_SKELETON_LAYOUT.skeletonHeight3} />
+    <Skeleton width="50%" height={POSTING_CARD_SKELETON_LAYOUT.skeletonHeight2} />
     <View style={styles.foot}>
-      <Skeleton width={64} height={16} />
-      <Skeleton width={40} height={20} radius={radius.xs} />
+      <Skeleton width={POSTING_CARD_SKELETON_LAYOUT.skeletonWidth3} height={POSTING_CARD_SKELETON_LAYOUT.skeletonHeight3} />
+      <Skeleton width={POSTING_CARD_SKELETON_LAYOUT.skeletonWidth4} height={POSTING_CARD_SKELETON_LAYOUT.skeletonHeight4} radius={radius.xs} />
     </View>
   </View>
 )

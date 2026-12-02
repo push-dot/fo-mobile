@@ -1,76 +1,23 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { LegendList } from '@legendapp/list/react-native'
 import { Platform, View } from 'react-native'
-import { materialDetailPath, materialLinkAddPath, type BotId } from '@/features/bots'
-import { pickResume, showImportMenu, useImportRequest, useUpload } from '@/features/my'
-import { useSearchQuery } from '@/features/search'
-import { Button, EmptyArea, GlassButton, Skeleton, Text, ToastHost, type MenuAction } from '@/shared/components'
-import { XlBoardChrome } from '@/shared/components/xl-chrome'
 import { StyleSheet } from 'react-native-unistyles'
-import { useMaterials, useRefreshMaterials } from '../api/hooks'
-import { ADD_LABEL, EMPTY, LIST_LOADING, LOAD_ERROR, MATERIALS_TITLE, SEARCH_EMPTY_BODY, type AddAction } from '../constants'
-import type { Material, MaterialTab } from '../types'
-import { listView, searchEmptyTitle, sendContextOf, type ListRow } from '../utils/material-view'
-import { useConfirmDeleteMaterial } from './confirm-delete-material'
-import { sendMaterial } from './send-material'
+import { type BotId } from '@/features/bots'
+import { useSearchQuery } from '@/features/search'
+import { GlassButton, Text, ToastHost, XlBoardChrome } from '@/shared/components'
+import { materialDetailPath } from '@/shared/navigation/routes'
+import { useMaterials } from '../api/hooks'
+import { ADD_MATERIAL_LABEL, CLOSE_LABEL, MATERIALS_TITLE, MATERIALS_MODAL_LAYOUT, ACTION_ICON } from '../constants'
+import { useConfirmDeleteMaterial, useMaterialAdd, useSearchRoom, useSendMaterial } from '../hooks'
+import type { ListRowItem, Material, MaterialTab, MaterialsModalProps } from '../types'
+import { listView, sendContextOf } from '../utils/material-view'
 import MaterialItem from './material-item'
-import SectionTitle from './section-title'
+import MaterialsBody from './materials-body'
+import MaterialsSearch from './materials-search'
 import MaterialsTabs from './materials-tabs'
-import MaterialsSearch, { useSearchRoom } from './materials-search'
+import SectionTitle from './section-title'
 
-const ios = Platform.OS === 'ios'
-
-const runAdd = (action: AddAction) => {
-  if (action === 'link') return router.push(materialLinkAddPath())
-  if (action === 'upload') return showImportMenu()
-  router.back()
-  router.push('/jobs')
-}
-
-const Note = ({ title, body, action, alert }: { title: string; body: string; action?: { label: string; onPress: () => void }; alert?: boolean }) => (
-  <EmptyArea>
-    <View accessibilityRole={alert ? 'alert' : undefined} style={styles.note}>
-      <Text v="h3" style={styles.center}>
-        {title}
-      </Text>
-      <Text v="b2" color="t3" style={styles.center}>
-        {body}
-      </Text>
-      {action ? <Button label={action.label} variant="secondary" size="sm" onPress={action.onPress} style={styles.noteAction} /> : null}
-    </View>
-  </EmptyArea>
-)
-
-const LINE_WIDTHS = [
-  [170, 130],
-  [140, 160],
-  [190, 120],
-  [120, 150],
-  [160, 140],
-  [150, 110],
-  [180, 150],
-] as const
-
-const Loading = () => (
-  <View accessible accessibilityRole="progressbar" accessibilityLabel={LIST_LOADING}>
-    <View style={styles.skeletonHead}>
-      <Skeleton width={40} height={12} />
-    </View>
-    {LINE_WIDTHS.map(([title, sub], i) => (
-      <View key={i} style={styles.skeletonRow}>
-        <Skeleton width={44} height={44} radius={12} />
-        <View style={styles.skeletonText}>
-          <Skeleton width={title} height={14} />
-          <Skeleton width={sub} height={12} />
-        </View>
-        <Skeleton width={96} height={34} radius={17} />
-      </View>
-    ))}
-  </View>
-)
-
-const MaterialsModal = ({ forBot }: { forBot?: string }) => {
+const MaterialsModal = ({ forBot }: MaterialsModalProps) => {
   const [tab, setTab] = useState<MaterialTab>('all')
   const { text, q, setText } = useSearchQuery()
   const bot = forBot as BotId | undefined
@@ -78,86 +25,43 @@ const MaterialsModal = ({ forBot }: { forBot?: string }) => {
   const view = listView(list, tab, q)
   const context = sendContextOf(forBot)
   const [now] = useState(() => new Date())
-  const refresh = useRefreshMaterials()
   const room = useSearchRoom()
-
-  const { start } = useUpload(refresh)
-  useImportRequest(() => void pickResume().then((file) => file && start(file)))
-
+  const add = useMaterialAdd()
+  const { sendMaterial } = useSendMaterial()
+  const confirmDelete = useConfirmDeleteMaterial(room.toast)
   const onOpen = (m: Material) => router.push(materialDetailPath(m.kind, m.id, bot))
   const onSend = (m: Material) => sendMaterial(context, m)
-  const confirmDelete = useConfirmDeleteMaterial(room.toast)
-  const renderItem = ({ item }: { item: ListRow }) =>
+  const renderItem = ({ item }: ListRowItem) =>
     item.type === 'section' ? <SectionTitle section={item.section} count={item.count} /> : <MaterialItem material={item.material} now={now} onOpen={onOpen} onSend={onSend} onDelete={confirmDelete} />
-
-  const addMenu: MenuAction[] = [
-    { key: 'link', label: ADD_LABEL.link, systemImage: 'link', icon: 'link', onPress: () => runAdd('link') },
-    { key: 'upload', label: ADD_LABEL.upload, systemImage: 'square.and.arrow.up', icon: 'up', onPress: () => runAdd('upload') },
-  ]
-
-  const body = (() => {
-    switch (view.state) {
-      case 'loading':
-        return <Loading />
-      case 'error':
-        return <Note alert title={LOAD_ERROR.title} body={LOAD_ERROR.body} action={{ label: LOAD_ERROR.retry, onPress: list.refetch }} />
-      case 'empty': {
-        if (view.empty === 'search') return <Note title={searchEmptyTitle(q)} body={SEARCH_EMPTY_BODY} />
-        const empty = EMPTY[view.empty]
-        return <Note title={empty.title} body={empty.body} action={{ label: ADD_LABEL[empty.action], onPress: () => runAdd(empty.action) }} />
-      }
-      case 'list':
-        return (
-          <LegendList
-            data={view.rows}
-            keyExtractor={(row) => row.key}
-            renderItem={renderItem}
-            getItemType={(row) => row.type}
-            recycleItems
-            estimatedItemSize={72}
-            onEndReached={list.loadMore}
-            onEndReachedThreshold={0.5}
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.listContent(room.list)}
-          />
-        )
-    }
-  })()
 
   return (
     <XlBoardChrome>
       <View style={styles.screen}>
         <View style={styles.header}>
-          <GlassButton circle iconSize={20} actions={[{ icon: 'x', label: '닫기', onPress: () => router.back() }]} />
+          <GlassButton circle iconSize={MATERIALS_MODAL_LAYOUT.glassButtonIconSize} actions={[{ icon: ACTION_ICON.close, label: CLOSE_LABEL, onPress: () => router.back() }]} />
           <Text v="h3" accessibilityRole="header" style={styles.title}>
             {MATERIALS_TITLE}
           </Text>
-          <GlassButton circle actions={[{ icon: 'plus', label: '자료 추가', menu: addMenu }]} />
+          <GlassButton circle actions={[{ icon: ACTION_ICON.add, label: ADD_MATERIAL_LABEL, menu: add.menu }]} />
         </View>
         <View style={styles.tabs}>
           <MaterialsTabs value={tab} onChange={setTab} />
         </View>
-        <View style={styles.flex}>{body}</View>
+        <View style={styles.flex}>
+          <MaterialsBody view={view} q={q} bottom={room.list} renderItem={renderItem} onRetry={list.refetch} onAdd={add.run} onEndReached={list.loadMore} />
+        </View>
         <MaterialsSearch value={text} onChange={setText} />
-        {ios ? <ToastHost /> : null}
+        {Platform.OS === 'ios' ? <ToastHost /> : null}
       </View>
     </XlBoardChrome>
   )
 }
 
 const styles = StyleSheet.create((theme) => ({
-  note: { alignItems: 'center', gap: theme.spacing[2], paddingHorizontal: 36 },
-  center: { textAlign: 'center' },
-  noteAction: { marginTop: theme.spacing[3] },
-  skeletonHead: { paddingTop: 18, paddingBottom: 6, paddingHorizontal: theme.spacing[5] },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: 68, paddingVertical: 10, paddingLeft: theme.spacing[5], paddingRight: theme.spacing[4] },
-  skeletonText: { flex: 1, gap: theme.spacing[2] },
-  listContent: (paddingBottom: number) => ({ paddingBottom }),
   screen: { flex: 1, backgroundColor: theme.colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2], paddingTop: 14, paddingHorizontal: theme.spacing[4], paddingBottom: theme.spacing[1] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2], paddingTop: MATERIALS_MODAL_LAYOUT.headerPaddingTop, paddingHorizontal: theme.spacing[4], paddingBottom: theme.spacing[1] },
   title: { flex: 1, textAlign: 'center' },
-  tabs: { paddingTop: 6, paddingHorizontal: theme.spacing[4], paddingBottom: theme.spacing[1] },
+  tabs: { paddingTop: MATERIALS_MODAL_LAYOUT.tabsPaddingTop, paddingHorizontal: theme.spacing[4], paddingBottom: theme.spacing[1] },
   flex: { flex: 1 },
 }))
 

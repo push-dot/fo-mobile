@@ -1,38 +1,47 @@
 import { ApiError } from '@push/api-client'
-import type { LoginProvider } from '../../../shared/infrastructure/phone-auth-store'
-import { FAILURE_BODY, OTP_LENGTH, PENDING_EXPIRED, PHONE_TAKEN, PHONE_UNAVAILABLE, PROVIDER_LABEL, TRY_AGAIN } from '../constants'
-
-export type { LoginProvider } from '../../../shared/infrastructure/phone-auth-store'
-export { isAppleCancel } from '../../../shared/infrastructure/apple-cancel'
+import type { LoginProvider, OtpResendSlot, PhoneAuthFailure } from '../types'
+import {
+  COOLDOWN_FALLBACK_SEC,
+  COUNTDOWN_SUFFIX,
+  COUNTRY_CODE,
+  COUNTRY_PREFIX,
+  FAILURE_BODY,
+  KOREAN_MOBILE,
+  LOGIN_FAILED_SUFFIX,
+  NATIONAL_DIGITS,
+  NON_DIGIT,
+  OAUTH_CODE_PARAM,
+  OTP_LENGTH,
+  PENDING_EXPIRED,
+  PHONE_TAKEN,
+  PHONE_UNAVAILABLE,
+  PROVIDER_LABEL,
+  SECOND_MS,
+  TRY_AGAIN,
+  OTP_TIMER,
+  PHONE_FORMAT,
+} from '../constants'
 
 export const formatCountdown = (totalSeconds: number) => {
   const seconds = Math.max(0, Math.floor(totalSeconds))
-  const minutes = Math.floor(seconds / 60)
-  const rest = seconds % 60
-  return `${minutes}:${String(rest).padStart(2, '0')}`
+  const minutes = Math.floor(seconds / OTP_TIMER.secondsPerMinute)
+  const rest = seconds % OTP_TIMER.secondsPerMinute
+  return `${minutes}:${String(rest).padStart(OTP_TIMER.secondsWidth, '0')}`
 }
 
-export const countdownLabel = (totalSeconds: number) => `${formatCountdown(totalSeconds)} 후에 다시 받을 수 있어요`
+export const countdownLabel = (totalSeconds: number) => `${formatCountdown(totalSeconds)}${COUNTDOWN_SUFFIX}`
+
+export const otpDigits = (value: string) => value.replace(NON_DIGIT, '').slice(0, OTP_LENGTH)
+
+export const isOtpComplete = (code: string) => code.length === OTP_LENGTH && otpDigits(code) === code
 
 export const otpErrorAfterInput = <E>(error: E | null, prev: string, next: string) => (next.length === OTP_LENGTH && next !== prev ? null : error)
 
-export type OtpResendSlot = 'countdown' | 'resend'
-
 export const otpResendSlot = (remainingSec: number): OtpResendSlot => (remainingSec > 0 ? 'countdown' : 'resend')
 
-export const remainingSeconds = (endsAtMs: number, nowMs: number) => Math.max(0, Math.ceil((endsAtMs - nowMs) / 1000))
+export const remainingSeconds = (endsAtMs: number, nowMs: number) => Math.max(0, Math.ceil((endsAtMs - nowMs) / SECOND_MS))
 
-export type PhoneAuthFailure =
-  | { kind: 'invalid' }
-  | { kind: 'expired' }
-  | { kind: 'too-many' }
-  | { kind: 'cooldown'; retryAfterSec: number }
-  | { kind: 'unavailable' }
-  | { kind: 'pending-expired' }
-  | { kind: 'taken' }
-  | { kind: 'unknown' }
-
-const COOLDOWN_FALLBACK_SEC = 168
+export const cooldownEnd = (nowMs: number, seconds: number) => nowMs + seconds * SECOND_MS
 
 export const mapPhoneAuthError = (error: unknown): PhoneAuthFailure => {
   if (!(error instanceof ApiError)) return { kind: 'unknown' }
@@ -49,30 +58,37 @@ export const mapPhoneAuthError = (error: unknown): PhoneAuthFailure => {
   return { kind: 'unknown' }
 }
 
-
 export const showAppleButton = (platform: string, available: boolean) => platform === 'ios' && available
 
 export const loginFailureCopy = (provider: LoginProvider) => ({
-  title: `${PROVIDER_LABEL[provider]} 로그인에 실패했어요`,
+  title: `${PROVIDER_LABEL[provider]}${LOGIN_FAILED_SUFFIX}`,
   body: FAILURE_BODY,
 })
 
-export const nationalDigits = (value: string) => value.replace(/\D/g, '').slice(0, 11)
+export const nationalDigits = (value: string) => value.replace(NON_DIGIT, '').slice(0, NATIONAL_DIGITS)
 
 export const formatNational = (value: string) => {
   const digits = nationalDigits(value)
-  if (digits.length <= 3) return digits
-  if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`
-  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+  const { headDigits: head, midEnd: mid } = PHONE_FORMAT
+  if (digits.length <= head) return digits
+  if (digits.length <= mid) return `${digits.slice(0, head)}-${digits.slice(head)}`
+  return `${digits.slice(0, head)}-${digits.slice(head, mid)}-${digits.slice(mid)}`
 }
 
 export const toE164 = (value: string) => {
   const digits = nationalDigits(value)
-  if (!/^01[016789]\d{7,8}$/.test(digits)) return null
-  return `+82${digits.slice(1)}`
+  if (!KOREAN_MOBILE.test(digits)) return null
+  return `${COUNTRY_CODE}${digits.slice(1)}`
 }
 
-export { needsTerms } from '@push/api-client'
+export const fromE164 = (phone: string) => formatNational(`0${phone.replace(COUNTRY_PREFIX, '')}`)
+
+export const nextPhoneDigits = (digits: string, typed: string) => {
+  const incoming = nationalDigits(typed)
+  return incoming === digits && typed.length < formatNational(digits).length ? digits.slice(0, -1) : incoming
+}
+
+export const oauthCode = (url: string) => new URL(url).searchParams.get(OAUTH_CODE_PARAM)
 
 export const phoneFailureLine = (failure: PhoneAuthFailure) => {
   if (failure.kind === 'unavailable') return PHONE_UNAVAILABLE

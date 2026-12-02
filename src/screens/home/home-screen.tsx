@@ -1,10 +1,13 @@
 import { router } from 'expo-router'
 import { Platform, ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { HOME_SECTION_KINDS, HOME_SKELETON_SECTIONS, Section, Shortcut, SHORTCUTS } from '@/features/home'
+import { HOME_SEARCH_LABEL, HOME_SECTION_KINDS, HOME_SKELETON_SECTIONS, Section, Shortcut, SHORTCUTS } from '@/features/home'
 import { SECTIONS, useToggleBookmark } from '@/features/jobs'
-import { useUnreadCount } from '@/features/notifications'
-import { FloatingHeader, NativeTopBar, Wordmark, useFloatingHeader } from '@/shared/components'
+import { notificationsBellLabel, useUnreadCount } from '@/features/notifications'
+import { FloatingHeader, NativeTopBar, Wordmark } from '@/shared/components'
+import { useFloatingHeader } from '@/shared/hooks/use-floating-header'
+import { ROUTES } from '@/shared/navigation/routes'
+import { HOME_SCREEN_LAYOUT, ACTION_ICON } from './constants'
 
 const HomeScreen = () => {
   const unread = useUnreadCount()
@@ -15,7 +18,7 @@ const HomeScreen = () => {
     <View style={styles.screen}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        scrollEventThrottle={64}
+        scrollEventThrottle={HOME_SCREEN_LAYOUT.scrollViewScrollEventThrottle}
         onScroll={onScroll}
         contentContainerStyle={styles.content(inset)}
       >
@@ -34,8 +37,8 @@ const HomeScreen = () => {
           separate
           left={<Wordmark />}
           actions={[
-            { icon: 'search', label: '검색', onPress: () => router.push('/search') },
-            { icon: 'bell', label: unread ? `알림 ${unread}개` : '알림', badge: unread, onPress: () => router.push('/notifications') },
+            { icon: ACTION_ICON.search, label: HOME_SEARCH_LABEL, onPress: () => router.push(ROUTES.search) },
+            { icon: ACTION_ICON.notifications, label: notificationsBellLabel(unread), badge: unread, onPress: () => router.push(ROUTES.notifications) },
           ]}
         />
       </FloatingHeader>
@@ -45,7 +48,7 @@ const HomeScreen = () => {
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
-  content: (inset: number) => ({ paddingTop: inset, paddingBottom: 21 }),
+  content: (inset: number) => ({ paddingTop: inset, paddingBottom: HOME_SCREEN_LAYOUT.contentPaddingBottom }),
   shortcuts: { flexDirection: 'row', gap: theme.spacing[2], paddingHorizontal: theme.spacing[5], paddingTop: theme.spacing[2] },
 }))
 

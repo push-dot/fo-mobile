@@ -1,10 +1,14 @@
 import type { StreamEvent } from '@push/api-client'
 import { describe, expect, it, vi } from 'vitest'
-import { errorText, fromStream } from '../utils/stream'
+import { fromStream } from '../api/schemas'
+import { errorText } from '../utils/stream'
+import { framesOf } from './frames'
+import { QUEUE_BUSY_COPY } from '../constants'
+import { QUEUE_BUSY_MESSAGE_TEXT } from './constants'
 
-async function* frames(...evs: StreamEvent[]) {
-  yield* evs
-}
+vi.mock('@/features/my', () => ({}))
+
+const frames = (...evs: StreamEvent[]) => framesOf(...evs)
 
 const collect = async <T>(source: AsyncIterable<T>) => {
   const out: T[] = []
@@ -15,11 +19,11 @@ const collect = async <T>(source: AsyncIterable<T>) => {
 describe('QUEUE_BUSY with reason BILLING_LOCKED', () => {
   it('uses the same billing line as the web stream error', async () => {
     expect(errorText('QUEUE_BUSY', 5, 'BILLING_LOCKED')).toBe(
-      '결제 정보를 정리하고 있어요. 5초 뒤에 다시 보내 주세요.',
+      QUEUE_BUSY_MESSAGE_TEXT.organizingPayment,
     )
-    expect(errorText('QUEUE_BUSY', 12)).toBe('지금 요청이 많아요. 12초 뒤에 다시 보내 주세요.')
+    expect(errorText('QUEUE_BUSY', 12)).toBe(QUEUE_BUSY_MESSAGE_TEXT.tooManyRequests)
     expect(errorText('QUEUE_BUSY', undefined, 'BILLING_LOCKED')).toBe(
-      '지금 요청이 많아요. 잠시 뒤에 다시 보내 주세요.',
+      QUEUE_BUSY_COPY.plain,
     )
     const out = await collect(
       fromStream(
@@ -38,7 +42,7 @@ describe('QUEUE_BUSY with reason BILLING_LOCKED', () => {
       {
         type: 'error',
         code: 'QUEUE_BUSY',
-        text: '결제 정보를 정리하고 있어요. 5초 뒤에 다시 보내 주세요.',
+        text: QUEUE_BUSY_MESSAGE_TEXT.organizingPayment,
       },
     ])
   })

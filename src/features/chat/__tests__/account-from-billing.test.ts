@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { BillingStatus } from '@push/api-client'
 import { MICRO_CREDITS_PER_CREDIT } from '../constants'
-import { accountFromBilling } from '../utils/account'
+import { accountFromBilling } from '../api/schemas'
+
+vi.mock('@/features/my', () => ({}))
 
 const M = MICRO_CREDITS_PER_CREDIT
 const billing = (more: Partial<BillingStatus> = {}): BillingStatus => ({

@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
 import { MaterialDetailPage, isMaterialKind } from '@/features/materials'
+import type { MaterialDetailParams } from '@/shared/navigation/types'
 
 const MaterialDetailScreen = () => {
-  const { kind, id, for: forBot } = useLocalSearchParams<{ kind: string; id: string; for?: string }>()
+  const { kind, id, for: forBot } = useLocalSearchParams<MaterialDetailParams>()
   const known = isMaterialKind(kind)
   useEffect(() => {
     if (!known) router.back()

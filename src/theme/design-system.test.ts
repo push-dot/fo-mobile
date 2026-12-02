@@ -1,6 +1,7 @@
 import { colors } from '@push/design-system'
 import { describe, expect, it } from 'vitest'
-import { fontFor, NATIVE_FONTS } from './fonts'
+import { NATIVE_FONTS } from './constants'
+import { fontFor } from './fonts'
 import { navigationColors } from './navigation-colors'
 import { onAccent } from './on-accent'
 import { tabColor } from './tab-color'

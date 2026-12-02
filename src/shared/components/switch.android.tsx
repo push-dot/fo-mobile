@@ -1,18 +1,15 @@
 import { Box, Switch as ComposeSwitch } from '@expo/ui/jetpack-compose'
 import { semantics } from '@expo/ui/jetpack-compose/modifiers'
 import { StyleSheet } from 'react-native-unistyles'
-import { onAccent, useColors } from '../../theme'
+import { onAccent, useColors } from '@/theme'
 import NativeHost from './native-host'
+import type { SwitchProps } from './types'
 
 const Switch = ({
   value,
   onValueChange,
   label,
-}: {
-  value: boolean
-  onValueChange: (v: boolean) => void
-  label: string
-}) => {
+}: SwitchProps) => {
   const c = useColors()
   return (
     <NativeHost matchContents style={styles.host}>

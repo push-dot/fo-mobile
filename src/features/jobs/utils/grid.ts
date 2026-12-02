@@ -1,4 +1,5 @@
-const GRID_PADDING = 20
-const GRID_GAP = 12
+import { GRID } from '../constants'
 
-export const gridFillWidth = (screenWidth: number) => Math.floor((screenWidth - GRID_PADDING * 2 - GRID_GAP) / 2)
+export const gridFillWidth = (screenWidth: number) => Math.floor((screenWidth - GRID.padding * 2 - GRID.gap) / 2)
+
+export const gridItemSize = (cardWidth: number) => cardWidth * GRID.mediaRatio + GRID.metaHeight

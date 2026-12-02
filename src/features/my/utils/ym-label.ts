@@ -1,4 +1,6 @@
+import { MY_TEXT as T } from '../constants'
+
 export const ymLabel = (ym: string) => {
   const [y, m] = ym.split('-')
-  return `${y}년 ${Number(m)}월`
+  return `${y}${T.year} ${Number(m)}${T.month}`
 }

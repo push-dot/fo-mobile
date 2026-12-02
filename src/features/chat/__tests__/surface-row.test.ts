@@ -2,10 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { findAll } from '@/shared/components/__tests__/native-stubs'
 
 const waiting = vi.hoisted(() => ({ id: 'newest' as string | null }))
-vi.mock('@/shared/components', () => ({ A2uiSurface: 'A2uiSurface' }))
+vi.mock('../components/a2ui-surface', () => ({ default: 'A2uiSurface' }))
 vi.mock('../components/motion', () => ({ default: 'Appear' }))
-vi.mock('../hooks', () => ({ useChatWaiting: () => waiting.id }))
-vi.mock('../stores', () => ({ answerSurface: vi.fn() }))
+vi.mock('../hooks', () => ({ useChatWaiting: () => waiting.id, useAnswerSurface: () => vi.fn() }))
 
 const { default: SurfaceRow } = await import('../components/entries/surface-row')
 

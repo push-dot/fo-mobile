@@ -1,15 +1,7 @@
-import { Chip } from '../../../shared/components'
-import FilterGroup from './filter-group'
+import { Chip, FilterGroup } from '@/shared/components'
+import type { FilterOptionsProps } from '../types'
 
-const FilterOptions = <K extends string>({
-  options,
-  selected,
-  onToggle,
-}: {
-  options: { key: K; label: string }[]
-  selected: K[]
-  onToggle: (k: K) => void
-}) => (
+const FilterOptions = <K extends string>({ options, selected, onToggle }: FilterOptionsProps<K>) => (
   <FilterGroup>
     {options.map((o) => (
       <Chip sheet key={o.key} label={o.label} check on={selected.includes(o.key)} onPress={() => onToggle(o.key)} />

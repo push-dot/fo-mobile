@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { patchPostingBookmark } from './bookmark-invalidation'
+import { TEST_COPY } from '../__tests__/constants'
 
 const posting = (id: string, bookmarked = false) => ({ id, title: id, bookmarked })
 const page = (...data: ReturnType<typeof posting>[]) => ({ data, page: { nextCursor: null, hasMore: false } })
@@ -33,7 +34,7 @@ describe('patchPostingBookmark', () => {
 
   it('leaves counts, locations and empty cache untouched', () => {
     const count = { data: { total: 3 } }
-    const locations = { data: [{ id: 'a', name: '서울' }] }
+    const locations = { data: [{ id: 'a', name: TEST_COPY.seoul }] }
     expect(patchPostingBookmark(count, 'a', true)).toBe(count)
     expect(patchPostingBookmark(locations, 'a', true)).toBe(locations)
     expect(patchPostingBookmark(undefined, 'a', true)).toBeUndefined()

@@ -1,7 +1,9 @@
 import { Pressable, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
-import { Text } from '../../../shared/components'
+import { Text } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
+import { PROVIDER_BUTTON } from '../constants'
+import type { ProviderButtonProps } from '../types'
 
 const ProviderButton = ({
   label,
@@ -11,15 +13,7 @@ const ProviderButton = ({
   border,
   disabled,
   onPress,
-}: {
-  label: string
-  logo: string
-  bg: string
-  fg: string
-  border?: string
-  disabled: boolean
-  onPress: () => void
-}) => (
+}: ProviderButtonProps) => (
   <Pressable
     accessibilityRole="button"
     accessibilityState={{ disabled }}
@@ -28,7 +22,7 @@ const ProviderButton = ({
     style={({ pressed }) => styles.press(disabled, pressed)}
   >
     <View style={styles.button(bg, border)}>
-      <SvgXml xml={logo} width={20} height={20} color={fg} />
+      <SvgXml xml={logo} width={PROVIDER_BUTTON.logo} height={PROVIDER_BUTTON.logo} color={fg} />
       <Text v="h3" style={styles.label(fg)}>
         {label}
       </Text>
@@ -37,9 +31,9 @@ const ProviderButton = ({
 )
 
 const styles = StyleSheet.create((theme) => ({
-  press: (disabled: boolean, pressed: boolean) => ({ opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }),
+  press: (disabled: boolean, pressed: boolean) => ({ opacity: disabled ? PROVIDER_BUTTON.disabledOpacity : 1, transform: [{ scale: pressed ? PROVIDER_BUTTON.pressedScale : 1 }] }),
   button: (bg: string, border?: string) => ({
-    height: 56,
+    height: PROVIDER_BUTTON.height,
     borderRadius: theme.platform.buttonRadius,
     backgroundColor: bg,
     borderWidth: border ? 1 : 0,
@@ -47,8 +41,8 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingLeft: 96,
-    gap: 10,
+    paddingLeft: PROVIDER_BUTTON.paddingLeft,
+    gap: PROVIDER_BUTTON.gap,
   }),
   label: (fg: string) => ({ color: fg }),
 }))

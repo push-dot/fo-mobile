@@ -1,12 +1,14 @@
 import * as Notifications from 'expo-notifications'
 import { AndroidImportance } from 'expo-notifications'
 import { Platform } from 'react-native'
+import { NOTIFICATION_CHANNEL } from './constants'
+import type { PushOpen } from './types'
 
 export const readNotificationPermission = () => Notifications.getPermissionsAsync()
 
 const ensureAndroidChannel = async () => {
   if (Platform.OS !== 'android') return
-  await Notifications.setNotificationChannelAsync('default', { name: '알림', importance: AndroidImportance.DEFAULT })
+  await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL.id, { name: NOTIFICATION_CHANNEL.name, importance: AndroidImportance.DEFAULT })
 }
 
 export const requestNotificationPermission = async () => {
@@ -28,8 +30,6 @@ export const readPushToken = async () => {
 
 export const pushPlatform = (): 'ios' | 'android' | null =>
   Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : null
-
-type PushOpen = { id: string; data: unknown }
 
 export const readLastPushOpen = (): PushOpen | null => {
   try {

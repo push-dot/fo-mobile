@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { spacing } from '@push/design-system'
 import { iosSheetButtonFill } from '@/theme/tokens'
-import { GRABBER } from '@/shared/components/constants'
-import { PM8, pm8Row, pm8SecondaryFill } from './choice-sheet-layout'
+import { GRABBER, SHEET_LAYOUT as PM8 } from '@/shared/components/constants'
+import { sheetSecondaryFill as pm8SecondaryFill } from '@/shared/components/sheet-fill'
+import { pm8Row } from './choice-sheet-layout'
 
 describe('pm8 choice sheet layout', () => {
   it('puts the title 17 under the sheet top like .isheet.pm8 (8 + the 5 grabber + 4)', () => {

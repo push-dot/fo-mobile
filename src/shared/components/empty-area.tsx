@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
-import { View, type StyleProp, type ViewStyle } from 'react-native'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import { EMPTY_SETTLE_MS } from './constants'
 import { emptyAreaPadding } from './empty-note-style'
+import type { EmptyAreaProps } from './types'
 
-const SETTLE_MS = 150
-
-const EmptyArea = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => {
+const EmptyArea = ({ children, style }: EmptyAreaProps) => {
   const ref = useRef<ComponentRef<typeof View>>(null)
   const [top, setTop] = useState<number | null>(null)
   const measure = () => ref.current?.measureInWindow((_x, y) => setTop(emptyAreaPadding(y)))
   useEffect(() => {
     const frame = requestAnimationFrame(measure)
-    const settle = setTimeout(measure, SETTLE_MS)
+    const settle = setTimeout(measure, EMPTY_SETTLE_MS)
     return () => {
       cancelAnimationFrame(frame)
       clearTimeout(settle)

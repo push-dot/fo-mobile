@@ -1,27 +1,20 @@
 import { router, type Href } from 'expo-router'
-import { Fragment, useContext, type ComponentProps } from 'react'
+import { Fragment, useContext } from 'react'
 import { Text } from '@/shared/components'
-import { keepPartsWhole } from '@/shared/utility/keep-words'
+import { keepPartsWhole } from '@/shared/utils'
+import { RICH_PART } from '../../constants'
 import { hitCount } from '../../utils/find'
-import { FindHighlight } from '../header/find-highlight'
+import { isCurrentHit, richLink, shownOf } from '../../utils/rich-text'
 import FindText from '../header/find-text'
 import Marked from '../header/marked'
+import { FindHighlight } from '../../hooks'
+import type { RichProps } from '../../types'
 
-const PART = /(\*\*.+?\*\*|\[[^\]]+\]\(\/[^)\s]*\))/g
-const LINK = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/
-
-const shownOf = (tokens: string[]) => tokens.map((token, index) => (index % 2 ? (LINK.exec(token)?.[1] ?? token.slice(2, -2)) : token))
-
-export const plainOf = (text: string) => shownOf(text.split(PART)).join('')
-
-const Rich = ({ text, markId, hitsBefore, ...rest }: { text: string; markId?: string; hitsBefore?: number } & ComponentProps<typeof Text>) => {
+const Rich = ({ text, markId, hitsBefore, ...rest }: RichProps) => {
   const { query, currentId, currentHit } = useContext(FindHighlight)
-  const tokens = text.split(PART)
+  const tokens = text.split(RICH_PART)
   const shown = shownOf(tokens)
-  const current =
-    markId === undefined || hitsBefore === undefined || currentHit === undefined
-      ? undefined
-      : markId === currentId && currentHit >= hitsBefore && currentHit < hitsBefore + hitCount(shown.join(''), query)
+  const current = isCurrentHit(markId, hitsBefore, { id: currentId, hit: currentHit }, hitCount(shown.join(''), query))
   const parts = keepPartsWhole(shown)
   const show = (part: string) => (markId ? <Marked text={part} itemId={markId} current={current} /> : part)
   const body = (
@@ -29,10 +22,10 @@ const Rich = ({ text, markId, hitsBefore, ...rest }: { text: string; markId?: st
       {tokens.map((token, index) => {
         const part = parts[index]!
         if (!(index % 2)) return <Fragment key={index}>{show(part)}</Fragment>
-        const link = LINK.exec(token)
+        const link = richLink(token)
         if (link)
           return (
-            <Text key={index} {...rest} color="ac" weight="600" accessibilityRole="link" onPress={() => router.push(link[2] as Href)}>
+            <Text key={index} {...rest} color="ac" weight="600" accessibilityRole="link" onPress={() => router.push(link.route as Href)}>
               {show(part)}
             </Text>
           )

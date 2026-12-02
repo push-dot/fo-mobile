@@ -1,30 +1,22 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { AccessibilityInfo, Animated, Platform, PlatformColor, View, type ColorValue, type ViewStyle } from 'react-native'
+import { useEffect, useState } from 'react'
+import { AccessibilityInfo, Animated, Platform, PlatformColor, View, type ColorValue } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { cssShadow, iosMaterial, palette, spacing, toast as toastColor, useColors, useThemeMode } from '../../theme'
-import { TOAST_BOTTOM_GAP, TOAST_SHEET_GAP } from './constants'
+import { palette, toast as toastColor, useColors, useThemeMode } from '@/theme'
+import { TOAST_ACTION_HEIGHT, TOAST_BOTTOM_GAP, TOAST_IOS_PAD, TOAST_SHAPE, TOAST_SHEET_GAP, TOAST_SLIDE, TOAST_IOS_LINE_HEIGHT } from './constants'
 import GlassPressable from './glass-pressable'
 import Text from './text'
-import { hideToast, toastDuration, topSheet, useHostedToast, useToastStore } from './toast-store'
-import { useReduceMotion } from './use-reduce-motion'
+import { useHostedToast } from '@/shared/stores/toast-hosts'
+import { topSheet, useToastSheets } from '@/shared/stores/toast-sheets'
+import { hideToast, toastDuration } from '@/shared/stores/toast-store'
+import ToastSurface from './toast-surface'
+import { useReduceMotion } from '@/shared/hooks/use-reduce-motion'
 
-const ACTION_HEIGHT = 44
-const TOAST_IOS_PAD = 10
 const ios = Platform.OS === 'ios'
-const SHAPE = ios
-  ? { inset: spacing[2], radius: 26, shadow: cssShadow.banner, minHeight: 64, top: 2 }
-  : { inset: spacing[2], radius: 4, shadow: cssShadow.toast, minHeight: 52, top: 0 }
-
-const Surface = ({ shape, shadow, children }: { shape: ViewStyle; shadow: string; children: ReactNode }) => (
-  <View pointerEvents="box-none" style={[shape, styles.surface(shadow)]}>
-    {children}
-  </View>
-)
 
 const ToastHost = () => {
   const toast = useHostedToast()
-  const sheet = useToastStore(topSheet)
+  const sheet = useToastSheets(topSheet)
   const insets = useSafeAreaInsets()
   const c = useColors()
   const still = useReduceMotion()
@@ -48,59 +40,53 @@ const ToastHost = () => {
     }
   }, [toast, shown])
   if (!toast) return null
-  const translateY = shown.interpolate({ inputRange: [0, 1], outputRange: [still ? 0 : ios ? -24 : 24, 0] })
+  const translateY = shown.interpolate({ inputRange: [0, 1], outputRange: [still ? 0 : ios ? TOAST_SLIDE.ios : TOAST_SLIDE.android, 0] })
   const motion = { opacity: ios ? 1 : shown, transform: [{ translateY }] }
+  const act = () => {
+    toast.action?.onPress()
+    hideToast(toast.id)
+  }
   return (
     <Animated.View
       accessibilityLiveRegion="polite"
       pointerEvents={toast.action ? 'box-none' : 'none'}
       style={[
         styles.toast,
-        ios ? styles.top(insets.top + SHAPE.top) : styles.bottom(sheet ? sheet + TOAST_SHEET_GAP : insets.bottom + (toast.bottom ?? TOAST_BOTTOM_GAP)),
+        ios ? styles.top(insets.top + TOAST_SHAPE[ios ? 'ios' : 'android'].top) : styles.bottom(sheet ? sheet + TOAST_SHEET_GAP : insets.bottom + (toast.bottom ?? TOAST_BOTTOM_GAP)),
         motion,
       ]}
     >
-      <Surface shape={{ borderRadius: SHAPE.radius }} shadow={SHAPE.shadow}>
+      <ToastSurface radius={TOAST_SHAPE[ios ? 'ios' : 'android'].radius} shadow={TOAST_SHAPE[ios ? 'ios' : 'android'].shadow}>
         <View pointerEvents="box-none" style={[styles.row, ios && styles.rowIos, !!toast.action && !ios && styles.rowAction]}>
-          <Text v="b2" weight="600" pointerEvents="none" style={[styles.message(ink.text), ios && styles.iosLine]}>
+          <Text v="b2" weight="600" pointerEvents="none" style={[styles.ink(ink.text), styles.message, ios && styles.iosLine]}>
             {toast.message}
           </Text>
           {toast.action ? (
-            <GlassPressable
-              accessibilityRole="button"
-              glass={false}
-              fill={null}
-              style={[styles.action, ios && styles.actionIos]}
-              contentStyle={{ paddingHorizontal: spacing[3] }}
-              onPress={() => {
-                toast.action?.onPress()
-                hideToast(toast.id)
-              }}
-            >
+            <GlassPressable accessibilityRole="button" glass={false} fill={null} style={[styles.action, ios && styles.actionIos]} contentStyle={styles.actionContent} onPress={act}>
               <Text v="b2" weight={ios ? '600' : '700'} style={[styles.ink(ink.action), ios && styles.iosLine]}>
                 {toast.action.label}
               </Text>
             </GlassPressable>
           ) : null}
         </View>
-      </Surface>
+      </ToastSurface>
     </Animated.View>
   )
 }
 
 const styles = StyleSheet.create((theme) => ({
-  surface: (shadow: string) => ({ backgroundColor: ios ? iosMaterial[theme.mode] : theme.colors.t1, boxShadow: shadow }),
-  toast: { position: 'absolute', left: SHAPE.inset, right: SHAPE.inset },
+  toast: { position: 'absolute', left: theme.spacing[2], right: theme.spacing[2] },
   top: (top: number) => ({ top }),
   bottom: (bottom: number) => ({ bottom }),
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: SHAPE.minHeight, paddingLeft: theme.spacing[4], paddingRight: theme.spacing[4], paddingVertical: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: TOAST_SHAPE[ios ? 'ios' : 'android'].minHeight, paddingLeft: theme.spacing[4], paddingRight: theme.spacing[4], paddingVertical: 0 },
   rowIos: { paddingLeft: theme.spacing[5], paddingVertical: TOAST_IOS_PAD },
   rowAction: { paddingRight: theme.spacing[2] },
-  message: (color: ColorValue) => ({ flex: 1, color }),
+  message: { flex: 1 },
   ink: (color: ColorValue) => ({ color }),
-  iosLine: { lineHeight: 20 },
-  action: { height: ACTION_HEIGHT, borderRadius: theme.radius.sm },
+  iosLine: { lineHeight: TOAST_IOS_LINE_HEIGHT },
+  action: { height: TOAST_ACTION_HEIGHT, borderRadius: theme.radius.sm },
   actionIos: { marginHorizontal: -theme.spacing[3] },
+  actionContent: { paddingHorizontal: theme.spacing[3] },
 }))
 
 export default ToastHost

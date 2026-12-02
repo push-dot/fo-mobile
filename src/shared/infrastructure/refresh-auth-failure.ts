@@ -1,6 +1,5 @@
 import { ApiError } from '@push/api-client'
-
-const INVALID_REFRESH_CODES = new Set(['TOKEN_EXPIRED', 'UNAUTHENTICATED', 'INVALID_TOKEN', 'INVALID_REFRESH_TOKEN'])
+import { INVALID_REFRESH_CODES } from './constants'
 
 export const isRefreshAuthFailure = (error: unknown): boolean => {
   if (!(error instanceof ApiError)) return false

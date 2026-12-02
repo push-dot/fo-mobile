@@ -2,10 +2,11 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Button } from '@/shared/components'
 import { READ_OFF_ATTACH, READ_OFF_SETTINGS } from '../../constants'
+import type { ReadOffProps } from '../../types'
 import Bubble from './bubble'
 import Rich from './rich'
 
-const ReadOff = ({ text, onAction }: { text: string; onAction: (action: 'attach' | 'settings') => void }) => {
+const ReadOff = ({ text, onAction }: ReadOffProps) => {
   return (
     <Bubble>
       <Rich v="b1" text={text} markId="read-off" />

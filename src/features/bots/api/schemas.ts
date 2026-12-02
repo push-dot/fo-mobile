@@ -1,9 +1,29 @@
-import type { BotContract } from '@push/api-client'
-import type { AllowedSite, Bot, BotActivity, BotOutcome, BotId, BotProfile, BotSchedule, BotSearch, CardId, CompanyBot, LinkCheck } from '../types'
-import { colorOf, dateOf, dayOf, toBotRef } from '../utils/wire'
+import type { BotContract, ListEnvelope, Posting } from '@push/api-client'
+import type { AllowedSite, Bot, BotActivity, BotOutcome, BotId, BotProfile, BotRef, BotSchedule, BotSearch, CardId, CompanyBot, LinkCheck, PostingPick, PostingRow, PostingSummary } from '../types'
+import { postingMeta } from '../utils/create-form'
+import { colorOf, dateOf, dayOf } from '../utils/wire'
 
+export const toBotRef = (ref: BotContract.BotRef): BotRef => ({
+  id: ref.id as BotId,
+  kind: ref.kind,
+  name: ref.displayName,
+  color: ref.kind === 'push' ? null : colorOf(ref.color),
+})
 
-export { dayOf }
+export const postingRowOf = (posting: PostingSummary): PostingRow => ({
+  postingId: posting.id,
+  company: posting.company,
+  title: posting.title,
+  meta: postingMeta({ deadline: dayOf(posting.deadline), careerMin: posting.careerMin, careerMax: posting.careerMax }),
+})
+
+export const postingPickOf = (posting: Pick<Posting, 'id' | 'company' | 'title'>): PostingPick => ({
+  postingId: posting.id,
+  company: posting.company,
+  title: posting.title,
+})
+
+export const toPostingRows = (list: ListEnvelope<Posting>): PostingRow[] => list.data.map(postingRowOf)
 
 const activityOf = (a: BotContract.BotActivity | null): BotActivity | null => {
   if (a === null) return { phase: 'idle' }

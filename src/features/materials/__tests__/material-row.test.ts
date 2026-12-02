@@ -1,3 +1,4 @@
+import { TEST_COPY } from './constants'
 import { describe, expect, it, vi } from 'vitest'
 import type { BotContract } from '@push/api-client'
 import type { BotId } from '@/features/bots'
@@ -5,36 +6,43 @@ import type { Material, MaterialsPage } from '../types'
 import { toMaterial, toMaterialDetail, toMaterialsPage } from '../api/schemas'
 import { hostOf, materialRow, toAttachment, totalCount, withoutMaterial } from '../utils/material-row'
 
-vi.mock('@/features/bots', () => import('@/features/bots/utils/wire'))
+vi.mock('@/features/bots', async () => {
+  const wire = await import('@/features/bots/utils/wire')
+  return {
+    ...wire,
+    toBotRef: (ref: BotContract.BotRef) => ({ id: ref.id, kind: ref.kind, name: ref.displayName, color: ref.kind === 'push' ? null : wire.colorOf(ref.color) }),
+  }
+})
+
 
 const now = new Date(2026, 10, 9, 15, 0)
 const day = (m: number, d: number) => new Date(2026, m - 1, d, 15)
 
-const file = (madeBy: Extract<Material, { kind: 'file' }>['madeBy'], title = '김서준_백엔드_이력서.pdf'): Material => ({
+const file = (madeBy: Extract<Material, { kind: 'file' }>['madeBy'], title = TEST_COPY.seojunResumePdf): Material => ({
   kind: 'file', id: 'f1', title, mimeType: 'application/pdf', bytes: 312_000, pages: 2, madeBy, updatedAt: day(11, 2),
 })
-const posting = (deadline: Date | null, company = '도토리증권', title = '서버 개발자'): Material => ({
+const posting = (deadline: Date | null, company = TEST_COPY.dotori, title = TEST_COPY.serverDeveloper): Material => ({
   kind: 'posting', id: 'p1', title, company, deadline, closed: false, careerMin: 3, careerMax: null, employmentType: null, location: null, bookmarkedAt: day(10, 30),
 })
 const link = (url: string, linkKind: Extract<Material, { kind: 'link' }>['linkKind']): Material => ({
-  kind: 'link', id: 'l1', title: '김서준 GitHub', url, linkKind, addedAt: day(10, 3), lastCheck: null,
+  kind: 'link', id: 'l1', title: TEST_COPY.seojunGithub, url, linkKind, addedAt: day(10, 3), lastCheck: null,
 })
-const moapay = { id: 'b1' as BotId, kind: 'company' as const, name: '모아페이', color: 'teal' as const }
+const moapay = { id: 'b1' as BotId, kind: 'company' as const, name: TEST_COPY.moapay, color: 'teal' as const }
 
 describe('materialRow', () => {
   it.each<[Material, string, string]>([
-    [file({ by: 'bot', bot: moapay }), '김서준_백엔드_이력서', '11월 2일 · 모아페이 Bot이 만듦'],
-    [file({ by: 'user' }), '김서준_백엔드_이력서', '11월 2일 · 직접 올림'],
-    [file({ by: 'bot', bot: { id: 'push' as BotId, kind: 'push', name: 'Push Bot', color: null } }), '김서준_백엔드_이력서', '11월 2일 · Push Bot이 만듦'],
-    [file({ by: 'bot', bot: null }), '김서준_백엔드_이력서', '11월 2일 · Bot이 만듦'],
-    [{ kind: 'document', id: 'd1', title: '김서준 기본 이력서', docKind: 'RESUME', madeBy: { by: 'user' }, updatedAt: day(7, 15) }, '김서준 기본 이력서', 'Push 프로필 · 7월 15일'],
-    [posting(day(11, 12)), '도토리증권 · 서버 개발자', '공고 · 마감 11월 12일(D-3) · 북마크 10월 30일'],
-    [posting(day(11, 20), '모아페이', '백엔드 엔지니어'), '모아페이 · 백엔드 엔지니어', '공고 · 마감 11월 20일 · 북마크 10월 30일'],
-    [posting(null, '누리클라우드', '플랫폼 엔지니어'), '누리클라우드 · 플랫폼 엔지니어', '공고 · 상시 채용 · 북마크 10월 30일'],
-    [link('https://github.com/seojun-kim', 'github'), 'github.com/seojun-kim', '링크 · GitHub · 10월 3일 추가'],
-    [link('https://seojun.dev/blog/payment-retry', 'blog'), 'seojun.dev', '링크 · 블로그 · 10월 3일 추가'],
-    [link('https://linkedin.com/in/seojun-kim', 'linkedin'), 'linkedin.com', '링크 · LinkedIn · 10월 3일 추가'],
-    [link('https://careers.nuricloud.co.kr/jobs/a?utm_source=push', 'job'), 'careers.nuricloud.co.kr', '링크 · 채용 페이지 · 10월 3일 추가'],
+    [file({ by: 'bot', bot: moapay }), TEST_COPY.seojunResume, TEST_COPY.subMoapayMade],
+    [file({ by: 'user' }), TEST_COPY.seojunResume, TEST_COPY.subUserUploaded],
+    [file({ by: 'bot', bot: { id: 'push' as BotId, kind: 'push', name: 'Push Bot', color: null } }), TEST_COPY.seojunResume, TEST_COPY.subPushMade],
+    [file({ by: 'bot', bot: null }), TEST_COPY.seojunResume, TEST_COPY.subBotMade],
+    [{ kind: 'document', id: 'd1', title: TEST_COPY.seojunBaseResume, docKind: 'RESUME', madeBy: { by: 'user' }, updatedAt: day(7, 15) }, TEST_COPY.seojunBaseResume, TEST_COPY.subPushProfileJul15],
+    [posting(day(11, 12)), TEST_COPY.dotoriServer, TEST_COPY.subPostingDeadlineSoon],
+    [posting(day(11, 20), TEST_COPY.moapay, TEST_COPY.backendEngineer), TEST_COPY.moapayBackend, TEST_COPY.subPostingDeadline],
+    [posting(null, TEST_COPY.nuriCloud, TEST_COPY.platformEngineer), TEST_COPY.nuriPlatform, TEST_COPY.subPostingAlways],
+    [link('https://github.com/seojun-kim', 'github'), 'github.com/seojun-kim', TEST_COPY.subLinkGithub],
+    [link('https://seojun.dev/blog/payment-retry', 'blog'), 'seojun.dev', TEST_COPY.subLinkBlog],
+    [link('https://linkedin.com/in/seojun-kim', 'linkedin'), 'linkedin.com', TEST_COPY.subLinkLinkedin],
+    [link('https://careers.nuricloud.co.kr/jobs/a?utm_source=push', 'job'), 'careers.nuricloud.co.kr', TEST_COPY.subLinkJob],
   ])('%#: %s', (m, title, sub) => {
     expect(materialRow(m, now)).toEqual({ title, sub })
   })
@@ -52,7 +60,7 @@ describe('materialRow', () => {
   })
 
   it('keeps the row title on the attachment', () => {
-    expect(toAttachment(posting(null))).toEqual({ kind: 'posting', id: 'p1', title: '도토리증권 · 서버 개발자' })
+    expect(toAttachment(posting(null))).toEqual({ kind: 'posting', id: 'p1', title: TEST_COPY.dotoriServer })
   })
 })
 
@@ -64,13 +72,13 @@ describe('reading the wire', () => {
 
   const wireLink = (host: string, linkKind: Extract<BotContract.Material, { kind: 'link' }>['linkKind']): BotContract.MaterialDetail => ({
     kind: 'link', id: 'l1', title: 'in', url: `https://${host}/in/x`, host, linkKind, addedAt: '2026-09-02T00:00:00Z', lastCheckedAt: null, lastCheckOk: null,
-    usedBy: [{ id: 'b1', kind: 'company', displayName: '모아페이', color: 'teal' }],
+    usedBy: [{ id: 'b1', kind: 'company', displayName: TEST_COPY.moapay, color: 'teal' }],
   })
 
   it('labels a link LinkedIn from its host, whatever kind it is stored with', () => {
     const detail = toMaterialDetail(wireLink('linkedin.com', 'other'))
     expect(detail.material).toMatchObject({ linkKind: 'linkedin', lastCheck: null })
-    expect(materialRow(detail.material, now).sub).toBe('링크 · LinkedIn · 9월 2일 추가')
+    expect(materialRow(detail.material, now).sub).toBe(TEST_COPY.subLinkLinkedinSep2)
     expect(detail.material).not.toHaveProperty('usedBy')
     expect(detail.usedBy).toEqual([moapay])
     expect(toMaterialDetail(wireLink('kr.linkedin.com', 'portfolio')).material).toMatchObject({ linkKind: 'linkedin' })
@@ -92,8 +100,8 @@ describe('reading the wire', () => {
   })
 
   it('reads a bot reference the way the bot list does: a colour the app has no swatch for is gray, the Push Bot has none', () => {
-    const odd = { id: 'b9', kind: 'company', displayName: '새회사', color: 'neon' } as unknown as BotContract.BotRef
-    expect(toMaterial(wireFile('2026-11-02T06:14:00Z', odd))).toMatchObject({ madeBy: { by: 'bot', bot: { name: '새회사', color: 'gray' } } })
+    const odd = { id: 'b9', kind: 'company', displayName: TEST_COPY.newCompany, color: 'neon' } as unknown as BotContract.BotRef
+    expect(toMaterial(wireFile('2026-11-02T06:14:00Z', odd))).toMatchObject({ madeBy: { by: 'bot', bot: { name: TEST_COPY.newCompany, color: 'gray' } } })
     expect(toMaterial(wireFile('2026-11-02T06:14:00Z', { id: 'b-push', kind: 'push', displayName: 'Push Bot', color: 'teal' }))).toMatchObject({ madeBy: { bot: { color: null } } })
   })
 })

@@ -15,8 +15,9 @@ vi.mock('@/theme', () => ({ HIT_TARGET: 44, spacing: Array(12).fill(0), useColor
 vi.mock('@/shared/components', () => ({ Button: 'Button', CtaBar: 'CtaBar', SegmentedControl: 'SegmentedControl', TopBar: 'TopBar', NativeTopBar: 'NativeTopBar', HeaderSpacer: 'HeaderSpacer' }))
 vi.mock('@/features/auth', async () => ({
   ...(await import('@/features/auth/constants')),
+  ...(await import('@/features/auth/utils/terms')),
   LegalDocument: 'LegalDocument',
-  useTermsConsent: () => vi.fn(),
+  TermAgreeBar: 'TermAgreeBar',
 }))
 
 const { LEGAL_TABS, TERM_DOCUMENTS } = await import('@/features/auth/constants')
@@ -34,14 +35,14 @@ const shown = (node: ReactNode): LegalDocument[] => {
 
 const screens = [
   ...Object.keys(TERM_DOCUMENTS).map((term) => ({
-    name: `약관 보기 ${term}`,
+    name: `terms view ${term}`,
     render: () => {
       h.term = term
       return TermsViewScreen()
     },
   })),
   ...LEGAL_TABS.map(({ key }) => ({
-    name: `약관 및 정책 ${key}`,
+    name: `terms and policies ${key}`,
     render: () => {
       h.tab = key
       return LegalScreen()

@@ -1,8 +1,10 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
+import type { PostingSectionProps } from '../types'
+import { POSTING_SECTION_LAYOUT } from '../constants'
 
-const PostingSection = ({ title, items }: { title: string; items: string[] }) => {
+const PostingSection = ({ title, items }: PostingSectionProps) => {
   if (!items.length) return null
   return (
     <View style={styles.section}>
@@ -24,7 +26,7 @@ const PostingSection = ({ title, items }: { title: string; items: string[] }) =>
 const styles = StyleSheet.create((theme) => ({
   section: { gap: theme.spacing[2] },
   item: { flexDirection: 'row', gap: theme.spacing[2] },
-  bullet: { width: 4, height: 4, borderRadius: theme.radius.pill, backgroundColor: theme.colors.t3, marginTop: 10 },
+  bullet: { width: POSTING_SECTION_LAYOUT.bulletWidth, height: POSTING_SECTION_LAYOUT.bulletHeight, borderRadius: theme.radius.pill, backgroundColor: theme.colors.t3, marginTop: POSTING_SECTION_LAYOUT.bulletMarginTop },
   text: { flex: 1 },
 }))
 

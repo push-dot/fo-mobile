@@ -1,18 +1,20 @@
-import { brandColor } from '@push/shared'
 import { useEffect, useRef, type ComponentRef } from 'react'
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
+import { Platform, ScrollView, View, useWindowDimensions } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { spacing } from '../../../theme'
-import { Text, useKeyboardHeight } from '@/shared/components'
-import { toBoxShadow } from '@/shared/utility'
-import { useMentionGroups } from '../api/hooks'
-import { filterMentions, mentionMaxHeight, type MentionItem } from '../utils/mentions'
-import { mentionListMarginBottom } from '../utils/composer-geometry'
+import { spacing } from '@/theme'
+import { Text } from '@/shared/components'
+import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height'
+import { toBoxShadow } from '@/shared/utils'
+import { useMentionGroups } from '../hooks'
+import { filterMentions, mentionMaxHeight } from '../utils/mentions'
+import { MENTION_APPEAR_MS, mentionListMarginBottom, MENTION_POPOVER_LAYOUT } from '../constants'
 import Appear from './motion'
-import Mark from './mark'
+import { mentionEmptyText } from '../utils/copy'
+import MentionRow from './mention-row'
+import type { MentionPopoverProps } from '../types'
 
-const MentionPopover = ({ query, onPick }: { query: string; onPick: (m: MentionItem) => void }) => {
+const MentionPopover = ({ query, onPick }: MentionPopoverProps) => {
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const keyboard = useKeyboardHeight()
@@ -23,12 +25,12 @@ const MentionPopover = ({ query, onPick }: { query: string; onPick: (m: MentionI
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: false })
   useEffect(toTop, [query])
   return (
-    <Appear duration={250} style={styles.appear}>
+    <Appear duration={MENTION_APPEAR_MS} style={styles.appear}>
       <View style={styles.card}>
         <ScrollView ref={scroll} onLayout={toTop} style={styles.scroll(maxHeight)} contentContainerStyle={styles.content} keyboardShouldPersistTaps="always">
           {groups.length === 0 ? (
             <Text v="b2" color="t3" style={styles.empty}>
-              “{query}”에 맞는 항목이 없어요
+              {mentionEmptyText(query)}
             </Text>
           ) : (
             groups.map((g) => (
@@ -37,25 +39,7 @@ const MentionPopover = ({ query, onPick }: { query: string; onPick: (m: MentionI
                   {g.title}
                 </Text>
                 {g.items.map((m) => (
-                  <Pressable
-                    key={m.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${g.title}, ${m.title}`}
-                    onPress={() => onPick(m)}
-                    style={({ pressed }) => [styles.item, (m.id === firstId || pressed) && styles.itemOn]}
-                  >
-                    {m.kind === 'job' ? <Mark text={m.tag ?? ''} color={brandColor(m.tag ?? '')} size={36} /> : null}
-                    <View style={styles.text}>
-                      <Text v="b2" weight="600" numberOfLines={1} style={styles.line}>
-                        {m.title}
-                      </Text>
-                      {m.sub ? (
-                        <Text v="c2" color="t3" weight={m.id === firstId ? '700' : '400'} numberOfLines={1} style={styles.line}>
-                          {m.sub}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
+                  <MentionRow key={m.id} group={g.title} item={m} first={m.id === firstId} onPick={onPick} />
                 ))}
               </View>
             ))
@@ -72,7 +56,7 @@ const styles = StyleSheet.create((theme) => ({
   appear: { marginBottom: mentionListMarginBottom },
   card: {
     ...(ios ? theme.shadow.pop : { boxShadow: toBoxShadow(theme.shadow.pop) }),
-    borderRadius: ios ? 26 : theme.radius.lg,
+    borderRadius: ios ? MENTION_POPOVER_LAYOUT.cardRadiusIos : theme.radius.lg,
     backgroundColor: ios ? theme.colors.bg : theme.colors.card,
     borderWidth: 1,
     borderColor: theme.colors.line,
@@ -80,12 +64,8 @@ const styles = StyleSheet.create((theme) => ({
   },
   scroll: (maxHeight: number) => ({ maxHeight }),
   content: { padding: theme.spacing[2] },
-  empty: { padding: 10 },
-  group: { paddingTop: 9, paddingHorizontal: 10, paddingBottom: 5 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], padding: 10, borderRadius: theme.radius.sm, backgroundColor: 'transparent' },
-  itemOn: { backgroundColor: theme.colors.fill },
-  text: { flex: 1, minWidth: 0 },
-  line: { lineHeight: 21 },
+  empty: { padding: MENTION_POPOVER_LAYOUT.emptyPadding },
+  group: { paddingTop: MENTION_POPOVER_LAYOUT.groupPaddingTop, paddingHorizontal: MENTION_POPOVER_LAYOUT.groupPaddingHorizontal, paddingBottom: MENTION_POPOVER_LAYOUT.groupPaddingBottom },
 }))
 
 export default MentionPopover

@@ -1,4 +1,4 @@
 export * from './format'
 export * from './href'
 export * from './permission'
-export * from './device'
+export * from './rows'

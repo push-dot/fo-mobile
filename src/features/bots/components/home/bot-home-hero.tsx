@@ -1,38 +1,20 @@
 import { Pressable, View } from 'react-native'
-import { ContextMenu, Mascot, Text, type MenuAction } from '@/shared/components'
-import { useColors } from '../../../../theme'
-import type { BotRow } from '../../types'
-import { heroLabel, type HomeMotion } from '../../utils/home-rows'
-import { HERO_NAME } from './copy'
+import { StyleSheet } from 'react-native-unistyles'
+import { ContextMenu, Mascot, Text } from '@/shared/components'
+import { HERO_NAME, BOT_HOME_HERO_LAYOUT } from '../../constants'
+import type { BotHomeHeroProps } from '../../types'
+import { heroLabel } from '../../utils'
 import BotHomePreview from './bot-home-preview'
-import type { HomeChrome } from './metrics'
 
-const BotHomeHero = ({
-  chrome,
-  motion,
-  row,
-  actions,
-  onPress,
-}: {
-  chrome: HomeChrome
-  motion: HomeMotion
-  row: BotRow
-  actions: MenuAction[]
-  onPress: () => void
-}) => {
-  const c = useColors()
-  const wrap = { alignItems: 'center' as const, paddingTop: 2, paddingHorizontal: 32, paddingBottom: 14 }
-  const nameRow = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginTop: 10 }
-  const name = { fontSize: chrome.heroNameSize, lineHeight: chrome.heroNameLine }
-  const dot = { width: 8, height: 8, borderRadius: 4, backgroundColor: c.ac }
+const BotHomeHero = ({ chrome, motion, row, actions, onPress }: BotHomeHeroProps) => {
   const content = (
-    <View style={wrap}>
+    <View style={styles.wrap}>
       <Mascot size={chrome.hero} state={row.mascot} color="push" motion={motion} />
-      <View style={nameRow}>
-        <Text allowFontScaling={chrome.noScale} weight="700" style={name}>
+      <View style={styles.nameRow}>
+        <Text allowFontScaling={chrome.noScale} weight="700" style={styles.name(chrome.heroNameSize, chrome.heroNameLine)}>
           {HERO_NAME}
         </Text>
-        {row.unreadDot ? <View style={dot} /> : null}
+        {row.unreadDot ? <View style={styles.dot} /> : null}
       </View>
     </View>
   )
@@ -49,5 +31,12 @@ const BotHomeHero = ({
     </ContextMenu>
   )
 }
+
+const styles = StyleSheet.create((theme) => ({
+  wrap: { alignItems: 'center', paddingTop: BOT_HOME_HERO_LAYOUT.wrapPaddingTop, paddingHorizontal: BOT_HOME_HERO_LAYOUT.wrapPaddingHorizontal, paddingBottom: BOT_HOME_HERO_LAYOUT.wrapPaddingBottom },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: BOT_HOME_HERO_LAYOUT.nameRowGap, marginTop: BOT_HOME_HERO_LAYOUT.nameRowMarginTop },
+  name: (fontSize: number, lineHeight: number) => ({ fontSize, lineHeight }),
+  dot: { width: BOT_HOME_HERO_LAYOUT.dotWidth, height: BOT_HOME_HERO_LAYOUT.dotHeight, borderRadius: BOT_HOME_HERO_LAYOUT.dotBorderRadius, backgroundColor: theme.colors.ac },
+}))
 
 export default BotHomeHero

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { LANGS, MAX_BYTES } from '../constants'
+import { themeMode } from '@/theme/mode'
+import { profileConvertBody } from '../api/schemas'
 import {
   AGENT_NOTE,
   AGENT_TITLE,
-  RESTORE_PURCHASES_LABEL,
   CALENDAR_ADD,
+  careerDeleteCopy,
+  DOC_TO_PROFILE_COPY,
   INTERVIEW_PREP,
+  LANGS,
+  MAX_BYTES,
   NOTIFICATION_ROWS,
   OFFER_DECLINE,
   OFFER_EMPTY_ACTION,
@@ -14,86 +18,87 @@ import {
   PREVIEW_HEADINGS,
   REFERENCE_LABEL,
   REFERENCE_SUB,
+  RESTORE_PURCHASES_LABEL,
+  SET_BASE_COPY,
   SIZE_LIMIT,
+  SKILL_ORDER_HINT as skillOrderHint,
   THEME_CHOICES,
   WITHDRAW_BODY,
-  careerRowLabel,
-  contactRowLabel,
-  themeRowLabel,
-  toneRowLabel,
+} from '../constants'
+import {
   careerDeleteBody,
-  careerDeleteCopy,
+  careerRowLabel,
   commentedSee,
+  contactRowLabel,
   deleteDocCopy,
   emptyCta,
+  followerSee,
   followMatches,
   followSeeAll,
-  followerSee,
   hideCompanyLabel,
   postsSeeAll,
   profileCountLabels,
   pushCardLines,
-  profileConvertBody,
   pushSeeAll,
-  DOC_TO_PROFILE_COPY,
-  SET_BASE_COPY,
-  setBaseProfilePath,
   showViewCount,
-  skillOrderHint,
   stageFlow,
-  themeMode,
-} from './my-rules'
+  themeRowLabel,
+  toneRowLabel,
+} from './index'
+import { TEST_COPY } from '../__tests__/constants'
+import { CANCEL_LABEL, CLOSE_LABEL } from '@/shared/components/constants'
+
 
 describe('my screen rules', () => {
   it('shows following, follower, and post counts', () => {
     expect(profileCountLabels({ followingCount: 18, followerCount: 12, postCount: 8 })).toEqual({
-      following: { count: 18, label: '팔로잉' },
-      followers: { count: 12, label: '팔로워' },
-      posts: { count: 8, label: '게시글' },
+      following: { count: 18, label: TEST_COPY.following },
+      followers: { count: 12, label: TEST_COPY.followers },
+      posts: { count: 8, label: TEST_COPY.posts },
     })
     expect(profileCountLabels({})).toEqual({
-      following: { count: 0, label: '팔로잉' },
-      followers: { count: 0, label: '팔로워' },
-      posts: { count: 0, label: '게시글' },
+      following: { count: 0, label: TEST_COPY.following },
+      followers: { count: 0, label: TEST_COPY.followers },
+      posts: { count: 0, label: TEST_COPY.posts },
     })
   })
 
   it('tells the skill order as a long-press that moves the skill forward', () => {
-    expect(skillOrderHint).toBe('길게 누르면 앞으로 옮겨요. 앞의 5개가 허브 목록에 보여요.')
+    expect(skillOrderHint).toBe(TEST_COPY.skillOrderHint)
   })
 
-  it('keeps the application record when a file is deleted, and uses 삭제', () => {
-    expect(deleteDocCopy('경력기술서.pdf')).toEqual({
-      title: '이 서류를 삭제할까요?',
-      body: '경력기술서를 서류에서 지워요. 이 서류로 지원한 기록은 남아요.',
-      confirm: '삭제',
-      cancel: '취소',
-      toast: '서류를 삭제했어요',
-      undo: '되돌리기',
-      failed: '서류를 삭제하지 못했어요',
+  it('keeps the application record when a file is deleted, and uses the delete label', () => {
+    expect(deleteDocCopy(TEST_COPY.careerPdf)).toEqual({
+      title: TEST_COPY.deleteDocTitle,
+      body: TEST_COPY.deleteDocBody,
+      confirm: TEST_COPY.delete,
+      cancel: CANCEL_LABEL,
+      toast: TEST_COPY.docDeleted,
+      undo: TEST_COPY.undo,
+      failed: TEST_COPY.docDeleteFailed,
     })
-    expect(deleteDocCopy('포트폴리오집').body.startsWith('포트폴리오집을 ')).toBe(true)
+    expect(deleteDocCopy(TEST_COPY.portfolio).body.startsWith(TEST_COPY.portfolioPrefix)).toBe(true)
   })
 
   it('confirms a career delete and offers undo', () => {
     expect(careerDeleteCopy).toEqual({
-      title: '이 경력을 삭제할까요?',
-      confirm: '삭제',
-      toast: '경력을 삭제했어요',
-      undo: '되돌리기',
+      title: TEST_COPY.deleteCareerTitle,
+      confirm: TEST_COPY.delete,
+      toast: TEST_COPY.careerDeleted,
+      undo: TEST_COPY.undo,
     })
-    expect(careerDeleteBody({ company: '모아페이', role: '백엔드 엔지니어' })).toBe(
-      '모아페이 · 백엔드 엔지니어 경력을 프로필에서 지워요.',
+    expect(careerDeleteBody({ company: TEST_COPY.moapay, role: TEST_COPY.backendEngineer })).toBe(
+      TEST_COPY.careerDeleteBodyFull,
     )
-    expect(careerDeleteBody({ company: ' 모아페이 ', role: '' })).toBe('모아페이 경력을 프로필에서 지워요.')
-    expect(careerDeleteBody({ company: '', role: '' })).toBe('이 경력을 프로필에서 지워요.')
+    expect(careerDeleteBody({ company: TEST_COPY.moapayPadded, role: '' })).toBe(TEST_COPY.careerDeleteBodyCompany)
+    expect(careerDeleteBody({ company: '', role: '' })).toBe(TEST_COPY.careerDeleteBodyEmpty)
   })
 
   it('keeps the known size-limit sentences', () => {
     const mb = MAX_BYTES / (1024 * 1024)
     expect(SIZE_LIMIT).toEqual({
-      title: `${mb}MB까지 올릴 수 있어요`,
-      body: '크기를 줄여서 다시 올려 주세요.',
+      title: `${mb}${TEST_COPY.sizeLimitTitleSuffix}`,
+      body: TEST_COPY.sizeLimitBody,
     })
     expect(mb).toBe(20)
   })
@@ -104,62 +109,61 @@ describe('my screen rules', () => {
   })
 
   it('says a converted file becomes a separate application profile and leaves the base profile alone', () => {
-    expect(DOC_TO_PROFILE_COPY.body).toContain('내 프로필(기본)은 바뀌지 않아요')
+    expect(DOC_TO_PROFILE_COPY.body).toContain(TEST_COPY.baseProfileUnchanged)
   })
 
   it('asks before setting the application profile as the base profile', () => {
     expect(SET_BASE_COPY).toEqual({
-      action: '기본 프로필로 설정',
-      close: '닫기',
-      confirm: '적용',
-      body: '허브에 보이는 내 프로필(기본)이 이 지원용 프로필의 내용으로 바뀌어요.',
+      action: TEST_COPY.setBaseAction,
+      close: CLOSE_LABEL,
+      confirm: TEST_COPY.apply,
+      body: TEST_COPY.setBaseBody,
     })
-    expect(setBaseProfilePath('doc-1')).toBe('documents/doc-1/base-profile')
   })
 
   it('names the follow and post see-all rows', () => {
-    expect(followSeeAll(18)).toBe('18명 전체 보기 ›')
-    expect(followerSee(12)).toBe('팔로워 12명 보기 ›')
-    expect(postsSeeAll(8)).toBe('8개 전체 보기 ›')
-    expect(commentedSee(9)).toBe('댓글 단 글 9개 보기 ›')
-    expect(pushSeeAll(5)).toBe('전체 5개 보기')
+    expect(followSeeAll(18)).toBe(TEST_COPY.followSeeAll18)
+    expect(followerSee(12)).toBe(TEST_COPY.followerSee12)
+    expect(postsSeeAll(8)).toBe(TEST_COPY.postsSeeAll8)
+    expect(commentedSee(9)).toBe(TEST_COPY.commentedSee9)
+    expect(pushSeeAll(5)).toBe(TEST_COPY.pushSeeAll5)
   })
 
   it('filters following by name or job', () => {
     const people = [
-      { displayName: '이수빈', headline: '백엔드 개발자' },
-      { displayName: '김서준', headline: '프로덕트 디자이너' },
+      { displayName: TEST_COPY.leeSubin, headline: TEST_COPY.backendDeveloper },
+      { displayName: TEST_COPY.kimSeojun, headline: TEST_COPY.productDesigner },
     ]
     expect(followMatches(people, '')).toEqual(people)
-    expect(followMatches(people, '백엔드').map((p) => p.displayName)).toEqual(['이수빈'])
-    expect(followMatches(people, '서준').map((p) => p.displayName)).toEqual(['김서준'])
-    expect(followMatches(people, '없는사람')).toEqual([])
+    expect(followMatches(people, TEST_COPY.backend).map((p) => p.displayName)).toEqual([TEST_COPY.leeSubin])
+    expect(followMatches(people, TEST_COPY.seojun).map((p) => p.displayName)).toEqual([TEST_COPY.kimSeojun])
+    expect(followMatches(people, TEST_COPY.nobody)).toEqual([])
   })
 
   it('gives each empty activity list one action', () => {
     expect(emptyCta('applications')).toEqual({
-      title: '아직 지원한 공고가 없어요.',
-      action: '채용공고 보기',
+      title: TEST_COPY.emptyApplications,
+      action: TEST_COPY.browseJobs,
       href: '/jobs',
     })
     expect(emptyCta('bookmarks')).toEqual({
-      title: '북마크한 공고가 없어요.',
-      action: '채용공고 보기',
+      title: TEST_COPY.emptyBookmarks,
+      action: TEST_COPY.browseJobs,
       href: '/jobs',
     })
     expect(emptyCta('follows')).toEqual({
-      title: '아직 팔로우한 사람이 없어요.',
-      action: '허브 둘러보기',
+      title: TEST_COPY.emptyFollowing,
+      action: TEST_COPY.browseHub,
       href: '/hub',
     })
     expect(emptyCta('posts')).toEqual({
-      title: '아직 쓴 글이 없어요.',
-      action: '글쓰기',
+      title: TEST_COPY.emptyPosts,
+      action: TEST_COPY.write,
       href: '/compose',
     })
     expect(emptyCta('saved')).toEqual({
-      title: '아직 저장한 글이 없어요.',
-      action: '소셜 둘러보기',
+      title: TEST_COPY.emptySaved,
+      action: TEST_COPY.browseSocial,
       href: '/social',
     })
   })
@@ -172,24 +176,24 @@ describe('my screen rules', () => {
   })
 
   it('maps an application stage onto the four-step flow', () => {
-    expect(stageFlow('APPLIED')).toEqual({ step: 0, headline: '지원함', labels: ['지원', '서류 통과', '면접', '결과'] })
+    expect(stageFlow('APPLIED')).toEqual({ step: 0, headline: TEST_COPY.applied, labels: [TEST_COPY.stageApply, TEST_COPY.stageDocPass, TEST_COPY.stageInterview, TEST_COPY.stageResult] })
     expect(stageFlow('SCREENING').step).toBe(1)
-    expect(stageFlow('SCREENING').headline).toBe('서류 통과')
-    expect(stageFlow('INTERVIEW')).toMatchObject({ step: 2, headline: '면접 진행 중' })
-    expect(stageFlow('OFFER')).toMatchObject({ step: 3, headline: '합격' })
-    expect(stageFlow('ACCEPTED').headline).toBe('합격')
-    expect(stageFlow('REJECTED').headline).toBe('불합격')
-    expect(stageFlow('WITHDRAWN').headline).toBe('불합격')
+    expect(stageFlow('SCREENING').headline).toBe(TEST_COPY.stageDocPass)
+    expect(stageFlow('INTERVIEW')).toMatchObject({ step: 2, headline: TEST_COPY.interviewing })
+    expect(stageFlow('OFFER')).toMatchObject({ step: 3, headline: TEST_COPY.passed })
+    expect(stageFlow('ACCEPTED').headline).toBe(TEST_COPY.passed)
+    expect(stageFlow('REJECTED').headline).toBe(TEST_COPY.failed)
+    expect(stageFlow('WITHDRAWN').headline).toBe(TEST_COPY.failed)
     expect(stageFlow('PREPARING').step).toBe(0)
   })
 
   it('locks the activity, offer, and calendar labels', () => {
-    expect(INTERVIEW_PREP).toBe('Bot으로 면접 준비')
-    expect(CALENDAR_ADD).toBe('일정 추가하기')
-    expect(OFFER_DECLINE).toBe('거절')
-    expect(OFFER_FAIL).toBe('잠시 뒤에 다시 보내 주세요.')
-    expect(OFFER_FAIL_LINE).toBe('메시지를 보내지 못했어요. 잠시 뒤에 다시 보내 주세요.')
-    expect(OFFER_EMPTY_ACTION).toBe('허브 프로필 다듬기')
+    expect(INTERVIEW_PREP).toBe(TEST_COPY.interviewPrep)
+    expect(CALENDAR_ADD).toBe(TEST_COPY.calendarAdd)
+    expect(OFFER_DECLINE).toBe(TEST_COPY.decline)
+    expect(OFFER_FAIL).toBe(TEST_COPY.offerFail)
+    expect(OFFER_FAIL_LINE).toBe(TEST_COPY.offerFailLine)
+    expect(OFFER_EMPTY_ACTION).toBe(TEST_COPY.offerEmptyAction)
   })
 
   it('lists five notification rows, the agent group, and the reference row', () => {
@@ -201,24 +205,24 @@ describe('my screen rules', () => {
       'notifyApplicationStage',
     ])
     expect(NOTIFICATION_ROWS.map((row) => row.label)).toEqual([
-      '마감 임박 공고',
-      '제안 받음',
-      '댓글과 답글',
-      'Bot 작업 완료',
-      '지원 상태 변경',
+      TEST_COPY.deadlineSoon,
+      TEST_COPY.offerReceived,
+      TEST_COPY.commentsReplies,
+      TEST_COPY.botTaskDone,
+      TEST_COPY.applicationStatusChanged,
     ])
-    expect(RESTORE_PURCHASES_LABEL).toBe('구매 복원')
+    expect(RESTORE_PURCHASES_LABEL).toBe(TEST_COPY.restorePurchases)
     expect(AGENT_TITLE).toBe('Bot')
-    expect(AGENT_NOTE).toBe('마이 › 서류와 북마크 공고를 Bot이 읽어서 이력서를 고쳐요. 끄면 매번 직접 첨부해야 해요.')
-    expect(REFERENCE_LABEL).toBe('참고 데이터 제공')
-    expect(REFERENCE_SUB).toBe('Bot을 쓰려면 켜 두어야 해요')
+    expect(AGENT_NOTE).toBe(TEST_COPY.agentNote)
+    expect(REFERENCE_LABEL).toBe(TEST_COPY.referenceLabel)
+    expect(REFERENCE_SUB).toBe(TEST_COPY.referenceSub)
   })
 
   it('stores light, dark, or system and resolves system from the device', () => {
     expect(THEME_CHOICES).toEqual([
-      { key: 'light', label: '라이트' },
-      { key: 'dark', label: '다크' },
-      { key: 'system', label: '시스템' },
+      { key: 'light', label: TEST_COPY.themeLight },
+      { key: 'dark', label: TEST_COPY.themeDark },
+      { key: 'system', label: TEST_COPY.themeSystem },
     ])
     expect(themeMode('light', 'dark')).toBe('light')
     expect(themeMode('dark', 'light')).toBe('dark')
@@ -231,27 +235,27 @@ describe('my screen rules', () => {
   })
 
   it('names the company on the hide row', () => {
-    expect(hideCompanyLabel('모아페이')).toBe('모아페이 사람에게 숨기기')
-    expect(hideCompanyLabel('')).toBe('지금 다니는 회사 사람에게 숨기기')
+    expect(hideCompanyLabel(TEST_COPY.moapay)).toBe(TEST_COPY.hideFromMoapay)
+    expect(hideCompanyLabel('')).toBe(TEST_COPY.hideFromCurrentCompany)
   })
 
   it('says withdrawal does not cancel the store subscription', () => {
-    expect(WITHDRAW_BODY).toBe('30일 안에 다시 로그인하면 복구돼요. 구독은 스토어에서 따로 해지해 주세요.')
+    expect(WITHDRAW_BODY).toBe(TEST_COPY.withdrawBody)
   })
 
   it('keeps a project heading on the preview', () => {
-    expect(PREVIEW_HEADINGS).toEqual(['경력', '프로젝트', '기술 스택'])
+    expect(PREVIEW_HEADINGS).toEqual([TEST_COPY.career, TEST_COPY.projects, TEST_COPY.skillStack])
   })
 
   it('joins a push document to its posting', () => {
     expect(
       pushCardLines(
-        { title: '허브 프로필' },
-        { company: '모아페이', title: '백엔드 엔지니어', fitScore: 86 },
+        { title: TEST_COPY.hubProfile },
+        { company: TEST_COPY.moapay, title: TEST_COPY.backendEngineer, fitScore: 86 },
       ),
-    ).toEqual({ title: '백엔드 엔지니어', company: '모아페이', score: '8.6', doc: '허브 프로필' })
-    expect(pushCardLines({ title: '허브 프로필' }, null)).toEqual({
-      title: '허브 프로필',
+    ).toEqual({ title: TEST_COPY.backendEngineer, company: TEST_COPY.moapay, score: '8.6', doc: TEST_COPY.hubProfile })
+    expect(pushCardLines({ title: TEST_COPY.hubProfile }, null)).toEqual({
+      title: TEST_COPY.hubProfile,
       company: '',
       score: '',
       doc: '',
@@ -261,9 +265,9 @@ describe('my screen rules', () => {
 
 describe('setting rows', () => {
   it('names a setting row by its value, with a short name where the value alone is unclear', () => {
-    expect(careerRowLabel('everyone')).toBe('커리어 상태 모두 공개')
-    expect(contactRowLabel('accepted')).toBe('연락처는 제안 수락한 사람만')
-    expect(toneRowLabel('그대로')).toBe('말투 그대로')
-    expect(themeRowLabel('시스템')).toBe('시스템 테마')
+    expect(careerRowLabel('everyone')).toBe(TEST_COPY.careerStatusPublic)
+    expect(contactRowLabel('accepted')).toBe(TEST_COPY.contactAcceptedOnly)
+    expect(toneRowLabel(TEST_COPY.asIs)).toBe(TEST_COPY.toneAsIs)
+    expect(themeRowLabel(TEST_COPY.themeSystem)).toBe(TEST_COPY.systemTheme)
   })
 })

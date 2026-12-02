@@ -1,3 +1,5 @@
 import { lazyTab } from '@/shared/navigation'
 
-export default lazyTab(() => import('@/screens/my/my-screen'))
+const MyTab = lazyTab(() => import('@/screens/my/my-screen'))
+
+export default MyTab

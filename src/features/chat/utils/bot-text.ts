@@ -1,23 +1,7 @@
-export type BotTextBlock =
-  | { kind: 'paragraph'; text: string }
-  | { kind: 'list'; items: string[] }
-  | { kind: 'bullets'; items: string[] }
-  | { kind: 'ordered'; items: string[] }
-  | { kind: 'link'; label: string; route: string; tail: string }
-  | { kind: 'heading'; level: 1 | 2; text: string }
-  | { kind: 'sub'; text: string; route?: string }
-  | TableBlock
+import type { BotTextBlock } from '../types'
+import { BOT_TEXT_HEADING, BOT_TEXT_LINE, BOT_TEXT_TABLE_BODY_OFFSET } from '../constants'
 
-export type TableBlock = { kind: 'table'; head: string[]; rows: string[][] }
-
-const LIST_LINE = /^\s*[-*]\s+(.*\S)\s*$/
-const BULLET_LINE = /^\s*•\s+(.*\S)\s*$/
-const LINK_LINE = /^\[([^\]]+)\]\((\/[^)\s]*)\)(.*)$/
-const ORDERED_LINE = /^\s*\d+[.)]\s+(.*\S)\s*$/
-const HEADING_LINE = /^(#{1,6})\s+(.*\S)\s*$/
-const SUB_LINE = /^>\s+(.*\S)\s*$/
-const TABLE_LINE = /^\s*\|.*\|\s*$/
-const TABLE_RULE = /^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$/
+const { LIST_LINE, BULLET_LINE, LINK_LINE, ORDERED_LINE, HEADING_LINE, SUB_LINE, TABLE_LINE, TABLE_RULE } = BOT_TEXT_LINE
 
 const cellsOf = (line: string) =>
   line
@@ -33,7 +17,7 @@ export const splitBotText = (text: string): BotTextBlock[] => {
     const line = lines[at]!
     if (TABLE_LINE.test(line) && TABLE_RULE.test(lines[at + 1] ?? '')) {
       const rows: string[][] = []
-      let end = at + 2
+      let end = at + BOT_TEXT_TABLE_BODY_OFFSET
       while (TABLE_LINE.test(lines[end] ?? '')) rows.push(cellsOf(lines[end++]!))
       blocks.push({ kind: 'table', head: cellsOf(line), rows })
       at = end - 1
@@ -41,7 +25,7 @@ export const splitBotText = (text: string): BotTextBlock[] => {
     }
     const heading = HEADING_LINE.exec(line)
     if (heading) {
-      blocks.push({ kind: 'heading', level: heading[1]!.length < 3 ? 1 : 2, text: heading[2]! })
+      blocks.push({ kind: 'heading', level: heading[1]!.length < BOT_TEXT_HEADING.minorFrom ? BOT_TEXT_HEADING.major : BOT_TEXT_HEADING.minor, text: heading[2]! })
       continue
     }
     const sub = SUB_LINE.exec(line)?.[1]
@@ -70,3 +54,6 @@ export const splitBotText = (text: string): BotTextBlock[] => {
   }
   return blocks
 }
+
+export const markedLines = (block: BotTextBlock): string[] =>
+  block.kind === 'paragraph' || block.kind === 'heading' ? [block.text] : block.kind === 'ordered' || block.kind === 'bullets' || block.kind === 'list' ? block.items : []

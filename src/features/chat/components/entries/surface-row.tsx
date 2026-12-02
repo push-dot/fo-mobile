@@ -1,11 +1,11 @@
-import { A2uiSurface, type A2uiLocal } from '@/shared/components'
-import { useChatWaiting } from '../../hooks'
-import { answerSurface } from '../../stores'
-import type { SurfaceItem } from '../../utils/surface'
+import A2uiSurface from '../a2ui-surface'
+import { useAnswerSurface, useChatWaiting } from '../../hooks'
 import Appear from '../motion'
+import type { SurfaceRowProps } from '../../types'
 
-const SurfaceRow = ({ chatId, item, onLocal }: { chatId: string; item: SurfaceItem; onLocal?: (item: SurfaceItem, action: A2uiLocal) => void }) => {
+const SurfaceRow = ({ chatId, item, onLocal }: SurfaceRowProps) => {
   const waiting = useChatWaiting(chatId)
+  const answerSurface = useAnswerSurface()
   return (
     <Appear>
       <A2uiSurface

@@ -1,21 +1,10 @@
-import { CAREER_STATUSES, JOB_CATEGORIES, type CareerStatus, type JobCategory, type Profile, type ProfileFilters, type Tenure } from '@push/api-client'
-
-export type Explore = NonNullable<ProfileFilters['explore']>
-export type SheetFilters = { tenure: Tenure[]; status: CareerStatus[]; explore: Explore | null }
-
-export const EMPTY_SHEET: SheetFilters = { tenure: [], status: [], explore: 'recommended' }
+import { CAREER_STATUSES, JOB_CATEGORIES, type CareerStatus, type JobCategory, type Profile, type Tenure } from '@push/api-client'
+import { profilePath } from '@/shared/navigation/routes'
+import { JOINER, NEWCOMER, TENURE_BUCKET_MAX as MAX, TENURE_CHIPS, TENURE_SUFFIX } from '../constants'
+import type { CountTemplate, LabeledOption, SheetFilters, TenureChip } from '../types'
 
 export const tenureOf = (years: number): Tenure =>
-  years <= 0 ? '0' : years <= 2 ? '1-2' : years <= 5 ? '3-5' : years <= 9 ? '6-9' : '10+'
-
-export const TENURE_CHIPS: { label: string; keys: Tenure[] }[] = [
-  { label: '0–2년', keys: ['0', '1-2'] },
-  { label: '3–5년', keys: ['3-5'] },
-  { label: '6–9년', keys: ['6-9'] },
-  { label: '10년+', keys: ['10+'] },
-]
-
-type TenureChip = (typeof TENURE_CHIPS)[number]
+  years <= 0 ? '0' : years <= MAX.junior ? '1-2' : years <= MAX.mid ? '3-5' : years <= MAX.senior ? '6-9' : '10+'
 
 export const tenureChipOn = (tenure: Tenure[], chip: TenureChip) => chip.keys.every((k) => tenure.includes(k))
 
@@ -27,28 +16,27 @@ const pickedTenureChips = (tenure: Tenure[]) => TENURE_CHIPS.filter((chip) => ch
 export const appliedCount = (f: SheetFilters) => pickedTenureChips(f.tenure).length + f.status.length + (f.explore === 'recommended' ? 0 : 1)
 
 export const proposalSubtitle = (p: Pick<Profile, 'jobCategory' | 'tenureYears' | 'careerStatus'>) =>
-  [careerLine(p), CAREER_STATUSES.find((s) => s.key === p.careerStatus)?.label].filter(Boolean).join(' · ')
+  [careerLine(p), CAREER_STATUSES.find((s) => s.key === p.careerStatus)?.label].filter(Boolean).join(JOINER)
 
 export const filterSummary = (f: SheetFilters) =>
   [...pickedTenureChips(f.tenure), ...CAREER_STATUSES.filter((s) => f.status.includes(s.key))]
     .map((x) => x.label)
-    .join(' · ')
+    .join(JOINER)
 
-export const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
-
-const label = <K extends string>(list: { key: K; label: string }[], k: K) => list.find((x) => x.key === k)?.label ?? k
+const label = <K extends string>(list: LabeledOption<K>[], k: K) => list.find((x) => x.key === k)?.label ?? k
 
 export const categoryLabel = (k: JobCategory) => label(JOB_CATEGORIES, k)
 export const statusLabel = (k: CareerStatus) => label(CAREER_STATUSES, k)
 
 export const careerLine = (p: Pick<Profile, 'jobCategory' | 'tenureYears'>) =>
-  [p.jobCategory && categoryLabel(p.jobCategory), p.tenureYears == null ? null : p.tenureYears === 0 ? '신입' : `${p.tenureYears}년차`]
+  [p.jobCategory && categoryLabel(p.jobCategory), p.tenureYears == null ? null : p.tenureYears === 0 ? NEWCOMER : `${p.tenureYears}${TENURE_SUFFIX}`]
     .filter(Boolean)
-    .join(' · ')
+    .join(JOINER)
 
-export const profileQuery = (category: JobCategory[], f: SheetFilters): ProfileFilters => ({
-  category,
-  explore: f.explore ?? undefined,
-  tenure: f.tenure,
-  status: f.status,
-})
+export const toggleExplore = (f: SheetFilters, key: SheetFilters['explore']): SheetFilters => ({ ...f, explore: f.explore === key ? null : key })
+
+export const exploreLabel = (key: string, label: string, sent: number | undefined) => (key === 'offers' && sent !== undefined ? `${label} ${sent}` : label)
+
+export const countLabel = (template: CountTemplate, count: number) => `${template.head}${count}${template.tail}`
+
+export const profileWebPath = (id: string) => profilePath(encodeURIComponent(id))

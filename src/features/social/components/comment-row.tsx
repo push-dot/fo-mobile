@@ -1,26 +1,27 @@
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { Comment } from '@push/api-client'
-import { Text } from '../../../shared/components'
-import { postAuthor, timeAgo } from '../utils'
+import { Avatar, Text } from '@/shared/components'
+import { timeAgo } from '@/shared/utils'
+import { AVATAR_SIZE, REPLY_INDENT, REPLY_LABEL, COMMENT_ROW_LAYOUT } from '../constants'
+import { authorInitial, postAuthor } from '../utils/post-author'
 import AuthorName from './author-name'
-import Avatar from './avatar'
+import type { CommentRowProps } from '../types'
 
-const CommentRow = ({ comment, reply, onReply }: { comment: Comment; reply: boolean; onReply: () => void }) => {
+const CommentRow = ({ comment, reply, onReply }: CommentRowProps) => {
   const author = postAuthor(comment.author)
   return (
     <View style={[styles.row, reply && styles.reply]}>
-      <Avatar author={author} size={32} />
+      <Avatar initial={authorInitial(author)} url={author.avatarUrl} square={author.company} size={AVATAR_SIZE.comment} />
       <View style={styles.body}>
         <AuthorName author={author} v="c1">
           <Text v="c1" color="t3">
-            {timeAgo(comment.createdAt)}
+            {timeAgo(comment.createdAt, new Date())}
           </Text>
         </AuthorName>
         <Text v="b2">{comment.body}</Text>
-        <Pressable accessibilityRole="button" onPress={onReply} hitSlop={12} style={styles.replyButton}>
+        <Pressable accessibilityRole="button" onPress={onReply} hitSlop={COMMENT_ROW_LAYOUT.pressableHitSlop} style={styles.replyButton}>
           <Text v="c2" color="t3" weight="600">
-            답글 달기
+            {REPLY_LABEL}
           </Text>
         </Pressable>
       </View>
@@ -30,7 +31,7 @@ const CommentRow = ({ comment, reply, onReply }: { comment: Comment; reply: bool
 
 const styles = StyleSheet.create((theme) => ({
   row: { flexDirection: 'row', gap: theme.spacing[3], marginLeft: 0, marginBottom: theme.spacing[4] },
-  reply: { marginLeft: 42 },
+  reply: { marginLeft: REPLY_INDENT },
   body: { flex: 1, gap: theme.spacing[1] },
   replyButton: { alignSelf: 'flex-start' },
 }))
