@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-
-type Row = { id: string; title: string }
-type Listed = { data: Row[]; page: { total?: number } }
+import { TEST_COPY } from './constants'
+import type { TestListed as Listed } from './types'
 
 const fetchJson = async <T>(path: string, init?: RequestInit) => {
   const { mockFetch } = await import('../server')
@@ -25,34 +24,34 @@ describe('mock data drawn on the design boards', () => {
     expect(list.page.total).toBe(list.data.length)
   })
 
-  it('shows the long titles only in the home 새로 올라온 공고 section', async () => {
+  it('shows the long titles only in the home latest postings section', async () => {
     const home = await fetchJson<Listed>('postings?sort=latest&limit=10')
-    expect(home.data[0]?.title).toBe('백엔드 엔지니어 (Kotlin·Spring) · 결제 플랫폼팀')
+    expect(home.data[0]?.title).toBe(TEST_COPY.latestTitle)
     const list = await fetchJson<Listed>('postings?sort=latest&limit=20')
-    expect(list.data[0]?.title).toBe('백엔드 엔지니어 (Kotlin·Spring)')
+    expect(list.data[0]?.title).toBe(TEST_COPY.listTitle)
   })
 
-  it('orders 마감 임박 like the board', async () => {
+  it('orders closing-soon like the board', async () => {
     const list = await fetchJson<Listed>('postings?sort=deadline&deadlineWithin=7')
     expect(list.data.map((p) => p.id).slice(0, 4)).toEqual(['p2', 'p3', 'p5', 'p6'])
   })
 
-  it('searches ‘백엔드’ with the board totals and row order', async () => {
-    const found = await fetchJson<Listed>('search?q=백엔드&type=postings')
+  it('searches the board query with the board totals and row order', async () => {
+    const found = await fetchJson<Listed>(`search?q=${TEST_COPY.backend}&type=postings`)
     expect(found.page.total).toBe(24)
     expect(found.data.map((p) => p.id)).toEqual(['p1', 'p9', 'p10', 'p3', 'p11', 'p12'])
-    expect(found.data[3]?.title).toBe('서버·백엔드 개발자 (Go)')
-    const people = await fetchJson<Listed>('search?q=백엔드&type=people')
+    expect(found.data[3]?.title).toBe(TEST_COPY.boardTitle)
+    const people = await fetchJson<Listed>(`search?q=${TEST_COPY.backend}&type=people`)
     expect(people.page.total).toBe(8)
     expect(people.data).toHaveLength(4)
-    expect((await fetchJson<Listed>('search?q=백엔드&type=posts')).data).toHaveLength(4)
-    expect((await fetchJson<Listed>('search?q=데브옵스 인턴&type=postings')).page.total).toBe(0)
+    expect((await fetchJson<Listed>(`search?q=${TEST_COPY.backend}&type=posts`)).data).toHaveLength(4)
+    expect((await fetchJson<Listed>(`search?q=${TEST_COPY.noHit}&type=postings`)).page.total).toBe(0)
   })
 
   it('counts every search tab without opening it, with the same totals the tabs report', async () => {
     const counts = (q: string) => fetchJson<{ data: Record<'postings' | 'people' | 'posts', number> }>(`search/counts?q=${encodeURIComponent(q)}`)
-    expect((await counts('백엔드')).data).toEqual({ postings: 24, people: 8, posts: 13 })
-    const q = 'ㅂㅇㄷ'
+    expect((await counts(TEST_COPY.backend)).data).toEqual({ postings: 24, people: 8, posts: 13 })
+    const q = TEST_COPY.initials
     const totals = await Promise.all(
       (['postings', 'people', 'posts'] as const).map(async (type) => [type, (await fetchJson<Listed>(`search?q=${q}&type=${type}`)).page.total]),
     )
@@ -79,7 +78,7 @@ describe('mock data drawn on the design boards', () => {
     expect((await verify('482915')).data).toMatchObject({ created: true, accessToken: expect.any(String) })
   })
 
-  it('leaves no 오늘 notifications after 모두 읽음', async () => {
+  it('leaves no today notifications after read-all', async () => {
     const { mockFetch } = await import('../server')
     await mockFetch('http://x/api/v1/me/notifications/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ all: true }) })
     const list = await fetchJson<{ data: { id: string }[] }>('me/notifications')

@@ -1,8 +1,10 @@
 import type { Offer, Profile } from '@push/api-client'
-import { tenureOf } from '../features/hub/utils/filters'
+import { tenureOf } from '@/features/hub/utils/filters'
 import { searchHangul } from '@push/shared'
+import { HUB_COPY, HUB_PROFILES, MOCK_ME_NAME } from './constants'
 import { blockedViewer, following, myProfile } from './me'
 import { MOCK_USER_ID, mock, page } from './server'
+import type { MockOfferBody } from './types'
 
 const base = (p: Pick<Profile, 'userId' | 'displayName' | 'headline' | 'tenureYears' | 'careerStatus'> & Partial<Profile>): Profile => ({
   avatarUrl: null,
@@ -17,43 +19,14 @@ const base = (p: Pick<Profile, 'userId' | 'displayName' | 'headline' | 'tenureYe
   ...p,
 })
 
-export const profiles: Profile[] = [
-  base({ userId: 'u-taeyoon', displayName: '김태윤', headline: '결제 시스템을 만드는 백엔드 개발자', tenureYears: 5, careerStatus: 'seeking', skills: ['Kotlin', 'Spring Boot', 'Kafka'], followerCount: 128 }),
-  base({
-    userId: 'u2',
-    displayName: '이하은',
-    headline: 'React로 사용자 경험을 다듬어요',
-    tenureYears: 4,
-    careerStatus: 'seeking',
-    verifiedCompany: { name: '누리클라우드' },
-    intro: '커머스와 SaaS 제품에서 프론트엔드를 맡아 왔어요. 디자인 시스템을 만들고, 느린 화면을 빠르게 바꾸는 일을 좋아해요.',
-    careers: [
-      { company: '누리클라우드', role: '프론트엔드 개발자', startedOn: '2023-03-01', endedOn: null, description: '관리자 콘솔을 Next.js로 옮기고 디자인 시스템을 만들었어요.' },
-      { company: '하루랩스', role: '웹 개발자', startedOn: '2021-07-01', endedOn: '2023-02-28', description: '' },
-    ],
-    skills: ['React', 'TypeScript', 'Next.js', 'Zustand', 'Storybook'],
-    followerCount: 128,
-    followingCount: 42,
-    postCount: 15,
-  }),
-  base({ userId: 'u3', displayName: '박도윤', headline: 'SwiftUI로 앱을 만드는 iOS 개발자', tenureYears: 3, careerStatus: 'feedback', skills: ['Swift', 'SwiftUI'] }),
-  base({ userId: 'u4', displayName: '최지우', headline: '데이터 파이프라인 · Spark · Airflow', tenureYears: 5, careerStatus: 'seeking', skills: ['Spark', 'Airflow', 'Python'] }),
-  base({ userId: 'u5', displayName: '정민재', headline: '쿠버네티스 운영이 즐거운 DevOps', tenureYears: 4, careerStatus: 'satisfied', skills: ['Kubernetes', 'AWS'] }),
-  base({ userId: 'u6', displayName: '한서연', headline: '실험으로 증명하는 프로덕트 디자이너', jobCategory: 'design', tenureYears: 6, careerStatus: 'seeking', skills: ['Figma'] }),
-  base({ userId: 'u7', displayName: '오지훈', headline: '추천 랭킹을 고민하는 데이터 분석가', jobCategory: 'data', tenureYears: 2, careerStatus: 'feedback', skills: ['SQL', 'Python'] }),
-  base({ userId: 'u8', displayName: '윤채원', headline: '0→1 서비스를 기획하는 PM', jobCategory: 'plan', tenureYears: 8, careerStatus: 'satisfied' }),
-  base({ userId: 'u9', displayName: '강현우', headline: '퍼포먼스 마케팅과 그로스 실험', jobCategory: 'marketing', tenureYears: 3, careerStatus: 'seeking' }),
-  base({ userId: 'u10', displayName: '서지민', headline: 'B2B SaaS 세일즈를 이끌어요', jobCategory: 'sales', tenureYears: 11, careerStatus: 'satisfied' }),
-  base({ userId: 'u11', displayName: '임도현', headline: 'Go로 트래픽을 견디는 서버를 만들어요', tenureYears: 7, careerStatus: 'seeking', skills: ['Go', 'gRPC'] }),
-  base({ userId: 'u12', displayName: '문예린', headline: 'ML 모델을 서비스로 옮기는 엔지니어', jobCategory: 'data', tenureYears: 1, careerStatus: 'seeking', skills: ['PyTorch'] }),
-]
+export const profiles: Profile[] = HUB_PROFILES.map(base)
 
 const offers = new Map<string, Offer>()
 const sentOffer = (to: Profile): Offer => ({
   id: `o-${to.userId}`,
-  sender: { id: MOCK_USER_ID, displayName: '김서준', avatarUrl: null, companyName: null, headline: '' },
+  sender: { id: MOCK_USER_ID, displayName: MOCK_ME_NAME, avatarUrl: null, companyName: null, headline: '' },
   recipient: { id: to.userId, displayName: to.displayName, avatarUrl: to.avatarUrl, companyName: null, headline: to.headline },
-  message: '가볍게 커피챗 나눠 보고 싶어요.',
+  message: HUB_COPY.offerMessage,
   posting: null,
   status: 'SENT',
   readAt: null,
@@ -62,7 +35,7 @@ const sentOffer = (to: Profile): Offer => ({
 for (const id of ['u7', 'u8', 'u9']) offers.set(id, sentOffer(profiles.find((p) => p.userId === id)!))
 
 const csv = (q: URLSearchParams, k: string) => q.get(k)?.split(',').filter(Boolean) ?? []
-const notFound = { status: 404, body: { error: { code: 'NOT_FOUND', message: '프로필을 찾지 못했어요.' } } }
+const notFound = { status: 404, body: { error: { code: 'NOT_FOUND', message: HUB_COPY.notFound } } }
 
 mock('GET', 'profiles', ({ query }) => {
   let list = profiles
@@ -90,15 +63,15 @@ mock('GET', 'profiles/:userId', ({ params }) => {
 mock('POST', 'profiles/:userId/offer', ({ params, body }) => {
   const p = profiles.find((x) => x.userId === params.userId)
   if (!p) return notFound
-  const { message, postingId } = (body ?? {}) as { message?: string; postingId?: string }
+  const { message, postingId } = (body ?? {}) as MockOfferBody
   if (!message?.trim() || message.length > 500)
-    return { status: 400, body: { error: { code: 'VALIDATION_FAILED', message: '메시지는 1–500자로 써 주세요.' } } }
+    return { status: 400, body: { error: { code: 'VALIDATION_FAILED', message: HUB_COPY.messageLength } } }
   if (blockedViewer(p.userId))
     return { status: 403, body: { error: { code: 'BLOCKED', message: 'this user is not accepting offers from you' } } }
-  if (offers.has(p.userId)) return { status: 409, body: { error: { code: 'CONFLICT', message: '이미 제안을 보냈어요.' } } }
+  if (offers.has(p.userId)) return { status: 409, body: { error: { code: 'CONFLICT', message: HUB_COPY.alreadySent } } }
   const offer: Offer = {
     id: `o-${p.userId}`,
-    sender: { id: MOCK_USER_ID, displayName: '나', avatarUrl: null, companyName: null, headline: '' },
+    sender: { id: MOCK_USER_ID, displayName: HUB_COPY.me, avatarUrl: null, companyName: null, headline: '' },
     recipient: { id: p.userId, displayName: p.displayName, avatarUrl: p.avatarUrl, companyName: null, headline: p.headline },
     message,
     posting: null,

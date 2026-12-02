@@ -1,43 +1,24 @@
 import { router } from 'expo-router'
 import { Pressable, ScrollView, View } from 'react-native'
-import { careerLabel } from '@push/shared'
-import { botChatPath, openPostingBot } from '@/features/bots'
+import { useOpenPostingBot } from '@/features/bots'
 import { postingShareMessage, useToggleBookmark } from '@/features/jobs'
-import {
-  APPLICATION_LOAD_FAILED,
-  AppliedFitCard,
-  appliedFit,
-  INTERVIEW_PREP,
-  ListSkeleton,
-  Empty,
-  emptyCta,
-  Logo,
-  RETRY_LABEL,
-  PostingSection,
-  postingTitleLines,
-  StageTracker,
-  useApplication,
-  useDocuments,
-  useMyApplications,
-  usePostingDetail,
-  EMPLOYMENT_TYPES,
-  workConditionLines,
-} from '@/features/my'
+import { APPLICATION_COPY, APPLICATION_LOAD_FAILED, APPLICATION_LOGO, appliedDocumentId, descriptionLines, postingBadges, postingConditions, SOURCE_LINK_ICON, sourceLinkLabel, AppliedFitCard, appliedFit, INTERVIEW_PREP, ListSkeleton, Empty, emptyCta, Logo, RETRY_LABEL, PostingSection, postingTitleLines, StageTracker, useApplication, useDocuments, useMyApplication, usePostingDetail } from '@/features/my'
 import { CtaBar, Badge, Button, Icon, Text, HeaderSpacer, NativeTopBar } from '@/shared/components'
-import { openBrowser, shareMessage } from '@/shared/infrastructure'
+import { openBrowser, shareMessage, WEB_BASE_URL } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
+import { botChatPath, pushDocPath } from '@/shared/navigation/routes'
+import type { ApplicationDetailScreenProps } from './types'
+import { APPLICATION_DETAIL_SCREEN_LAYOUT, ACTION_ICON } from './constants'
 
-const ApplicationDetailScreen = ({ id }: { id: string }) => {
-  const { data, isLoading } = useMyApplications()
-  const item = data?.data.find((a) => a.id === id)
+const ApplicationDetailScreen = ({ id }: ApplicationDetailScreenProps) => {
+  const openPostingBot = useOpenPostingBot()
+  const { data: item, isLoading } = useMyApplication(id)
   const detailQuery = useApplication(id)
   const { data: detail, isLoading: detailLoading } = detailQuery
   const { data: p } = usePostingDetail(item?.jobId)
   const docs = useDocuments()
   const toggleBookmark = useToggleBookmark()
-  const docId = docs.data?.data.find((d) => d.applicationId === id)?.id ?? detail?.fit?.documentId
-  const career = p ? careerLabel(p) : null
-  const employment = EMPLOYMENT_TYPES.find((t) => t.key === p?.employmentType)?.label
+  const docId = appliedDocumentId(docs.data?.data, id, detail?.fit?.documentId)
   const fit = appliedFit(item?.fitScore, detail?.fit)
 
   return (
@@ -45,8 +26,8 @@ const ApplicationDetailScreen = ({ id }: { id: string }) => {
       <NativeTopBar
         onBack={() => router.back()}
         actions={[
-          { icon: 'bookmark', label: p?.bookmarked ? '북마크 해제' : '북마크', active: p?.bookmarked, disabled: !p, onPress: () => p && toggleBookmark(p) },
-          { icon: 'share', label: '공유', disabled: !p, onPress: () => p && void shareMessage({ message: postingShareMessage(p.id, p) }) },
+          { icon: ACTION_ICON.bookmark, label: p?.bookmarked ? APPLICATION_COPY.unbookmark : APPLICATION_COPY.bookmark, active: p?.bookmarked, disabled: !p, onPress: () => p && toggleBookmark(p) },
+          { icon: ACTION_ICON.share, label: APPLICATION_COPY.share, disabled: !p, onPress: () => p && void shareMessage({ message: postingShareMessage(WEB_BASE_URL, p.id, p) }) },
         ]}
       />
       {isLoading || detailLoading ? (
@@ -66,7 +47,7 @@ const ApplicationDetailScreen = ({ id }: { id: string }) => {
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <View style={styles.header}>
             <View style={styles.companyRow}>
-              <Logo name={item.company} size={44} />
+              <Logo name={item.company} size={APPLICATION_LOGO} />
               <Text v="b2" weight="700">
                 {item.company}
               </Text>
@@ -76,9 +57,9 @@ const ApplicationDetailScreen = ({ id }: { id: string }) => {
             </Text>
             {p ? (
               <View style={styles.badges}>
-                <Badge label={p.location} />
-                {career ? <Badge label={career === '신입' ? career : `경력 ${career}`} /> : null}
-                {employment ? <Badge label={employment} /> : null}
+                {postingBadges(p).map((label) => (
+                  <Badge key={label} label={label} />
+                ))}
               </View>
             ) : null}
           </View>
@@ -86,27 +67,21 @@ const ApplicationDetailScreen = ({ id }: { id: string }) => {
           {fit ? <AppliedFitCard fit={fit} onPress={() => openPostingBot(item.jobId)} /> : null}
           {p ? (
             <>
-              <PostingSection
-                title="하는 일"
-                items={p.description
-                  .split('\n')
-                  .map((s) => s.trim())
-                  .filter(Boolean)}
-              />
-              <PostingSection title="자격 요건" items={p.requirements} />
-              <PostingSection title="우대 사항" items={p.preferred ?? []} />
-              <PostingSection title="근무 조건" items={workConditionLines(p.workConditions)} />
+              <PostingSection title={APPLICATION_COPY.duties} items={descriptionLines(p.description)} />
+              <PostingSection title={APPLICATION_COPY.requirements} items={p.requirements} />
+              <PostingSection title={APPLICATION_COPY.preferred} items={p.preferred ?? []} />
+              <PostingSection title={APPLICATION_COPY.conditions} items={postingConditions(p)} />
               {p.sourceUrl ? (
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => p.sourceUrl && void openBrowser(p.sourceUrl)}
                   style={styles.sourceLink}
                 >
-                  <Icon name="ext" size={14} color="t3" />
+                  <Icon name="ext" size={SOURCE_LINK_ICON} color="t3" />
                   <Text v="c1" weight="600" color="t3">
-                    원문 보기 · {item.company} 채용 사이트
+                    {sourceLinkLabel(item.company)}
                   </Text>
-                  <Icon name="chev" size={14} color="t3" />
+                  <Icon name="chev" size={SOURCE_LINK_ICON} color="t3" />
                 </Pressable>
               ) : null}
             </>
@@ -116,10 +91,10 @@ const ApplicationDetailScreen = ({ id }: { id: string }) => {
       {item ? (
         <CtaBar>
           <Button
-            label="지원한 서류"
+            label={APPLICATION_COPY.appliedDoc}
             variant="secondary"
             disabled={!docId}
-            onPress={() => docId && router.push(`/docs/push/${docId}`)}
+            onPress={() => docId && router.push(pushDocPath(docId))}
           />
           <Button
             label={INTERVIEW_PREP}
@@ -137,7 +112,7 @@ const styles = StyleSheet.create((theme) => ({
   content: {
     paddingTop: theme.spacing[1],
     paddingHorizontal: theme.spacing[5],
-    paddingBottom: 120,
+    paddingBottom: APPLICATION_DETAIL_SCREEN_LAYOUT.contentPaddingBottom,
     gap: theme.spacing[6],
   },
   header: { gap: theme.spacing[3] },

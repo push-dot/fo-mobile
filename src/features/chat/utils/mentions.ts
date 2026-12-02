@@ -1,13 +1,6 @@
 import { searchHangul } from '@push/shared'
-
-export type MentionItem = {
-  id: string
-  title: string
-  sub: string
-  kind: 'job' | 'doc' | 'link'
-  tag?: string
-}
-export type MentionGroup = { title: string; items: MentionItem[] }
+import { MENTION_LIST } from '../constants'
+import type { MentionGroup } from '../types'
 
 export const mentionQuery = (text: string): string | null => {
   const m = text.match(/(?:^|\s)@([^\s@]*)$/)
@@ -24,6 +17,6 @@ export const filterMentions = (groups: MentionGroup[], query: string) =>
     })
     .filter((g) => g.items.length > 0)
 
-const MENTION_RESERVE = 56 + 8 + 97
+export const mentionMaxHeight = (windowHeight: number, insetTop: number, below: number) => Math.max(MENTION_LIST.minHeight, windowHeight - insetTop - below - MENTION_LIST.reserve)
 
-export const mentionMaxHeight = (windowHeight: number, insetTop: number, below: number) => Math.max(160, windowHeight - insetTop - below - MENTION_RESERVE)
+export const startMention = (text: string) => (text && !/\s$/.test(text) ? `${text} @` : `${text}@`)

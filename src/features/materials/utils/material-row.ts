@@ -1,37 +1,31 @@
 import type { Attachment } from '@/features/bots'
-import { displayName } from '@/shared/utility/display-name'
-import type { LinkLabel, MadeBy, Material, MaterialKind, MaterialRowView, MaterialSection, MaterialsPage } from '../types'
+import { displayName } from '@/shared/utils'
+import { BATCHIM, DAY_MS, LINK_LABEL, PROFILE_HOSTS, ROW_COPY, SECTION_OF, SOON_DAYS } from '../constants'
+import type { MadeBy, Material, MaterialKind, MaterialRowView, MaterialsPage, MaterialSubFns } from '../types'
 
-const DAY = 24 * 60 * 60_000
-const SOON_DAYS = 7
+const C = ROW_COPY
 
-export const SECTION_OF: Record<MaterialKind, MaterialSection> = { file: 'doc', document: 'doc', posting: 'bookmark', link: 'link' }
-
-export const LINK_LABEL: Record<LinkLabel, string> = {
-  job: '채용 페이지',
-  github: 'GitHub',
-  portfolio: '포트폴리오',
-  blog: '블로그',
-  linkedin: 'LinkedIn',
-  other: '기타',
+export const hasBatchim = (word: string) => {
+  const code = word.charCodeAt(word.length - 1) - BATCHIM.base
+  return code >= 0 && code <= BATCHIM.last && code % BATCHIM.finals !== 0
 }
 
-export const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`
+export const monthDay = (d: Date) => `${d.getMonth() + 1}${C.monthSuffix}${d.getDate()}${C.daySuffix}`
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 
-export const daysBetween = (from: Date, to: Date) => Math.round((startOfDay(to) - startOfDay(from)) / DAY)
+export const daysBetween = (from: Date, to: Date) => Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS)
 
 export const deadlineLabel = (deadline: Date | null, now: Date): string => {
-  if (deadline === null) return '상시 채용'
+  if (deadline === null) return C.alwaysOpen
   const left = daysBetween(now, deadline)
-  return left >= 0 && left <= SOON_DAYS ? `마감 ${monthDay(deadline)}(D-${left})` : `마감 ${monthDay(deadline)}`
+  return left >= 0 && left <= SOON_DAYS ? `${C.deadline}${monthDay(deadline)}${C.dDay}${left}${C.closeParen}` : `${C.deadline}${monthDay(deadline)}`
 }
 
 export const madeByLabel = (madeBy: MadeBy): string => {
-  if (madeBy.by === 'user') return '직접 올림'
-  if (madeBy.bot === null) return 'Bot이 만듦'
-  return madeBy.bot.kind === 'push' ? `${madeBy.bot.name}이 만듦` : `${madeBy.bot.name} Bot이 만듦`
+  if (madeBy.by === 'user') return C.byUser
+  if (madeBy.bot === null) return C.byBot
+  return madeBy.bot.kind === 'push' ? `${madeBy.bot.name}${C.madeSuffix}` : `${madeBy.bot.name}${C.botMadeSuffix}`
 }
 
 const bareHost = (url: string) =>
@@ -42,8 +36,6 @@ const bareHost = (url: string) =>
     .split(/[/?#:]/)[0]!
     .replace(/^www\./i, '')
 
-const PROFILE_HOSTS = new Set(['github.com'])
-
 export const hostOf = (url: string) => {
   const host = bareHost(url)
   if (!PROFILE_HOSTS.has(host.toLowerCase())) return host
@@ -52,22 +44,19 @@ export const hostOf = (url: string) => {
 }
 
 export const materialTitle = (m: Material): string =>
-  m.kind === 'posting' ? `${m.company} · ${m.title}` : m.kind === 'link' ? hostOf(m.url) : m.kind === 'file' ? displayName(m.title) : m.title
+  m.kind === 'posting' ? `${m.company}${C.joiner}${m.title}` : m.kind === 'link' ? hostOf(m.url) : m.kind === 'file' ? displayName(m.title) : m.title
 
-const subOf = (m: Material, now: Date): string => {
-  switch (m.kind) {
-    case 'file':
-      return `${monthDay(m.updatedAt)} · ${madeByLabel(m.madeBy)}`
-    case 'document':
-      return `Push 프로필 · ${monthDay(m.updatedAt)}`
-    case 'posting':
-      return `공고 · ${deadlineLabel(m.deadline, now)} · 북마크 ${monthDay(m.bookmarkedAt)}`
-    case 'link':
-      return `링크 · ${LINK_LABEL[m.linkKind]} · ${monthDay(m.addedAt)} 추가`
-  }
+const SUB: MaterialSubFns = {
+  file: (m) => `${monthDay(m.updatedAt)}${C.joiner}${madeByLabel(m.madeBy)}`,
+  document: (m) => `${C.pushProfile}${C.joiner}${monthDay(m.updatedAt)}`,
+  posting: (m, now) => `${C.posting}${C.joiner}${deadlineLabel(m.deadline, now)}${C.joiner}${C.bookmark} ${monthDay(m.bookmarkedAt)}`,
+  link: (m) => `${C.link}${C.joiner}${LINK_LABEL[m.linkKind]}${C.joiner}${monthDay(m.addedAt)} ${C.added}`,
 }
 
-export const materialRow = (m: Material, now: Date): MaterialRowView => ({ title: materialTitle(m), sub: subOf(m, now) })
+export const materialRow = (m: Material, now: Date): MaterialRowView => ({
+  title: materialTitle(m),
+  sub: (SUB[m.kind] as (m: Material, now: Date) => string)(m, now),
+})
 
 export const toAttachment = (m: Material): Attachment => ({ kind: m.kind, id: m.id, title: materialTitle(m) })
 

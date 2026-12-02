@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable } from 'react-native'
-import type { MenuProps } from './menu-action'
+import type { MenuProps } from './types'
 import MenuAnchor from './menu-anchor'
 
 const Menu = ({ actions, accessibilityLabel, children, hitSlop }: MenuProps) => {

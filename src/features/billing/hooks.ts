@@ -1,247 +1,260 @@
-import { useSyncExternalStore } from 'react'
-import { Alert, Platform } from 'react-native'
+import { useEffect, useEffectEvent } from 'react'
+import { Alert } from 'react-native'
+import { useSessionUserId } from '@/features/auth'
 import {
-  fetchProducts,
-  finishTransaction,
-  getAvailablePurchases,
-  getPendingTransactionsIOS,
-  initConnection,
-  purchaseErrorListener,
-  purchaseUpdatedListener,
-  requestPurchase,
-  restorePurchases,
-  type Purchase,
-} from 'expo-iap'
-import { queryClient } from '@/providers/query-client'
-import { verifyPurchase } from './api/fetchers'
-import { IAP_DEFERRED_PRO_MESSAGE, IAP_FAILED_MESSAGE, IAP_OTHER_ACCOUNT_MESSAGE, IAP_PRODUCT_PRO, IAP_PRODUCT_TOPUP, IAP_PRODUCT_ULTRA } from './constants'
-import type { StorePurchase, SubscriptionProduct } from './types'
-import { androidOfferToken, outcomeFromCode, settlePurchase, settleRestored, verifyFailedMessage } from './utils/settle'
+  iapAvailablePurchases,
+  iapClaim,
+  iapConnect,
+  iapEnsureConnected,
+  iapFinish,
+  iapPendingTransactionsIOS,
+  iapPlatform,
+  iapRelease,
+  iapRequestPurchase,
+  iapRestorePurchases,
+  iapSubscriptionProducts,
+  type IapHandlers,
+  type IapPurchase,
+} from '@/shared/infrastructure'
+import { usePurchaseRecovery, useRefreshAccount, useVerifyPurchase } from './api/hooks'
+import { verifyBody } from './api/schemas'
+import {
+  IAP_CLOSE_BUTTONS,
+  IAP_DEFERRED_PRO_MESSAGE,
+  IAP_FAILED_MESSAGE,
+  IAP_MISSING_OFFER,
+  IAP_MISSING_TOKEN,
+  IAP_OTHER_ACCOUNT_MESSAGE,
+  IAP_PRODUCT_TOPUP,
+  PRODUCT_OF_PLAN,
+  PURCHASE_FLOW_KEY,
+} from './constants'
+import { useFlowState } from '@/shared/hooks/use-flow-state'
+import { usePurchaseStore } from './stores'
+import type {
+  Plan,
+  ProductType,
+  PurchaseContext,
+  PurchaseFlow,
+  PurchaseNotify,
+  ServerPlan,
+  SettleDeps,
+  StorePlatform,
+  StorePurchase,
+  SubscriptionProduct,
+} from './types'
+import {
+  androidOfferToken,
+  androidSubsRequest,
+  defersPlanChange,
+  errorCode,
+  iosSubsRequest,
+  isConsumable,
+  outcomeFromCode,
+  ownedByOtherAccount,
+  ownedOtherPlan,
+  planReplacement,
+  productRequest,
+  recoveredTopUp,
+  recoversTopUp,
+  showsDeferredNotice,
+  unsettledAndroid,
+  verifyFailedMessage,
+} from './utils'
 
-type Plan = 'PRO' | 'ULTRA'
+const newPurchaseFlow = (): PurchaseFlow => ({ sku: null, deferring: false })
 
-const PLAN_OF_PRODUCT: Record<string, Plan> = { [IAP_PRODUCT_PRO]: 'PRO', [IAP_PRODUCT_ULTRA]: 'ULTRA' }
-
-let pending = false
-const listeners = new Set<() => void>()
-const claimed = new Set<string>()
-let connecting: Promise<unknown> | null = null
-let started = false
-let lastSku: string | null = null
-let deferring = false
-let recovering: Promise<string[]> | null = null
-
-const setPending = (value: boolean) => {
-  pending = value
-  listeners.forEach((listener) => listener())
-}
-
-const claim = (purchase: StorePurchase) => {
+const settlePurchase = async <T extends StorePurchase>(purchase: T, deps: SettleDeps<T>) => {
   const token = purchase.purchaseToken
-  if (!token || claimed.has(token)) return false
-  claimed.add(token)
-  return true
+  if (!token) throw new Error(IAP_MISSING_TOKEN)
+  await deps.verify(verifyBody(deps.platform, purchase.productId, token))
+  await deps.finish(purchase, isConsumable(purchase.productId))
 }
 
-const release = (purchase: StorePurchase) => {
-  if (purchase.purchaseToken) claimed.delete(purchase.purchaseToken)
+const settleRestored = async <T extends StorePurchase>(purchases: T[], deps: SettleDeps<T>) => {
+  const errors: unknown[] = []
+  for (const purchase of purchases) {
+    if (!purchase.purchaseToken) continue
+    await settlePurchase(purchase, deps).catch((error: unknown) => errors.push(error))
+  }
+  if (errors.length) throw errors[0]
 }
 
-const deps = {
-  get platform() {
-    return Platform.OS === 'android' ? ('android' as const) : ('ios' as const)
-  },
-  verify: verifyPurchase,
-  finish: (purchase: Purchase, isConsumable: boolean) => finishTransaction({ purchase, isConsumable }),
-}
+const settleDeps = (ctx: PurchaseContext) => ({
+  platform: iapPlatform(),
+  verify: ctx.verify,
+  finish: iapFinish,
+})
 
-const refreshAccount = () => {
-  void queryClient.invalidateQueries({ queryKey: ['chat', 'account'] })
-}
+const setPending = (pending: boolean) => usePurchaseStore.setState({ pending })
 
-const CLOSE = [{ text: '닫기', style: 'cancel' as const }]
-
-const fail = (message: string) => {
-  if (!pending) return
+const fail = (ctx: PurchaseContext, message: string) => {
+  if (!usePurchaseStore.getState().pending) return
   setPending(false)
-  Alert.alert(message, undefined, CLOSE)
+  ctx.notify(message)
 }
 
-const report = (code?: string) => {
-  deferring = false
+const report = (ctx: PurchaseContext, code?: string) => {
+  ctx.flow.deferring = false
   const outcome = outcomeFromCode(code)
   if (outcome.kind === 'cancelled') return setPending(false)
-  if (outcome.kind === 'already-owned' && lastSku === IAP_PRODUCT_TOPUP) {
-    if (!pending) return
-    void recoverPurchases().then((settled) => (settled.includes(IAP_PRODUCT_TOPUP) ? setPending(false) : fail(IAP_FAILED_MESSAGE)))
+  if (recoversTopUp(outcome, ctx.flow.sku)) {
+    if (!usePurchaseStore.getState().pending) return
+    void ctx.recover().then((settled) => (recoveredTopUp(settled) ? setPending(false) : fail(ctx, IAP_FAILED_MESSAGE)))
     return
   }
-  fail(outcome.message ?? IAP_FAILED_MESSAGE)
+  fail(ctx, outcome.message ?? IAP_FAILED_MESSAGE)
 }
 
-const accept = async (purchase: Purchase) => {
+const accept = async (ctx: PurchaseContext, purchase: IapPurchase) => {
   if (purchase.purchaseState === 'pending') return setPending(false)
-  if (!purchase.purchaseToken) return fail(IAP_FAILED_MESSAGE)
-  if (!claim(purchase)) return
-  const deferred = deferring && purchase.productId in PLAN_OF_PRODUCT
-  if (deferred) deferring = false
+  if (!purchase.purchaseToken) return fail(ctx, IAP_FAILED_MESSAGE)
+  if (!iapClaim(purchase.purchaseToken)) return
+  const deferred = showsDeferredNotice(ctx.flow.deferring, purchase.productId)
+  if (deferred) ctx.flow.deferring = false
   try {
-    await settlePurchase(purchase, deps)
-    refreshAccount()
-    if (deferred) Alert.alert(IAP_DEFERRED_PRO_MESSAGE, undefined, CLOSE)
+    await settlePurchase(purchase, settleDeps(ctx))
+    ctx.refresh()
+    if (deferred) ctx.notify(IAP_DEFERRED_PRO_MESSAGE)
   } catch (error) {
-    fail(verifyFailedMessage(error))
+    fail(ctx, verifyFailedMessage(error))
   } finally {
-    release(purchase)
+    iapRelease(purchase.purchaseToken)
     setPending(false)
   }
 }
 
-const ready = () => {
-  if (!started) {
-    started = true
-    purchaseUpdatedListener(
-      (purchase) => {
-        void accept(purchase)
-      },
-      { dedupeTransactionIOS: false },
-    )
-    purchaseErrorListener((error) => report(error.code))
-  }
-  connecting ??= initConnection().catch((error: unknown) => {
-    connecting = null
-    throw error
-  })
-  return connecting
+const handlersOf = (ctx: PurchaseContext): IapHandlers => ({
+  onPurchase: (purchase) => {
+    void accept(ctx, purchase)
+  },
+  onError: (code) => report(ctx, code),
+})
+
+const requestPlanAndroid = async (ctx: PurchaseContext, sku: string, serverPlan: ServerPlan | undefined) => {
+  const products = await iapSubscriptionProducts(sku)
+  const token = androidOfferToken(Array.isArray(products) ? (products as SubscriptionProduct[]) : [], sku)
+  if (!token) throw new Error(IAP_MISSING_OFFER)
+  const owned = ownedOtherPlan(await iapAvailablePurchases(), sku)
+  if (ownedByOtherAccount(owned, serverPlan)) return fail(ctx, IAP_OTHER_ACCOUNT_MESSAGE)
+  ctx.flow.deferring = defersPlanChange(owned, sku)
+  await iapRequestPurchase(androidSubsRequest(sku, token, planReplacement(owned, sku)))
 }
 
-const buy = async (sku: string, type: 'in-app' | 'subs', serverPlan?: Plan | 'FREE') => {
-  if (pending) return
+const requestPlanIos = async (_ctx: PurchaseContext, sku: string) => {
+  await iapRequestPurchase(iosSubsRequest(sku))
+}
+
+const PLAN_REQUESTS: Record<StorePlatform, typeof requestPlanAndroid> = { android: requestPlanAndroid, ios: requestPlanIos }
+
+const PURCHASE_REQUESTS: Record<ProductType, typeof requestPlanAndroid> = {
+  'in-app': async (_ctx, sku) => {
+    await iapRequestPurchase(productRequest(sku))
+  },
+  subs: (ctx, sku, serverPlan) => PLAN_REQUESTS[iapPlatform()](ctx, sku, serverPlan),
+}
+
+const buy = async (ctx: PurchaseContext, sku: string, type: ProductType, serverPlan?: ServerPlan) => {
+  if (usePurchaseStore.getState().pending) return
   setPending(true)
-  lastSku = sku
-  deferring = false
+  ctx.flow.sku = sku
+  ctx.flow.deferring = false
   try {
-    await ready()
-    if (type === 'subs' && Platform.OS === 'android') {
-      const products = await fetchProducts({ skus: [sku], type: 'subs' })
-      const token = androidOfferToken(Array.isArray(products) ? (products as SubscriptionProduct[]) : [], sku)
-      if (!token) throw new Error('missing offer')
-      const owned = (await getAvailablePurchases()).find(
-        (p) => p.productId !== sku && p.productId in PLAN_OF_PRODUCT && p.purchaseState !== 'pending' && p.purchaseToken,
-      )
-      if (owned && PLAN_OF_PRODUCT[owned.productId] !== serverPlan) return fail(IAP_OTHER_ACCOUNT_MESSAGE)
-      const deferred = sku !== IAP_PRODUCT_ULTRA
-      const replacement = owned && {
-        purchaseToken: owned.purchaseToken,
-        subscriptionProductReplacementParams: {
-          oldProductId: owned.productId,
-          replacementMode: deferred ? ('deferred' as const) : ('charge-prorated-price' as const),
-        },
-      }
-      deferring = Boolean(owned && deferred)
-      await requestPurchase({
-        type: 'subs',
-        request: {
-          google: { skus: [sku], subscriptionOffers: [{ sku, offerToken: token }], ...replacement },
-        },
-      })
-      return
-    }
-    if (type === 'subs') {
-      await requestPurchase({ type: 'subs', request: { apple: { sku } } })
-      return
-    }
-    await requestPurchase({
-      type: 'in-app',
-      request: { apple: { sku }, google: { skus: [sku] } },
-    })
+    await iapConnect(handlersOf(ctx))
+    await PURCHASE_REQUESTS[type](ctx, sku, serverPlan)
   } catch (error) {
-    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined
-    report(code)
+    report(ctx, errorCode(error))
   }
 }
 
-const restoreAll = async () => {
-  const fresh: Purchase[] = []
+const restoreAll = async (ctx: PurchaseContext) => {
+  const fresh: IapPurchase[] = []
   try {
-    await ready()
-    await restorePurchases()
-    const purchases = await getAvailablePurchases()
+    await iapConnect(handlersOf(ctx))
+    await iapRestorePurchases()
+    const purchases = await iapAvailablePurchases()
     for (const purchase of purchases ?? []) {
-      if (claim(purchase)) fresh.push(purchase)
+      if (iapClaim(purchase.purchaseToken)) fresh.push(purchase)
     }
-    await settleRestored(fresh, deps)
+    await settleRestored(fresh, settleDeps(ctx))
   } catch (error) {
-    fail(verifyFailedMessage(error))
+    fail(ctx, verifyFailedMessage(error))
   } finally {
-    fresh.forEach(release)
-    refreshAccount()
+    fresh.forEach((purchase) => iapRelease(purchase.purchaseToken))
+    ctx.refresh()
     setPending(false)
   }
 }
 
-const settleQuietly = async (purchase: Purchase) => {
-  if (!claim(purchase)) return false
+const settleQuietly = async (ctx: PurchaseContext, purchase: IapPurchase) => {
+  if (!iapClaim(purchase.purchaseToken)) return false
   try {
-    await settlePurchase(purchase, deps)
+    await settlePurchase(purchase, settleDeps(ctx))
     return true
   } catch {
     return false
   } finally {
-    release(purchase)
+    iapRelease(purchase.purchaseToken)
   }
 }
 
-const unsettledPurchases = async (): Promise<Purchase[]> => {
-  if (Platform.OS === 'ios') return getPendingTransactionsIOS()
-  const purchases = await getAvailablePurchases()
-  return purchases.filter(
-    (purchase) =>
-      purchase.purchaseState !== 'pending' && 'isAcknowledgedAndroid' in purchase && purchase.isAcknowledgedAndroid === false,
-  )
+const UNSETTLED: Record<StorePlatform, () => Promise<IapPurchase[]>> = {
+  ios: () => iapPendingTransactionsIOS(),
+  android: async () => unsettledAndroid(await iapAvailablePurchases()),
 }
 
-const recoverOnce = async () => {
+const silent: PurchaseNotify = () => undefined
+
+const settleUnsettled = async (ctx: PurchaseContext, settled: string[]) => {
+  await iapEnsureConnected(handlersOf(ctx))
+  for (const purchase of await UNSETTLED[iapPlatform()]()) {
+    if (await settleQuietly(ctx, purchase)) settled.push(purchase.productId)
+  }
+}
+
+const recoverOnce = async (ctx: PurchaseContext) => {
   const settled: string[] = []
-  try {
-    await ready()
-    for (const purchase of await unsettledPurchases()) {
-      if (await settleQuietly(purchase)) settled.push(purchase.productId)
-    }
-  } catch {
-  }
-  if (settled.length) refreshAccount()
+  await settleUnsettled(ctx, settled).catch(() => undefined)
+  if (settled.length) ctx.refresh()
   return settled
 }
 
-export const recoverPurchases = () => {
-  recovering ??= recoverOnce().finally(() => {
-    recovering = null
-  })
-  return recovering
+const purchaseActions = (ctx: PurchaseContext) => ({
+  buyPlan: (plan: Plan, serverPlan: ServerPlan | undefined) => {
+    void buy(ctx, PRODUCT_OF_PLAN[plan], 'subs', serverPlan)
+  },
+  buyCredits: () => {
+    void buy(ctx, IAP_PRODUCT_TOPUP, 'in-app')
+  },
+  restore: () => {
+    if (usePurchaseStore.getState().pending) return
+    setPending(true)
+    void restoreAll(ctx)
+  },
+})
+
+const usePurchaseContext = (notify: PurchaseNotify): PurchaseContext => {
+  const verify = useVerifyPurchase().mutateAsync
+  const refresh = useRefreshAccount()
+  const fetchRecovery = usePurchaseRecovery()
+  const flow = useFlowState(PURCHASE_FLOW_KEY, newPurchaseFlow)
+  const quiet: PurchaseContext = { notify: silent, verify, refresh, flow, recover: () => fetchRecovery(() => recoverOnce(quiet)) }
+  return { ...quiet, notify }
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+const alertNotify: PurchaseNotify = (message) => Alert.alert(message, undefined, IAP_CLOSE_BUTTONS)
+
+export const usePurchaseActions = (notify: PurchaseNotify) => purchaseActions(usePurchaseContext(notify))
+
+export const usePersonalPurchase = () => ({ pending: usePurchaseStore((s) => s.pending), ...usePurchaseActions(alertNotify) })
+
+export const usePurchaseRecover = () => usePurchaseContext(silent).recover
+
+export const useRecoverPurchases = () => {
+  const recover = usePurchaseRecover()
+  const userId = useSessionUserId()
+  const onSignedIn = useEffectEvent(() => void recover())
+  useEffect(() => {
+    if (userId) onSignedIn()
+  }, [userId])
 }
-
-const getPending = () => pending
-
-const buyPlan = (plan: Plan, serverPlan: Plan | 'FREE' | undefined) => {
-  void buy(plan === 'PRO' ? IAP_PRODUCT_PRO : IAP_PRODUCT_ULTRA, 'subs', serverPlan)
-}
-
-const buyCredits = () => {
-  void buy(IAP_PRODUCT_TOPUP, 'in-app')
-}
-
-const restore = () => {
-  if (pending) return
-  setPending(true)
-  void restoreAll()
-}
-
-export const usePersonalPurchase = () => ({ pending: useSyncExternalStore(subscribe, getPending, getPending), buyPlan, buyCredits, restore })

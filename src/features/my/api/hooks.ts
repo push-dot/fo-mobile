@@ -1,227 +1,218 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
-import { Alert } from 'react-native'
-import { type CompanyVerification, type LinkKind, type MyPostsSort, type Offer, type Profile, type Settings, type UserMemory } from '@push/api-client'
-import { COMPANY_BADGE_FAILED, COMPANY_REMOVED, DAY, NEXT_EVENT_DAYS } from '../constants'
-import type { CalendarEvent, PickedFile } from '../types'
-import { askConfirm, showToast } from '@/shared/components'
-import { mockUploadHeldAt, useSession } from '@/shared/infrastructure'
-import { marketingResult, nextEventFor, type PostsView, OFFER_MENU_COPY, offerMenuSections, viewerBox } from '../utils'
+import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
+import type { CompanyVerification, MyPostsSort, Offer, Settings, UserMemory } from '@push/api-client'
+import { devOverrides } from '@/shared/infrastructure'
+import { sourcesQuery, useSourceJobs, useUploadSource } from '@/features/sources'
+import { DAY } from '@/shared/utils'
+import { CALENDAR_CONNECTED, NEXT_EVENT_DAYS } from '../constants'
+import type { CancellableUpload, CompanyMailCode, DocRevision, MutationCallbacks, NewCalendarEvent, NewLink, OfferBox, OfferReplyCallbacks, PostsView, ProfilePatch, ResumeDraft } from '../types'
+import { ingestEnabled, ingestState, nextEventFor } from '../utils'
 import {
   acceptOffer,
   addLink,
+  archiveSourceDocument,
+  archiveDocument,
   archiveOffer,
   blockUser,
-  fetchBlocked,
-  unblockUser,
-  reportOffer,
-  unarchiveOffer,
+  clearMemories,
+  convertDocumentProfile,
+  createEvent,
   declineOffer,
   duplicateDocument,
-  fetchAuthMe,
-  fetchBookmarkList,
-  fetchCommentedPosts,
-  fetchFollowers,
-  fetchFollows,
-  fetchLinks,
   fetchAppliedApplications,
   fetchApplication,
+  fetchArchivedOffers,
+  fetchAuthMe,
+  fetchBlocked,
+  fetchBookmarkList,
+  fetchCommentedPosts,
+  fetchCompanyVerification,
+  fetchDocument,
+  fetchDocuments,
+  fetchDocumentVersions,
+  fetchEvents,
+  fetchFollowers,
+  fetchFollows,
+  fetchGoogleCalendarStatus,
+  fetchLinks,
+  fetchMemories,
   fetchMyApplications,
   fetchMyBookmarks,
   fetchMyPosts,
-  fetchSavedPosts,
   fetchMyProfile,
   fetchOffer,
   fetchOfferMessages,
-  fetchArchivedOffers,
   fetchOffers,
   fetchPosting,
-  convertDocumentProfile,
-  fetchConsents,
-  fetchDocument,
-  fetchDocuments,
-  renameDocument,
-  archiveDocument,
-  fetchDocumentVersions,
-  fetchEvents,
+  fetchProfileDraft,
+  fetchSavedPosts,
   fetchSettings,
-  fetchMemories,
-  updateMemory,
-  removeMemory,
-  clearMemories,
   fetchSource,
   fetchUnreadOffers,
   followProfile,
   ingestJobQuery,
-  myApi,
-  sendOfferMessage,
-  setDocumentBaseProfile,
-  unfollowProfile,
-  unbookmarkPosting,
-  grantReferenceAccess,
-  updateProfile,
-  updateMarketingConsent,
-  updateReferenceConsent,
-  updateSettings,
-  fetchCompanyVerification,
   removeCompanyVerification,
+  removeMemory,
+  renameDocument,
+  removeSource,
+  renameSource,
+  restoreSourceDocument,
+  reportOffer,
+  sendCompanyCode,
+  sendOfferMessage,
   setCompanyBadge,
+  setDocumentBaseProfile,
+  unarchiveOffer,
+  unbookmarkPosting,
+  unblockUser,
+  unfollowProfile,
+  updateMemory,
+  updateProfile,
+  updateSettings,
+  uploadAvatarImage,
+  verifyCompanyMail,
 } from './fetchers'
-import { ingestEnabled } from '../utils/ingest-enabled'
+import { activeDocuments, eventBody, profileConvertBody, toResumeDraft } from './schemas'
 
-export const unreadOffersQuery = queryOptions({ queryKey: ['me', 'offers', 'received', 'unread'], queryFn: fetchUnreadOffers })
-export const myProfileQuery = queryOptions({ queryKey: ['me', 'profile'], queryFn: fetchMyProfile })
-export const consentsQuery = queryOptions({ queryKey: ['me', 'consents'], queryFn: fetchConsents })
-export const settingsQuery = queryOptions({ queryKey: ['me', 'settings'], queryFn: fetchSettings })
+export const unreadOffersQuery = queryOptions({ queryKey: QUERY_KEYS.me.unreadOffers, queryFn: fetchUnreadOffers })
+export const myProfileQuery = queryOptions({ queryKey: QUERY_KEYS.me.profile, queryFn: fetchMyProfile })
+export const settingsQuery = queryOptions({ queryKey: QUERY_KEYS.me.settings, queryFn: fetchSettings })
 
 export const useUnreadOffers = () => useQuery({ ...unreadOffersQuery, select: (r) => r.data.filter((o) => !o.readAt).length })
 
 export const useMyProfile = () => useQuery(myProfileQuery)
 
-export const COMPANY_VERIFICATION_KEY = ['me', 'company-verification'] as const
-
-export const useCompanyVerification = () => useQuery({ queryKey: COMPANY_VERIFICATION_KEY, queryFn: fetchCompanyVerification })
+export const useCompanyVerification = () => useQuery({ queryKey: QUERY_KEYS.me.companyVerification, queryFn: fetchCompanyVerification })
 
 export const useCompanyVerified = () => {
   const qc = useQueryClient()
   return (next: CompanyVerification | null) => {
-    qc.setQueryData(COMPANY_VERIFICATION_KEY, next)
-    void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
-    void qc.invalidateQueries({ queryKey: ['profiles'] })
+    qc.setQueryData(QUERY_KEYS.me.companyVerification, next)
+    void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.profile })
+    void qc.invalidateQueries({ queryKey: QUERY_KEYS.profiles })
   }
 }
 
-export const useRemoveCompanyVerification = () => {
+export const useSendCompanyCode = (callbacks: MutationCallbacks<unknown> = {}) =>
+  useMutation({ mutationFn: (email: string) => sendCompanyCode(email), ...callbacks })
+
+export const useVerifyCompanyMail = (callbacks: MutationCallbacks<CompanyVerification> = {}) => {
   const verified = useCompanyVerified()
   return useMutation({
-    mutationFn: removeCompanyVerification,
-    onSuccess: () => {
-      verified(null)
-      showToast({ message: COMPANY_REMOVED, tone: 'success' })
+    mutationFn: ({ email, code }: CompanyMailCode) => verifyCompanyMail(email, code),
+    onSuccess: (next) => {
+      verified(next)
+      callbacks.onSuccess?.(next)
     },
+    onError: callbacks.onError,
   })
 }
 
-export const useCompanyBadge = () => {
+export const useRemoveCompanyVerificationMutation = (callbacks: MutationCallbacks = {}) => {
+  const verified = useCompanyVerified()
+  return useMutation({
+    mutationFn: removeCompanyVerification,
+    onSuccess: (data) => {
+      verified(null)
+      callbacks.onSuccess?.(data)
+    },
+    onError: callbacks.onError,
+  })
+}
+
+export const useCompanyBadgeMutation = (callbacks: MutationCallbacks = {}) => {
   const qc = useQueryClient()
   const verified = useCompanyVerified()
   return useMutation({
     mutationFn: setCompanyBadge,
     onSuccess: (next) => {
       verified(next)
-      for (const key of ['posts', 'post', 'comments']) void qc.invalidateQueries({ queryKey: [key] })
+      for (const key of [QUERY_KEYS.posts, QUERY_KEYS.post, QUERY_KEYS.comments]) void qc.invalidateQueries({ queryKey: key })
     },
-    onError: () => showToast({ message: COMPANY_BADGE_FAILED, tone: 'error' }),
+    onError: callbacks.onError,
   })
 }
 
-export const useReferenceConsent = () => {
-  const qc = useQueryClient()
-  const q = useQuery(consentsQuery)
-  const m = useMutation({
-    mutationFn: updateReferenceConsent,
-    onSuccess: (data) => qc.setQueryData(consentsQuery.queryKey, data),
-    onError: () => Alert.alert('동의를 바꾸지 못했어요', '잠시 뒤에 다시 해 주세요.'),
-  })
-  const grant = useMutation({
-    mutationFn: grantReferenceAccess,
-    onSuccess: (data) => {
-      qc.setQueryData(consentsQuery.queryKey, data)
-      void qc.invalidateQueries({ queryKey: settingsQuery.queryKey })
-    },
-    onError: () => Alert.alert('동의를 바꾸지 못했어요', '잠시 뒤에 다시 해 주세요.'),
-  })
-  return { data: q.data, save: m.mutate, grant: grant.mutate, saving: m.isPending }
-}
+export const useAuthMe = () => useQuery({ queryKey: QUERY_KEYS.auth.me, queryFn: fetchAuthMe })
 
-export const useMarketingConsent = () => {
-  const qc = useQueryClient()
-  const q = useQuery(consentsQuery)
-  const m = useMutation({
-    mutationFn: updateMarketingConsent,
-    onSuccess: (data) => {
-      qc.setQueryData(consentsQuery.queryKey, data)
-      showToast({ message: marketingResult(data.terms?.marketing ?? false, data.terms?.marketingAt ?? null) })
-    },
-    onError: () => Alert.alert('알림 수신 설정을 바꾸지 못했어요', '잠시 뒤에 다시 해 주세요.'),
-  })
-  return { on: !!q.data?.terms?.marketing, save: m.mutate }
-}
+export const useSources = () => useQuery(sourcesQuery)
 
-export const useAuthMe = () => useQuery({ queryKey: ['auth', 'me'], queryFn: fetchAuthMe })
-
-export const useSources = () =>
-  useQuery({ queryKey: ['me', 'sources'], queryFn: () => myApi.sources() })
-
-export const useDocuments = () => useQuery({ queryKey: ['documents'], queryFn: fetchDocuments })
+export const useDocuments = () => useQuery({ queryKey: QUERY_KEYS.documents, queryFn: async () => activeDocuments(await fetchDocuments()) })
 
 export const useDocument = (id: string) =>
-  useQuery({ queryKey: ['documents', id], queryFn: () => fetchDocument(id), enabled: !!id })
+  useQuery({ queryKey: QUERY_KEYS.my.document(id), queryFn: () => fetchDocument(id), enabled: !!id })
 
 export const useDocumentVersions = (id: string) =>
   useQuery({
-    queryKey: ['documents', id, 'versions'],
+    queryKey: QUERY_KEYS.my.documentVersions(id),
     queryFn: () => fetchDocumentVersions(id),
     enabled: !!id,
   })
 
-export const useConvertDocument = (onDone: (documentId: string, jobId?: string) => void) => {
+export const useConvertDocumentMutation = (onDone: (documentId: string, jobId?: string) => void, onError?: (error: unknown) => void) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => convertDocumentProfile(id),
+    mutationFn: (id: string) => convertDocumentProfile(id, profileConvertBody()),
     onSuccess: (data) => {
-      void qc.invalidateQueries({ queryKey: ['documents'] })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.documents })
       if (data.documentId) onDone(data.documentId, data.jobId)
     },
-    onError: () => Alert.alert('지원용 프로필을 만들지 못했어요', '잠시 뒤에 다시 해 주세요.'),
+    onError,
   })
 }
 
-export const useSetBaseProfile = (onDone: () => void) => {
+export const useSetBaseProfileMutation = (onDone: () => void, onError?: (error: unknown) => void) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => setDocumentBaseProfile(id),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
-      void qc.invalidateQueries({ queryKey: ['documents'] })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.profile })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.documents })
       onDone()
     },
-    onError: () => Alert.alert('기본 프로필로 바꾸지 못했어요', '잠시 뒤에 다시 해 주세요.'),
+    onError,
   })
 }
 
-const useDocumentWrite = <V,>(write: (v: V) => Promise<unknown>) => {
+const useDocumentWrite = <V, R>(write: (v: V) => Promise<R>) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: write,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['documents'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.documents }),
     onError: () => {
-      void qc.invalidateQueries({ queryKey: ['documents'] })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.documents })
     },
   })
 }
 
-export const useRenameDocument = (doc: { id: string; revision: number } | undefined) =>
+export const useRenameDocument = (doc: DocRevision | undefined) =>
   useDocumentWrite((title: string) => renameDocument(doc!.id, doc!.revision, title))
 
-export const useArchiveDocument = (doc: { id: string; revision: number } | undefined) =>
+export const useArchiveDocument = (doc: DocRevision | undefined) =>
   useDocumentWrite(() => archiveDocument(doc!.id, doc!.revision))
 
-export const useDuplicateDocument = () => useDocumentWrite((id: string) => duplicateDocument(id))
+export const useDuplicateDocument = () => useDocumentWrite(duplicateDocument)
 
 export const useIngestJob = (jobId: string | undefined, enabled = true) =>
   useQuery({ ...ingestJobQuery(jobId), enabled: ingestEnabled(jobId, enabled) })
 
-type Box = 'received' | 'sent'
+export const useIngestState = (jobId: string | undefined, live = true, sourceStatus?: string) =>
+  ingestState(jobId, useIngestJob(jobId, live).data, sourceStatus)
 
-export const useOffers = (box: Box) =>
-  useQuery({ queryKey: ['me', 'offers', box], queryFn: () => fetchOffers(box) })
+export const useRetryIngest = (jobId: string | undefined) => {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries({ queryKey: QUERY_KEYS.my.ingestJob(jobId) })
+    void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.sources })
+  }
+}
 
-export const useArchivedOffers = (box: Box) =>
-  useQuery({ queryKey: ['me', 'offers', box, 'archived'], queryFn: () => fetchArchivedOffers(box) })
+export const useOffers = (box: OfferBox) => useQuery({ queryKey: QUERY_KEYS.my.offers(box), queryFn: () => fetchOffers(box) })
 
-export const useSettings = () => {
+export const useArchivedOffers = (box: OfferBox) =>
+  useQuery({ queryKey: QUERY_KEYS.my.archivedOffers(box), queryFn: () => fetchArchivedOffers(box) })
+
+export const useSettingsQuery = (onError?: (error: unknown) => void) => {
   const qc = useQueryClient()
   const key = settingsQuery.queryKey
   const q = useQuery(settingsQuery)
@@ -233,113 +224,106 @@ export const useSettings = () => {
       if (prev) qc.setQueryData(key, { ...prev, ...patch })
       return prev
     },
-    onError: (_e, _p, prev) => {
+    onError: (error, _p, prev) => {
       if (prev) qc.setQueryData(key, prev)
-      Alert.alert('설정을 바꾸지 못했어요', '잠시 뒤에 다시 시도해 주세요.')
+      onError?.(error)
     },
     onSuccess: (s) => qc.setQueryData(key, s),
   })
   return { s: q.data, set: m.mutate, isError: q.isError, refetch: q.refetch }
 }
 
-export const useBlocked = () => useQuery({ queryKey: ['me', 'blocks'], queryFn: fetchBlocked, refetchOnMount: 'always' })
+export const useBlocked = () => useQuery({ queryKey: QUERY_KEYS.me.blocks, queryFn: fetchBlocked, refetchOnMount: 'always' })
 
-export const useUnblock = () => {
+export const useUnblockMutation = (onError?: (error: unknown) => void) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: unblockUser,
     onSettled: () =>
       Promise.all([
-        qc.invalidateQueries({ queryKey: ['me', 'blocks'] }),
-        qc.invalidateQueries({ queryKey: ['me', 'offers'] }),
-        qc.invalidateQueries({ queryKey: ['chat', 'quick-start'] }),
+        qc.invalidateQueries({ queryKey: QUERY_KEYS.me.blocks }),
+        qc.invalidateQueries({ queryKey: QUERY_KEYS.me.offers }),
+        qc.invalidateQueries({ queryKey: QUERY_KEYS.chat.quickStart }),
       ]),
-    onError: () => showToast({ message: OFFER_MENU_COPY.failed, tone: 'error' }),
+    onError,
   })
 }
 
 export const useMySettings = (enabled: boolean) => useQuery({ ...settingsQuery, enabled })
 
-export const useUpdateSettings = () => {
+export const useUpdateSettingsMutation = (onError?: (error: unknown) => void) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (patch: Partial<Settings>) => updateSettings(patch),
     onSuccess: (s) => qc.setQueryData(settingsQuery.queryKey, s),
-    onError: () => Alert.alert('바꾸지 못했어요', '잠시 뒤에 다시 해 주세요.'),
+    onError,
   })
 }
 
-const MEMORIES_KEY = ['me', 'memories']
+export const useMemories = (enabled = true) => useQuery({ queryKey: QUERY_KEYS.me.memories, queryFn: fetchMemories, enabled })
 
-export const useMemories = (enabled = true) => useQuery({ queryKey: MEMORIES_KEY, queryFn: fetchMemories, enabled })
-
-const useMemoriesMutation = <V,>(mutationFn: (v: V) => Promise<unknown>, next: (rows: UserMemory[], v: V) => UserMemory[], failed: string) => {
+const useMemoriesMutation = <V,>(
+  mutationFn: (v: V) => Promise<unknown>,
+  next: (rows: UserMemory[], v: V) => UserMemory[],
+  onError?: (error: unknown) => void,
+) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn,
     onMutate: async (v: V) => {
-      await qc.cancelQueries({ queryKey: MEMORIES_KEY })
-      const prev = qc.getQueryData<UserMemory[]>(MEMORIES_KEY)
-      if (prev) qc.setQueryData(MEMORIES_KEY, next(prev, v))
+      await qc.cancelQueries({ queryKey: QUERY_KEYS.me.memories })
+      const prev = qc.getQueryData<UserMemory[]>(QUERY_KEYS.me.memories)
+      if (prev) qc.setQueryData(QUERY_KEYS.me.memories, next(prev, v))
       return prev
     },
-    onError: (_e, _v, prev) => {
-      if (prev) qc.setQueryData(MEMORIES_KEY, prev)
-      Alert.alert(failed, '잠시 뒤에 다시 해 주세요.')
+    onError: (error, _v, prev) => {
+      if (prev) qc.setQueryData(QUERY_KEYS.me.memories, prev)
+      onError?.(error)
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: MEMORIES_KEY }),
+    onSettled: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.me.memories }),
   })
 }
 
-export const useUpdateMemory = () =>
-  useMemoriesMutation(updateMemory, (rows, { id, text }) => rows.map((m) => (m.id === id ? { ...m, text } : m)), '기억을 고치지 못했어요')
+export const useUpdateMemoryMutation = (onError?: (error: unknown) => void) =>
+  useMemoriesMutation(updateMemory, (rows, { id, text }) => rows.map((m) => (m.id === id ? { ...m, text } : m)), onError)
 
-export const useRemoveMemory = () => useMemoriesMutation(removeMemory, (rows, id) => rows.filter((m) => m.id !== id), '기억을 지우지 못했어요')
+export const useRemoveMemoryMutation = (onError?: (error: unknown) => void) =>
+  useMemoriesMutation(removeMemory, (rows, id) => rows.filter((m) => m.id !== id), onError)
 
-export const useClearMemories = () => useMemoriesMutation<void>(clearMemories, () => [], '기억을 지우지 못했어요')
+export const useClearMemoriesMutation = (onError?: (error: unknown) => void) => useMemoriesMutation<void>(clearMemories, () => [], onError)
 
-export const useBookmarkList = (enabled: boolean) =>
-  useQuery({ queryKey: ['me', 'bookmarks', 'chat'], queryFn: fetchBookmarkList, enabled })
+export const useBookmarkList = (enabled: boolean) => useQuery({ queryKey: QUERY_KEYS.me.bookmarksChat, queryFn: fetchBookmarkList, enabled })
 
-export const useMyLinks = (enabled: boolean) =>
-  useQuery({ queryKey: ['me', 'links'], queryFn: fetchLinks, enabled })
+export const useMyLinks = (enabled: boolean) => useQuery({ queryKey: QUERY_KEYS.me.links, queryFn: fetchLinks, enabled })
 
-export const useAddLink = (onAdded: () => void) => {
+export const useAddLinkMutation = (onAdded: () => void, onError?: (error: unknown) => void) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { url: string; kind?: LinkKind; aiRead: boolean }) => addLink(body),
-    onSuccess: () => (void qc.invalidateQueries({ queryKey: ['me', 'links'] }), onAdded()),
-    onError: () => Alert.alert('추가하지 못했어요', '링크 주소를 확인해 주세요.'),
+    mutationFn: (body: NewLink) => addLink(body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.links })
+      onAdded()
+    },
+    onError,
   })
 }
 
-export const useMyApplications = () =>
-  useQuery({
-    queryKey: ['applications', 'my-list'],
-    queryFn: fetchMyApplications,
-  })
+export const useMyApplications = () => useQuery({ queryKey: QUERY_KEYS.my.applications, queryFn: fetchMyApplications })
 
-export const useApplication = (id: string) =>
-  useQuery({
-    queryKey: ['applications', 'detail', id],
-    queryFn: () => fetchApplication(id),
-  })
+export const useMyApplication = (id: string) =>
+  useQuery({ queryKey: QUERY_KEYS.my.applications, queryFn: fetchMyApplications, select: (r) => r.data.find((a) => a.id === id) })
+
+export const useApplication = (id: string) => useQuery({ queryKey: QUERY_KEYS.my.application(id), queryFn: () => fetchApplication(id) })
 
 export const useAppliedApplications = () =>
-  useQuery({
-    queryKey: ['applications', 'applied-list'],
-    queryFn: fetchAppliedApplications,
-  })
+  useQuery({ queryKey: QUERY_KEYS.my.appliedApplications, queryFn: fetchAppliedApplications })
 
 export const useMyBookmarks = () => {
   const qc = useQueryClient()
-  const query = useQuery({
-    queryKey: ['me', 'bookmarks', 'my-list'],
-    queryFn: fetchMyBookmarks,
-  })
+  const query = useQuery({ queryKey: QUERY_KEYS.me.bookmarksMine, queryFn: fetchMyBookmarks })
   const unbookmark = useMutation({
     mutationFn: unbookmarkPosting,
-    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: ['me', 'bookmarks'] }), qc.invalidateQueries({ queryKey: ['calendar'] })]),
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: QUERY_KEYS.me.bookmarks }), qc.invalidateQueries({ queryKey: QUERY_KEYS.calendar })]),
   })
   return { query, unbookmark }
 }
@@ -350,33 +334,34 @@ export const useFollowToggle = (userId: string, setFollowing: (next: boolean) =>
     mutationFn: (next: boolean) => (next ? followProfile(userId) : unfollowProfile(userId)),
     onMutate: (next) => setFollowing(next),
     onError: (_e, next) => setFollowing(!next),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['me', 'follows'] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.me.follows }),
   })
 }
 
-export const useMyFollows = (enabled = true) => useQuery({ queryKey: ['me', 'follows'], queryFn: fetchFollows, enabled })
+export const useMyFollows = (enabled = true) => useQuery({ queryKey: QUERY_KEYS.me.follows, queryFn: fetchFollows, enabled })
 
-export const useMyFollowers = (enabled = true) => useQuery({ queryKey: ['me', 'followers'], queryFn: fetchFollowers, enabled })
+export const useMyFollowers = (enabled = true) => useQuery({ queryKey: QUERY_KEYS.me.followers, queryFn: fetchFollowers, enabled })
 
 const POSTS_LISTS = {
-  mine: { key: 'posts', fetch: fetchMyPosts },
-  commented: { key: 'commented-posts', fetch: fetchCommentedPosts },
-  saved: { key: 'saved-posts', fetch: fetchSavedPosts },
+  mine: { key: QUERY_KEYS.my.posts, fetch: fetchMyPosts },
+  commented: { key: QUERY_KEYS.my.commentedPosts, fetch: fetchCommentedPosts },
+  saved: { key: QUERY_KEYS.me.savedPosts, fetch: fetchSavedPosts },
 } as const
 
 export const usePostsList = (view: PostsView, sort: MyPostsSort) =>
-  useQuery({ queryKey: ['me', POSTS_LISTS[view].key, sort], queryFn: () => POSTS_LISTS[view].fetch(sort) })
+  useQuery({ queryKey: [...POSTS_LISTS[view].key, sort], queryFn: () => POSTS_LISTS[view].fetch(sort) })
 
 export const calendarEventsQuery = (from: string, to: string) =>
-  queryOptions({ queryKey: ['calendar', from, to], queryFn: () => fetchEvents(from, to) })
+  queryOptions({ queryKey: QUERY_KEYS.my.calendarRange(from, to), queryFn: () => fetchEvents(from, to) })
 
 export const useCalendarEvents = (from: string, to: string) => useQuery(calendarEventsQuery(from, to))
 
-export const useGoogleConnected = () => useQuery({ queryKey: ['integrations', 'google'], queryFn: myApi.googleConnected })
+export const useGoogleConnected = () =>
+  useQuery({ queryKey: QUERY_KEYS.googleCalendar, queryFn: () => fetchGoogleCalendarStatus().then((status) => status === CALENDAR_CONNECTED, () => false) })
 
 export const useNextEvent = (applicationId: string) =>
   useQuery({
-    queryKey: ['calendar', 'next', applicationId],
+    queryKey: QUERY_KEYS.my.nextEvent(applicationId),
     queryFn: async () => {
       const now = Date.now()
       const r = await fetchEvents(new Date(now).toISOString(), new Date(now + NEXT_EVENT_DAYS * DAY).toISOString())
@@ -387,122 +372,109 @@ export const useNextEvent = (applicationId: string) =>
 export const useAddCalendarEvent = (onAdded: () => void) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: Pick<CalendarEvent, 'type' | 'title' | 'startsAt'>) => myApi.addEvent(body),
+    mutationFn: (body: NewCalendarEvent) => createEvent(eventBody(body, Intl.DateTimeFormat().resolvedOptions().timeZone)),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['calendar'] })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.calendar })
       onAdded()
     },
   })
 }
 
-export const useSource = (id: string) =>
-  useQuery({ queryKey: ['me', 'sources', id], queryFn: () => fetchSource(id), enabled: !!id })
+export const useSource = (id: string) => useQuery({ queryKey: QUERY_KEYS.my.source(id), queryFn: () => fetchSource(id), enabled: !!id })
 
 export const useRenameSource = (id: string | undefined) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (fileName: string) => myApi.renameSource(id!, fileName),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['me', 'sources'] }),
+    mutationFn: (fileName: string) => renameSource(id!, fileName),
+    onSettled: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.me.sources }),
   })
 }
 
 export const useResumeDraft = (id: string) =>
   useQuery({
-    queryKey: ['me', 'sources', id, 'draft'],
-    queryFn: () => myApi.resumeDraft(id),
+    queryKey: QUERY_KEYS.my.resumeDraft(id),
+    queryFn: async () => {
+      const mocked = devOverrides().resumeDraft(id)
+      return mocked ? ((await mocked) as ResumeDraft) : toResumeDraft(await fetchProfileDraft(id))
+    },
   })
 
-type Patch = Partial<Profile> & { avatarKey?: string }
-
-export const useSaveProfile = () => {
+export const useSaveProfileMutation = (callbacks: MutationCallbacks = {}) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (patch: Patch) => updateProfile(patch),
+    mutationFn: (patch: ProfilePatch) => updateProfile(patch),
     onSuccess: (p) => {
-      qc.setQueryData(['me', 'profile'], p)
-      router.back()
+      qc.setQueryData(QUERY_KEYS.me.profile, p)
+      callbacks.onSuccess?.(p)
     },
-    onError: () => Alert.alert('저장하지 못했어요', '잠시 뒤에 다시 저장해 주세요.'),
+    onError: callbacks.onError,
   })
 }
+
+export const useUploadAvatar = () => useMutation({ mutationFn: uploadAvatarImage })
 
 export const useOffer = (id: string) => {
   const qc = useQueryClient()
   return useQuery({
-    queryKey: ['me', 'offer', id],
+    queryKey: QUERY_KEYS.my.offer(id),
     queryFn: async () => {
       const o = await fetchOffer(id)
-      void qc.invalidateQueries({ queryKey: ['me', 'offers'] })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.offers })
       return o
     },
   })
 }
 
-export const useOfferDecision = (id: string, reply: string, onAccepted: () => void) => {
+export const useOfferDecisionMutations = (
+  id: string,
+  reply: string,
+  on: OfferReplyCallbacks,
+) => {
   const qc = useQueryClient()
   const done = (next: Offer) => {
-    qc.setQueryData(['me', 'offer', id], next)
-    void qc.invalidateQueries({ queryKey: ['me', 'offers'] })
-    void qc.invalidateQueries({ queryKey: ['me', 'offer', id, 'messages'] })
+    qc.setQueryData(QUERY_KEYS.my.offer(id), next)
+    void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.offers })
+    void qc.invalidateQueries({ queryKey: QUERY_KEYS.my.offerMessages(id) })
   }
   const accept = useMutation({
     mutationFn: () => acceptOffer(id, reply.trim() || undefined),
     onSuccess: (next) => {
-      onAccepted()
+      on.accepted()
       done(next)
     },
-    onError: () => Alert.alert('수락하지 못했어요', '잠시 뒤에 다시 시도해 주세요.'),
+    onError: on.acceptFailed,
   })
   const decline = useMutation({
     mutationFn: () => declineOffer(id),
     onSuccess: done,
-    onError: () => Alert.alert('거절하지 못했어요', '잠시 뒤에 다시 시도해 주세요.'),
+    onError: on.declineFailed,
   })
   return { accept, decline }
 }
 
-export const useViewerBox = (offer: Offer | undefined, hint: Box): Box => {
-  const viewerId = useSession((s) => s.session?.user.id)
-  return offer ? viewerBox(offer, viewerId, hint) : hint
-}
-
-export const useOfferMenu = (offer: Offer | undefined, box: Box) => {
+export const useOfferActions = (offerId: string | undefined) => {
   const qc = useQueryClient()
-  if (!offer) return null
   const refresh = () =>
     Promise.all([
-      qc.invalidateQueries({ queryKey: ['me', 'offers'] }),
-      qc.invalidateQueries({ queryKey: ['me', 'offer', offer.id] }),
-      qc.invalidateQueries({ queryKey: ['me', 'blocks'] }),
-      qc.invalidateQueries({ queryKey: ['chat', 'quick-start'] }),
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.me.offers }),
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.my.offer(offerId ?? '') }),
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.me.blocks }),
+      qc.invalidateQueries({ queryKey: QUERY_KEYS.chat.quickStart }),
     ])
-  return offerMenuSections(offer, box, {
-    archive: archiveOffer,
-    unarchive: unarchiveOffer,
-    report: reportOffer,
-    block: blockUser,
-    refresh,
-    back: router.back,
-    toast: showToast,
-    profile: (userId) => router.push(`/profiles/${userId}`),
-    confirm: askConfirm,
-  })
+  return { archive: archiveOffer, unarchive: unarchiveOffer, report: reportOffer, block: blockUser, refresh }
 }
 
 export const usePostingDetail = (postingId: string | undefined) =>
   useQuery({
-    queryKey: ['postings', 'detail', postingId],
+    queryKey: QUERY_KEYS.my.postingDetail(postingId),
     queryFn: () => fetchPosting(postingId!),
     enabled: !!postingId,
   })
 
 export const useOfferMessages = (offerId: string) => {
   const qc = useQueryClient()
-  const key = ['me', 'offer', offerId, 'messages']
-  const query = useQuery({
-    queryKey: key,
-    queryFn: () => fetchOfferMessages(offerId),
-  })
+  const key = QUERY_KEYS.my.offerMessages(offerId)
+  const query = useQuery({ queryKey: key, queryFn: () => fetchOfferMessages(offerId) })
   const send = useMutation({
     mutationFn: (body: string) => sendOfferMessage(offerId, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
@@ -510,54 +482,53 @@ export const useOfferMessages = (offerId: string) => {
   return { data: query.data, send }
 }
 
-type Upload = { name: string; size: number; progress: number }
+export const useUploadSourceFile = () => {
+  const qc = useQueryClient()
+  const upload = useUploadSource()
+  const jobs = useSourceJobs()
+  return useMutation({
+    mutationFn: async ({ file, isCancelled }: CancellableUpload) => {
+      const s = await upload.mutateAsync(file)
+      if (!isCancelled()) return true
+      await removeSource(s.id).then(() => jobs.forget(s.id), () => undefined)
+      return false
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.sources })
+    },
+  })
+}
 
-const settleUpload = async (file: PickedFile, isCancelled: () => boolean, onDone: (() => void) | undefined, finish: () => void) => {
-  try {
-    const s = await myApi.upload(file)
-    if (isCancelled()) await myApi.remove(s.id).catch(() => undefined)
-    else onDone?.()
-  } catch {
-    if (!isCancelled())
-      Alert.alert('파일을 올리지 못했어요', '네트워크를 확인하고 다시 올려 주세요.')
-  } finally {
-    finish()
+export const useRefreshSources = () => {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.sources })
   }
 }
 
-export const useUpload = (onDone?: () => void) => {
+export const useSourceFileActions = () => {
   const qc = useQueryClient()
-  const [upload, setUpload] = useState<Upload | null>(null)
-  const current = useRef<{ cancelled: boolean } | null>(null)
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null)
-  useEffect(() => () => clearInterval(timer.current ?? undefined), [])
+  const jobs = useSourceJobs()
+  const refresh = (push: boolean) => {
+    if (push) void qc.invalidateQueries({ queryKey: QUERY_KEYS.documents })
+    return qc.invalidateQueries({ queryKey: QUERY_KEYS.me.sources })
+  }
+  return {
+    remove: async (id: string, push: boolean) => {
+      await (push ? archiveSourceDocument(id) : removeSource(id).then(() => jobs.forget(id)))
+      await refresh(push)
+    },
+    restore: async (id: string) => {
+      await restoreSourceDocument(id)
+      await refresh(true)
+    },
+  }
+}
 
-  const start = async (file: PickedFile) => {
-    clearInterval(timer.current ?? undefined)
-    const run = { cancelled: false }
-    current.current = run
-    const size = file.size ?? 0
-    setUpload({ name: file.name, size, progress: 0.05 })
-    timer.current = setInterval(
-      () => setUpload((u) => u && { ...u, progress: mockUploadHeldAt() ?? u.progress + (0.9 - u.progress) * 0.12 }),
-      200,
-    )
-    await settleUpload(
-      file,
-      () => run.cancelled,
-      onDone,
-      () => {
-        void qc.invalidateQueries({ queryKey: ['me', 'sources'] })
-        if (current.current !== run) return
-        clearInterval(timer.current ?? undefined)
-        setUpload(null)
-      },
-    )
+export const usePrefetchMyTab = () => {
+  const qc = useQueryClient()
+  return () => {
+    void qc.prefetchQuery(myProfileQuery)
+    void qc.prefetchQuery(unreadOffersQuery)
   }
-  const cancel = () => {
-    if (current.current) current.current.cancelled = true
-    clearInterval(timer.current ?? undefined)
-    setUpload(null)
-  }
-  return { upload, start, cancel }
 }

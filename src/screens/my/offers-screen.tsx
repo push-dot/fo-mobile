@@ -1,58 +1,44 @@
 import { router } from 'expo-router'
-import { LegendList } from '@legendapp/list/react-native'
-import { useState, type ComponentProps } from 'react'
+import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
+import { useState } from 'react'
 import { View } from 'react-native'
-import { Empty, OFFER_ARCHIVED_ROW, OFFER_EMPTY_ACTION, OfferRow, Row, useArchivedOffers, useOffers } from '@/features/my'
-import { Icon, SegmentedControl, SkeletonRows, Text, NativeTopBar } from '@/shared/components'
-import type { SkeletonRowsShape } from '@/shared/components'
+import {
+  ArchivedOffersRow,
+  Empty,
+  MY_ROUTES,
+  OFFER_EMPTY_ACTION,
+  OFFER_ROW_ESTIMATE,
+  OFFER_SKELETON,
+  OFFERS_COPY,
+  offerListTotal,
+  offerTabLabel,
+  OfferRow,
+  useArchivedOffers,
+  useOffers,
+  type OfferBox,
+  type OfferItem,
+} from '@/features/my'
+import { SegmentedControl, SkeletonRows, Text, NativeTopBar } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
-import { radius } from '@/theme'
-
-const OFFER_SKELETON: SkeletonRowsShape = {
-  count: 5,
-  lead: { size: 48, radius: radius.pill },
-  lines: [
-    { width: '40%', height: 16 },
-    { width: '90%', height: 14 },
-  ],
-}
-
-type Box = 'received' | 'sent'
-type OfferItem = ComponentProps<typeof OfferRow>['o']
-
-const ArchivedRow = ({ count }: { count: number }) => (
-  <View style={styles.archived}>
-    <Row label={`${OFFER_ARCHIVED_ROW} ${count}개`} onPress={() => router.push('/offers/archived')}>
-      <Text v="b1" weight="600" style={styles.archivedLabel}>
-        {OFFER_ARCHIVED_ROW}
-      </Text>
-      <Text v="c1" color="t3">
-        {count}개
-      </Text>
-      <Icon name="chev" size={18} color="t3" />
-    </Row>
-  </View>
-)
-
+import { OFFERS_SCREEN_LAYOUT } from './constants'
 
 const OffersScreen = () => {
-  const [box, setBox] = useState<Box>('received')
+  const [box, setBox] = useState<OfferBox>('received')
   const received = useOffers('received')
   const sent = useOffers('sent')
   const archived = useArchivedOffers('received').data?.page.total ?? 0
   const q = box === 'received' ? received : sent
-  const renderItem = ({ item }: { item: OfferItem }) => <OfferRow o={item} box={box} />
-  const n = (r: typeof received) => r.data?.page.total ?? r.data?.data.length ?? 0
+  const renderItem = ({ item }: LegendListRenderItemProps<OfferItem>) => <OfferRow o={item} box={box} />
 
   return (
     <View style={styles.screen}>
-      <NativeTopBar title={box === 'received' ? '받은 제안' : '제안함'} onBack={() => router.back()} />
+      <NativeTopBar title={box === 'received' ? OFFERS_COPY.received : OFFERS_COPY.sent} onBack={() => router.back()} />
       <LegendList
         recycleItems={false}
         data={q.data?.data ?? []}
         keyExtractor={(o) => o.id}
         renderItem={renderItem}
-        estimatedItemSize={84}
+        estimatedItemSize={OFFER_ROW_ESTIMATE}
         extraData={box}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.list}
@@ -60,8 +46,8 @@ const OffersScreen = () => {
           <View style={styles.segment}>
             <SegmentedControl
               items={[
-                { key: 'received', label: `받은 제안 ${n(received)}` },
-                { key: 'sent', label: `보낸 제안 ${n(sent)}` },
+                { key: 'received', label: offerTabLabel(OFFERS_COPY.receivedTab, offerListTotal(received)) },
+                { key: 'sent', label: offerTabLabel(OFFERS_COPY.sentTab, offerListTotal(sent)) },
               ]}
               value={box}
               onChange={setBox}
@@ -73,24 +59,22 @@ const OffersScreen = () => {
             <SkeletonRows {...OFFER_SKELETON} />
           ) : q.data ? (
             <Empty
-              text={box === 'received' ? '아직 받은 제안이 없어요.' : '아직 보낸 제안이 없어요.'}
+              text={box === 'received' ? OFFERS_COPY.emptyReceived : OFFERS_COPY.emptySent}
               action={box === 'received' ? OFFER_EMPTY_ACTION : undefined}
-              onAction={box === 'received' ? () => router.push('/edit-profile/basic') : undefined}
+              onAction={box === 'received' ? () => router.push(MY_ROUTES.editProfileBasic) : undefined}
             />
           ) : null
         }
         ListFooterComponent={
           <>
-            {box === 'received' && archived > 0 ? <ArchivedRow count={archived} /> : null}
+            {box === 'received' && archived > 0 ? <ArchivedOffersRow count={archived} /> : null}
             {q.data?.data.length ? (
               <Text
                 v="c2"
                 color="t3"
                 style={[styles.footnote, box === 'received' ? styles.footnoteReceived : styles.footnoteSent]}
               >
-                {box === 'received'
-                  ? '허브 프로필이 공개돼 있어야 제안을 받을 수 있어요.'
-                  : '상대가 읽으면 ‘읽음’으로 바뀌고, 수락하면 대화를 시작할 수 있어요.'}
+                {box === 'received' ? OFFERS_COPY.footReceived : OFFERS_COPY.footSent}
               </Text>
             ) : null}
           </>
@@ -101,12 +85,10 @@ const OffersScreen = () => {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  archived: { marginTop: theme.spacing[1] },
-  archivedLabel: { flex: 1 },
   screen: { flex: 1, backgroundColor: theme.colors.bg },
   segment: { paddingTop: theme.spacing[1], paddingBottom: theme.spacing[2], paddingHorizontal: theme.spacing[5] },
   list: { flexGrow: 1 },
-  footnote: { paddingBottom: theme.spacing[4], lineHeight: 17 },
+  footnote: { paddingBottom: theme.spacing[4], lineHeight: OFFERS_SCREEN_LAYOUT.footnoteLineHeight },
   footnoteReceived: { paddingTop: theme.spacing[1], paddingHorizontal: theme.spacing[5] },
   footnoteSent: { paddingTop: theme.spacing[5], paddingHorizontal: theme.spacing[6] },
 }))

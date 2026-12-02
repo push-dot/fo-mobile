@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_COPY } from './__tests__/constants'
 
 const fs = vi.hoisted(() => ({ disk: new Map<string, Uint8Array>(), dirs: new Set<string>(), shared: [] as { uri: string; mimeType?: string; bytes?: Uint8Array }[] }))
 const share = vi.hoisted(() => ({ fail: false }))
@@ -55,11 +56,11 @@ describe('shareBytes', () => {
   })
 
   it('shares same-name files from separate folders with their own bytes', async () => {
-    await shareBytes('이력서.pdf', Uint8Array.of(1), 'application/pdf')
-    await shareBytes('이력서.pdf', Uint8Array.of(2), 'application/pdf')
+    await shareBytes(TEST_COPY.resumePdf, Uint8Array.of(1), 'application/pdf')
+    await shareBytes(TEST_COPY.resumePdf, Uint8Array.of(2), 'application/pdf')
     expect(fs.shared.map((s) => s.bytes?.[0])).toEqual([1, 2])
     expect(new Set(fs.shared.map((s) => s.uri)).size).toBe(2)
-    expect(fs.shared.every((s) => s.uri.endsWith('/이력서.pdf') && s.mimeType === 'application/pdf')).toBe(true)
+    expect(fs.shared.every((s) => s.uri.endsWith(`/${TEST_COPY.resumePdf}`) && s.mimeType === 'application/pdf')).toBe(true)
   })
 
   it('leaves nothing in the cache after a share or a failed one', async () => {

@@ -1,4 +1,4 @@
-export const HIT_TARGET = 48
+import { HIT_TARGET } from './constants'
 
 export const hitSlopTo = (height: number, width = HIT_TARGET) => {
   const v = Math.max(0, (HIT_TARGET - height) / 2)

@@ -4,9 +4,9 @@ import resultSaveFailed from '@push/api-client/a2ui-fixtures/result-save-failed.
 import { describe, expect, it, vi } from 'vitest'
 import { SAVE_RETRY_TEXT } from '../constants'
 import { emptyChat } from '../utils/reducer'
-import type { SurfaceItem } from '../utils/surface'
-import { runSurfaceAction, type SurfaceActionEffects } from '../utils/surface-action'
-import type { ChatState } from '../types'
+import { runSurfaceAction } from '../utils/surface-action'
+import type { ChatState, SurfaceActionEffects, SurfaceItem } from '../types'
+import { SURFACE_ACTION_TEXT } from './constants'
 
 const card = (json: unknown, id: string): SurfaceItem => {
   const f = json as A2uiFrame
@@ -16,7 +16,7 @@ const effects = (): SurfaceActionEffects => ({
   send: vi.fn(), openDocument: vi.fn(), openReview: vi.fn(), openPlan: vi.fn(), openPosting: vi.fn(), share: vi.fn(), convert: vi.fn(), change: vi.fn(),
 })
 const idle = (...items: SurfaceItem[]): ChatState => ({ ...emptyChat, items })
-const working = (...items: SurfaceItem[]): ChatState => ({ ...idle(...items), working: { verbs: ['지원하는 중'], startedAt: 0 } })
+const working = (...items: SurfaceItem[]): ChatState => ({ ...idle(...items), working: { verbs: [SURFACE_ACTION_TEXT.applying], startedAt: 0 } })
 
 describe('result card actions', () => {
   const made = card(result, 'made')
@@ -26,12 +26,12 @@ describe('result card actions', () => {
     runSurfaceAction(idle(made), made, { name: 'result_action', id: 'apply' }, fx)
     runSurfaceAction(working(made), made, { name: 'result_action', id: 'apply' }, fx)
     expect(fx.send).toHaveBeenCalledTimes(1)
-    expect(fx.send).toHaveBeenCalledWith(expect.stringContaining('지원'))
+    expect(fx.send).toHaveBeenCalledWith(expect.stringContaining(SURFACE_ACTION_TEXT.apply))
   })
 
   it('does nothing for apply while messages wait in the queue', () => {
     const fx = effects()
-    runSurfaceAction({ ...idle(made), queue: [{ text: '다른 질문' }] }, made, { name: 'result_action', id: 'apply' }, fx)
+    runSurfaceAction({ ...idle(made), queue: [{ text: SURFACE_ACTION_TEXT.otherQuestion }] }, made, { name: 'result_action', id: 'apply' }, fx)
     expect(fx.send).not.toHaveBeenCalled()
   })
 

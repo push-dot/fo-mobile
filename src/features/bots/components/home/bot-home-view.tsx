@@ -1,169 +1,48 @@
-import { router } from 'expo-router'
-import { LegendList, useViewability } from '@legendapp/list/react-native'
-import { useState } from 'react'
+import { LegendList } from '@legendapp/list/react-native'
 import { Platform, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useKeyboardHeight, type MenuAction } from '@/shared/components'
-import { useColors } from '../../../../theme'
-import { useBotSearch } from '../../api/hooks'
-import { confirmDeleteBot } from '../profile/confirm-delete-bot'
-import { useXlBoardText, XlBoardChrome } from '@/shared/components/xl-chrome'
-import { useDebouncedQuery } from '@/shared/utility/use-debounced-query'
-import type { Bot, CompanyBot, LocalActivity } from '../../types'
-import { botRow } from '../../utils/live-state'
-import { accountLabel, companyMenu, rowMotion, splitHome, type HomeMenuKey } from '../../utils/home-rows'
-import { openBotNew } from '../../utils/open-bot-new'
-import { accountPath, botChatAtPath, botChatPath, botProfilePath, materialsPath } from '../../utils/paths'
+import { StyleSheet } from 'react-native-unistyles'
+import { XlBoardChrome } from '@/shared/components'
+import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height'
+import { useXlBoardText } from '@/shared/hooks/use-xl-chrome'
+import { useColors } from '@/theme'
+import { HOME_ROW_ESTIMATE, HOME_SCROLL_THROTTLE, HOME_VIEWABILITY, LIST_BOTTOM, BOT_HOME_VIEW_LAYOUT } from '../../constants'
+import { useBotHome } from '../../hooks'
+import type { BotHomeViewProps } from '../../types'
+import { accountLabel, barLift, botRow, homeChrome, homeMenuActions, rowMotion } from '../../utils'
 import BotHomeBar from './bot-home-bar'
 import BotHomeError from './bot-home-error'
 import BotHomeHeader from './bot-home-header'
 import BotHomeHero from './bot-home-hero'
+import BotHomeListRow from './bot-home-list-row'
 import BotHomeLoading from './bot-home-loading'
-import BotHomeRow from './bot-home-row'
 import BotHomeSearch from './bot-home-search'
-import { FIRST_SCREEN, LIST_BOTTOM } from './copy'
-import { SEARCH_DEBOUNCE_MS } from '../new/copy'
-import { barLift } from './bar-lift'
-import { homeChrome, type HomeChrome } from './metrics'
 
-const VIEWABILITY = { itemVisiblePercentThreshold: 60 }
-
-const MENU_SYMBOL: Record<HomeMenuKey, MenuAction['systemImage']> = {
-  profile: 'person',
-  find: 'magnifyingglass',
-  read: 'checkmark.circle',
-  mute: 'bell.slash',
-  delete: 'trash',
-}
-
-const MENU_ICON: Record<HomeMenuKey, MenuAction['icon']> = {
-  profile: 'user',
-  find: 'search',
-  read: 'check',
-  mute: 'bell-off',
-  delete: 'delete',
-}
-
-const openChat = (bot: Bot) => router.push(botChatPath(bot.kind === 'push' ? 'push' : bot.id))
-
-const menuActions = (bot: Bot, onMenu: (key: HomeMenuKey, bot: Bot) => void): MenuAction[] =>
-  companyMenu(bot.kind, bot.muted).map((item) => ({
-    key: item.key,
-    label: item.label,
-    destructive: item.destructive,
-    systemImage: item.key === 'mute' && bot.muted ? 'bell' : MENU_SYMBOL[item.key],
-    icon: item.key === 'mute' && bot.muted ? 'bell' : MENU_ICON[item.key],
-    onPress: () => onMenu(item.key, bot),
-  }))
-
-type HomeRowProps = {
-  bot: Bot
-  activity: LocalActivity | undefined
-  now: Date
-  chrome: HomeChrome
-  index: number
-  onMenu: (key: HomeMenuKey, bot: Bot) => void
-}
-
-const HomeRow = ({ bot, activity, now, chrome, index, onMenu }: HomeRowProps) => {
-  const [seen, setSeen] = useState<{ id: string; viewable: boolean } | null>(null)
-  useViewability((token) => setSeen({ id: token.key, viewable: token.isViewable }))
-  const viewable = seen?.id === bot.id ? seen.viewable : null
-  const row = botRow(bot, activity, now)
-  const actions = menuActions(bot, onMenu)
-  const onPress = () => openChat(bot)
-  return <BotHomeRow row={row} chrome={chrome} index={index} held={viewable === null ? index >= FIRST_SCREEN : !viewable} actions={actions} onPress={onPress} />
-}
-
-const BotHomeView = ({
-  bots,
-  fallbackPush,
-  local,
-  loading,
-  error,
-  accountName,
-  accountAvatar,
-  plan,
-  onRetry,
-  onDelete,
-  onRead,
-  onMute,
-  onForget,
-}: {
-  bots: Bot[] | undefined
-  fallbackPush: Bot | undefined
-  local: Readonly<Record<string, LocalActivity | undefined>>
-  loading: boolean
-  error: boolean
-  accountName: string
-  accountAvatar: string | null
-  plan: string | undefined
-  onRetry: () => void
-  onDelete: (bot: CompanyBot) => Promise<void>
-  onRead: (bot: Bot) => void
-  onMute: (bot: Bot, muted: boolean) => void
-  onForget: (id: string) => void
-}) => {
+const BotHomeView = ({ live, local, account, renderAvatar, onForget }: BotHomeViewProps) => {
   const c = useColors()
   const insets = useSafeAreaInsets()
   const keyboard = useKeyboardHeight()
   const xl = useXlBoardText()
   const chrome = homeChrome(xl)
   const ios = Platform.OS === 'ios'
-  const [searching, setSearching] = useState(false)
-  const { text, q, setText } = useDebouncedQuery(SEARCH_DEBOUNCE_MS)
-  const [scrolled, setScrolled] = useState(false)
-  const found = useBotSearch(q)
+  const { list, bots, home, push, found, search, scroll, run, openChat, openNew, openMessage, openAccount, openMaterials } = useBotHome({ live, onForget })
+  const { searching, text, q, setText, closeSearch } = search
   const now = new Date()
-  const home = splitHome(bots ?? [])
-  const push = home.push ?? (fallbackPush?.kind === 'push' ? fallbackPush : undefined)
   const top = insets.top + chrome.header
   const lift = barLift(keyboard, ios)
-  const screen = { flex: 1, backgroundColor: c.bg }
-  const fade = {
-    position: 'absolute' as const,
-    left: 0,
-    right: 0,
-    bottom: keyboard > 0 && !ios ? lift : 0,
-    height: ios ? 200 : 190,
-    zIndex: 3,
-  }
-  const listPad = { paddingTop: top, paddingBottom: LIST_BOTTOM }
-  const openMaterials = () => router.push(materialsPath())
-
-  const run = (key: HomeMenuKey, bot: Bot) => {
-    if (key === 'find') openChat(bot)
-    if (key === 'read') onRead(bot)
-    if (bot.kind !== 'company') return
-    if (key === 'profile') router.push(botProfilePath(bot.id))
-    if (key === 'mute') onMute(bot, !bot.muted)
-    if (key === 'delete')
-      confirmDeleteBot(bot.name, () => {
-        void onDelete(bot)
-          .then(() => onForget(bot.id))
-          .catch(() => undefined)
-      })
-  }
-
-  const renderItem = ({ item, index }: { item: Bot; index: number }) => <HomeRow bot={item} activity={local[item.id]} now={now} chrome={chrome} index={index} onMenu={run} />
-
-  const hero = push ? (
-    <BotHomeHero chrome={chrome} motion={rowMotion(0, false)} row={botRow(push, local[push.id], now)} actions={menuActions(push, run)} onPress={() => openChat(push)} />
-  ) : null
 
   return (
     <XlBoardChrome>
-      <View style={screen}>
+      <View style={styles.screen}>
         <BotHomeHeader
           chrome={chrome}
           topInset={insets.top}
-          label={accountLabel(accountName, plan)}
-          name={accountName}
-          avatarUrl={accountAvatar}
-          onAccount={() => router.push(accountPath())}
-          onNew={() => void openBotNew()}
-          scrolled={scrolled}
+          label={accountLabel(account.name, account.plan)}
+          avatar={renderAvatar(chrome.avatar)}
+          onAccount={openAccount}
+          onNew={() => void openNew()}
+          scrolled={scroll.scrolled}
           hideNew={searching && !ios}
         />
         {searching ? (
@@ -179,26 +58,28 @@ const BotHomeView = ({
             bottom={lift + chrome.control}
             bots={bots ?? []}
             onOpenBot={openChat}
-            onOpenMessage={(id, messageId) => router.push(botChatAtPath(id, messageId))}
+            onOpenMessage={openMessage}
           />
-        ) : loading && !bots ? (
+        ) : list.isLoading && !bots ? (
           <BotHomeLoading chrome={chrome} top={top} />
         ) : (
           <LegendList
             data={home.companies}
             keyExtractor={(bot) => bot.id}
-            renderItem={renderItem}
+            renderItem={({ item, index }) => <BotHomeListRow bot={item} activity={local[item.id]} now={now} chrome={chrome} index={index} onMenu={run} onOpen={openChat} />}
             recycleItems
-            estimatedItemSize={84}
-            contentContainerStyle={listPad}
+            estimatedItemSize={HOME_ROW_ESTIMATE}
+            contentContainerStyle={styles.list(top)}
             keyboardDismissMode="on-drag"
-            viewabilityConfig={VIEWABILITY}
-            onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 0)}
-            scrollEventThrottle={64}
+            viewabilityConfig={HOME_VIEWABILITY}
+            onScroll={(e) => scroll.setScrolled(e.nativeEvent.contentOffset.y > 0)}
+            scrollEventThrottle={HOME_SCROLL_THROTTLE}
             ListHeaderComponent={
               <View>
-                {hero}
-                {error && !bots ? <BotHomeError onRetry={onRetry} /> : null}
+                {push ? (
+                  <BotHomeHero chrome={chrome} motion={rowMotion(0, false)} row={botRow(push, local[push.id], now)} actions={homeMenuActions(push, run)} onPress={() => openChat(push)} />
+                ) : null}
+                {list.isError && !bots ? <BotHomeError onRetry={list.refetch} /> : null}
               </View>
             }
           />
@@ -207,8 +88,8 @@ const BotHomeView = ({
           <LinearGradient
             pointerEvents="none"
             colors={ios ? [`${c.bg}00`, `${c.bg}B3`, `${c.bg}EB`] : [`${c.bg}00`, c.bg, c.bg]}
-            locations={ios ? [0, 0.45, 1] : [0, 0.42, 1]}
-            style={fade}
+            locations={ios ? [0, BOT_HOME_VIEW_LAYOUT.linearGradientLocationsIos, 1] : [0, BOT_HOME_VIEW_LAYOUT.linearGradientLocations, 1]}
+            style={styles.fade(keyboard > 0 && !ios ? lift : 0)}
           />
         )}
         <BotHomeBar
@@ -216,20 +97,20 @@ const BotHomeView = ({
           lift={lift}
           searching={searching}
           query={text}
-          onSearch={() => {
-            setText('')
-            setSearching(true)
-          }}
+          onSearch={() => closeSearch(true)}
           onMaterials={openMaterials}
           onChange={setText}
-          onClose={() => {
-            setText('')
-            setSearching(false)
-          }}
+          onClose={() => closeSearch(false)}
         />
       </View>
     </XlBoardChrome>
   )
 }
+
+const styles = StyleSheet.create((theme) => ({
+  screen: { flex: 1, backgroundColor: theme.colors.bg },
+  list: (paddingTop: number) => ({ paddingTop, paddingBottom: LIST_BOTTOM }),
+  fade: (bottom: number) => ({ position: 'absolute', left: 0, right: 0, bottom, height: Platform.OS === 'ios' ? BOT_HOME_VIEW_LAYOUT.fadeHeightIos : BOT_HOME_VIEW_LAYOUT.fadeHeight, zIndex: BOT_HOME_VIEW_LAYOUT.fadeZIndex }),
+}))
 
 export default BotHomeView

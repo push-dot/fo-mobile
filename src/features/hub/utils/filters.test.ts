@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { appliedCount, careerLine, EMPTY_SHEET, filterSummary, profileQuery, proposalSubtitle, TENURE_CHIPS, tenureChipOn, tenureOf, toggleTenureChip } from './filters'
+import { EMPTY_SHEET, NEWCOMER, TENURE_CHIPS } from '../constants'
+import { profileQuery } from '../api/schemas'
+import { appliedCount, careerLine, filterSummary, proposalSubtitle, tenureChipOn, tenureOf, toggleTenureChip } from './filters'
+import { TEST_COPY } from '../__tests__/constants'
 
 describe('hub filters', () => {
   it('buckets tenure years', () => {
@@ -8,7 +11,7 @@ describe('hub filters', () => {
 
   it('summarises and counts applied filters', () => {
     const f = { ...EMPTY_SHEET, status: ['seeking' as const], tenure: ['3-5' as const] }
-    expect(filterSummary(f)).toBe('3–5년 · 이직/구직중')
+    expect(filterSummary(f)).toBe(TEST_COPY.midSeekingSummary)
     expect(appliedCount(f)).toBe(2)
     expect(appliedCount({ ...f, explore: 'offers' })).toBe(3)
     expect(appliedCount({ ...EMPTY_SHEET, explore: 'received' })).toBe(1)
@@ -27,20 +30,20 @@ describe('hub filters', () => {
     expect(profileQuery([], { ...EMPTY_SHEET, explore: 'received' }).explore).toBe('received')
   })
 
-  it('turning 탐색 off lists everyone and counts as a filter', () => {
+  it('turning explore off lists everyone and counts as a filter', () => {
     const all = { ...EMPTY_SHEET, explore: null }
     expect('explore' in profileQuery([], all) && profileQuery([], all).explore).toBeUndefined()
     expect(appliedCount(all)).toBe(1)
   })
 
   it('proposalSubtitle joins career line and status', () => {
-    expect(proposalSubtitle({ jobCategory: 'dev', tenureYears: 4, careerStatus: 'seeking' })).toBe('개발 · 4년차 · 이직/구직중')
+    expect(proposalSubtitle({ jobCategory: 'dev', tenureYears: 4, careerStatus: 'seeking' })).toBe(TEST_COPY.devSeekingSubtitle)
   })
 
   it('formats card lines', () => {
-    expect(careerLine({ jobCategory: 'dev', tenureYears: 5 })).toBe('개발 · 5년차')
-    expect(careerLine({ jobCategory: null, tenureYears: 0 })).toBe('신입')
-    expect(careerLine({ jobCategory: 'plan', tenureYears: null })).toBe('기획')
+    expect(careerLine({ jobCategory: 'dev', tenureYears: 5 })).toBe(TEST_COPY.devFiveYears)
+    expect(careerLine({ jobCategory: null, tenureYears: 0 })).toBe(NEWCOMER)
+    expect(careerLine({ jobCategory: 'plan', tenureYears: null })).toBe(TEST_COPY.plan)
   })
 
   it('sends every picked tenure and status to push-be', () => {
@@ -58,10 +61,10 @@ describe('tenure chips', () => {
   const first = TENURE_CHIPS[0]!
 
   it('draws the four board chips', () => {
-    expect(TENURE_CHIPS.map((c) => c.label)).toEqual(['0–2년', '3–5년', '6–9년', '10년+'])
+    expect(TENURE_CHIPS.map((c) => c.label)).toEqual([TEST_COPY.tenureZeroToTwo, TEST_COPY.tenureThreeToFive, TEST_COPY.tenureSixToNine, TEST_COPY.tenureTenPlus])
   })
 
-  it('0–2년 sends both 0 and 1-2, and clears both', () => {
+  it('the 0-2 years chip sends both 0 and 1-2, and clears both', () => {
     const on = toggleTenureChip(['3-5'], first)
     expect(on).toEqual(['3-5', '0', '1-2'])
     expect(tenureChipOn(on, first)).toBe(true)
@@ -70,7 +73,7 @@ describe('tenure chips', () => {
 
   it('counts one chip once and a half-picked chip as picked', () => {
     expect(appliedCount({ ...EMPTY_SHEET, tenure: ['0', '1-2'] })).toBe(1)
-    expect(filterSummary({ ...EMPTY_SHEET, tenure: ['1-2'] })).toBe('0–2년')
+    expect(filterSummary({ ...EMPTY_SHEET, tenure: ['1-2'] })).toBe(TEST_COPY.tenureZeroToTwo)
     expect(tenureChipOn(['1-2'], first)).toBe(false)
   })
 })

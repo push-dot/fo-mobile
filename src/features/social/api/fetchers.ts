@@ -1,6 +1,8 @@
 import type { PostCategory } from '@push/api-client'
-import { api } from '../../../shared/infrastructure'
-import type { SocialImage } from '../types'
+import { api } from '@/shared/infrastructure'
+import { UPLOAD_FIELD } from '../constants'
+import type { SocialImage, CreatePostBody } from '../types'
+import { uploadPart } from './schemas'
 
 export const fetchPosts = (category: PostCategory | null, cursor: string | undefined) => api.posts.list(category, { cursor })
 
@@ -10,14 +12,13 @@ export const fetchComments = (id: string, cursor: string | undefined) => api.pos
 
 export const createComment = (postId: string, text: string, parentId?: string) => api.posts.comment(postId, text, parentId)
 
-export const uploadPostImage = async ({ uri, name: fileName, mimeType }: SocialImage) => {
+export const uploadPostImage = async (image: SocialImage) => {
   const form = new FormData()
-  const type = mimeType ?? 'image/jpeg'
-  form.append('file', { uri, name: fileName ?? `image.${type.split('/')[1]}`, type } as unknown as Blob)
+  form.append(UPLOAD_FIELD, uploadPart(image) as unknown as Blob)
   return (await api.uploads.image(form)).key
 }
 
-export const createPost = (input: { category: PostCategory; title: string; body: string; imageKeys: string[] }) => api.posts.create(input)
+export const createPost = (input: CreatePostBody) => api.posts.create(input)
 
 export const savePost = (id: string) => api.posts.save(id)
 

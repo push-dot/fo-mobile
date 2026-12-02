@@ -1,17 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { Sheet } from '@/shared/components'
-import { DOC_TO_PROFILE_COPY, useConvertDocument } from '@/features/my'
+import { DOC_TO_PROFILE_COPY, MY_ROUTES, useConvertDocument } from '@/features/my'
+import type { IdParams } from '@/shared/navigation/types'
 
 const DocToProfileSheetScreen = () => {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id } = useLocalSearchParams<IdParams>()
   const mounted = useRef(true)
   useEffect(() => () => {
     mounted.current = false
   }, [])
   const convert = useConvertDocument((documentId, jobId) => {
     if (mounted.current) router.back()
-    router.push({ pathname: '/docs/push/[id]', params: { id: documentId, ...(jobId ? { jobId } : {}) } })
+    router.push({ pathname: MY_ROUTES.pushDoc, params: { id: documentId, ...(jobId ? { jobId } : {}) } })
   })
   return (
     <Sheet

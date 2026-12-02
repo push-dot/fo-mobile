@@ -1,9 +1,11 @@
-import { Children, type ReactNode } from 'react'
+import { Children } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import Text from './text'
+import type { SettingsGroupProps } from './types'
+import { SETTINGS_NOTE_LINE_HEIGHT } from './constants'
 
-const SettingsGroup = ({ title, note, children }: { title?: string; note?: string; children: ReactNode }) => {
+const SettingsGroup = ({ title, note, children }: SettingsGroupProps) => {
   const rows = Children.toArray(children)
   return (
     <View>
@@ -32,7 +34,7 @@ const styles = StyleSheet.create((theme) => ({
   title: { paddingHorizontal: theme.spacing[1], paddingBottom: theme.spacing[2] },
   card: { borderRadius: theme.radius.card, backgroundColor: theme.colors.bg2, paddingHorizontal: theme.spacing[4] },
   divided: { borderTopWidth: 1, borderTopColor: theme.colors.line },
-  note: { paddingHorizontal: theme.spacing[1], paddingTop: theme.spacing[2], lineHeight: 17 },
+  note: { paddingHorizontal: theme.spacing[1], paddingTop: theme.spacing[2], lineHeight: SETTINGS_NOTE_LINE_HEIGHT },
 }))
 
 export default SettingsGroup

@@ -1,6 +1,7 @@
 import { ScrollView } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { onboardingGreeting } from '../utils/usage'
+import type { OnboardingProps } from '../types'
+import { onboardingGreeting } from '../utils/bot-copy'
 import BotText from './entries/bot'
 
 const Onboarding = ({
@@ -8,12 +9,7 @@ const Onboarding = ({
   name,
   postingTitle,
   top = 0,
-}: {
-  kind: 'push' | 'company'
-  name: string
-  postingTitle?: string | null
-  top?: number
-}) => (
+}: OnboardingProps) => (
   <ScrollView contentContainerStyle={styles.content(top)} keyboardShouldPersistTaps="handled">
     <BotText item={{ type: 'agentText', id: 'onboarding', text: onboardingGreeting(kind, name, postingTitle) }} />
   </ScrollView>

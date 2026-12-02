@@ -1,1 +1,2 @@
-export { A2uiSurfaceView, type A2uiSurfaceViewProps } from './src/A2uiSurfaceView'
+export { default as A2uiSurfaceView } from './src/a2ui-surface-view'
+export type { A2uiSurfaceViewProps } from './src/types'

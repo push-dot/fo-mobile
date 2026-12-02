@@ -1,34 +1,37 @@
-import { router } from 'expo-router'
-import { useState } from 'react'
-import { LegendList } from '@legendapp/list/react-native'
+import type { Post } from '@push/api-client'
+import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
 import { ActivityIndicator, Platform, View } from 'react-native'
-import type { PostCategory } from '@push/api-client'
-import { Band, PostCard, PostListSkeleton, usePosts, POST_CATEGORIES } from '@/features/social'
-import {
-  Chip,
-  ChipRow,
-  FloatingHeader,
-  GlassButton,
-  NativeTopBar,
-  StatusNote,
-  Text,
-  useFloatingHeader,
-} from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
+import {
+  FeedSeparator,
+  END_REACHED_THRESHOLD,
+  FEED_EMPTY,
+  FEED_FAILED,
+  FEED_ITEM_SIZE,
+  POST_CATEGORIES,
+  PostCard,
+  PostListSkeleton,
+  RETRY_LABEL,
+  SCROLL_THROTTLE,
+  SEARCH_LABEL,
+  SOCIAL_TITLE,
+  WRITE_LABEL,
+  useSocialFeed,
+} from '@/features/social'
+import { Chip, ChipRow, FloatingHeader, GlassButton, NativeTopBar, StatusNote, Text, type GlassAction } from '@/shared/components'
+import { useFloatingHeader } from '@/shared/hooks/use-floating-header'
 import { spacing } from '@/theme'
+import { ACTION_ICON } from './constants'
 
-const Separator = () => <Band />
+const renderItem = ({ item }: LegendListRenderItemProps<Post>) => <PostCard post={item} />
 
 const SocialScreen = () => {
-  const [category, setCategory] = useState<PostCategory | null>(null)
-  const q = usePosts(category)
-  const [refreshing, setRefreshing] = useState(false)
+  const social = useSocialFeed()
+  const { feed } = social
   const { scrolled, onHeight, onScroll, inset: floatingInset } = useFloatingHeader()
   const inset = Platform.OS === 'ios' ? 0 : floatingInset
-  const search = { icon: 'search' as const, label: '검색', onPress: () => router.push({ pathname: '/search', params: { tab: 'posts' } }) }
-  const write = { icon: 'plus' as const, label: '글쓰기', onPress: () => router.push('/(app)/(stack)/compose') }
-  const posts = q.data?.pages.flatMap((p) => p.data) ?? []
-  const renderItem = ({ item }: { item: (typeof posts)[number] }) => <PostCard post={item} />
+  const search: GlassAction = { icon: ACTION_ICON.search, label: SEARCH_LABEL, onPress: social.openSearch }
+  const write: GlassAction = { icon: ACTION_ICON.add, label: WRITE_LABEL, onPress: social.openCompose }
 
   return (
     <View style={styles.screen}>
@@ -39,7 +42,7 @@ const SocialScreen = () => {
           actions={[search, write]}
           left={
             <Text v="h1" accessibilityRole="header">
-              소셜
+              {SOCIAL_TITLE}
             </Text>
           }
           right={
@@ -51,56 +54,42 @@ const SocialScreen = () => {
         />
       </FloatingHeader>
       <LegendList
-        data={posts}
+        data={feed.posts}
         keyExtractor={(p) => p.id}
         renderItem={renderItem}
         recycleItems
-        estimatedItemSize={220}
-        ItemSeparatorComponent={Separator}
+        estimatedItemSize={FEED_ITEM_SIZE}
+        ItemSeparatorComponent={FeedSeparator}
         contentInsetAdjustmentBehavior="automatic"
-        onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
-        onEndReachedThreshold={0.5}
-        refreshing={refreshing}
-        onRefresh={() => {
-          setRefreshing(true)
-          void q.refetch().finally(() => setRefreshing(false))
-        }}
+        onEndReached={feed.loadMore}
+        onEndReachedThreshold={END_REACHED_THRESHOLD}
+        refreshing={social.refreshing}
+        onRefresh={social.refresh}
         contentContainerStyle={styles.list(inset)}
         onScroll={onScroll}
-        scrollEventThrottle={64}
-        showsVerticalScrollIndicator={posts.length > 0}
+        scrollEventThrottle={SCROLL_THROTTLE}
+        showsVerticalScrollIndicator={feed.posts.length > 0}
         ListHeaderComponent={
           <View style={styles.chips}>
             <ChipRow paddingTop={spacing[2]} paddingBottom={spacing[1]}>
               {POST_CATEGORIES.map((cat) => (
-                <Chip
-                  key={cat.label}
-                  label={cat.label}
-                  on={cat.key === category}
-                  onPress={() => setCategory(cat.key)}
-                />
+                <Chip key={cat.label} label={cat.label} on={cat.key === social.category} onPress={() => social.setCategory(cat.key)} />
               ))}
             </ChipRow>
           </View>
         }
         ListEmptyComponent={
-          q.isPending ? (
+          feed.isPending ? (
             <PostListSkeleton />
           ) : (
             <StatusNote
-              lines={[q.isError ? '글을 불러오지 못했어요' : '아직 올라온 글이 없어요']}
-              action={
-                q.isError
-                  ? { label: '다시 시도', onPress: () => q.refetch() }
-                  : { label: '글쓰기', onPress: () => router.push('/(app)/(stack)/compose') }
-              }
+              lines={[feed.isError ? FEED_FAILED : FEED_EMPTY]}
+              action={feed.isError ? { label: RETRY_LABEL, onPress: () => void feed.refetch() } : { label: WRITE_LABEL, onPress: social.openCompose }}
               anchored
             />
           )
         }
-        ListFooterComponent={
-          q.isFetchingNextPage ? <ActivityIndicator style={styles.footer} /> : undefined
-        }
+        ListFooterComponent={feed.isFetchingNextPage ? <ActivityIndicator style={styles.footer} /> : undefined}
       />
     </View>
   )

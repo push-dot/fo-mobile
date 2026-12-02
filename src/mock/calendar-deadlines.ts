@@ -1,7 +1,6 @@
 import type { Posting } from '@push/api-client'
 import type { CalendarEvent } from '@/features/my'
-
-type Entry = { event: CalendarEvent; applied: boolean }
+import type { MockDeadlineEntry as Entry } from './types'
 
 const entries = new Map<string, Entry>()
 

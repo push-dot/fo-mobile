@@ -1,56 +1,56 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { applyEvent, emptyChat } from '../utils/reducer'
 import { formatElapsed } from '../utils/status-line'
 import type { ChatEvent, ChatState } from '../types'
+import { REDUCER_TEXT } from './constants'
+import type { TextRow } from './types'
 
 const run = (events: ChatEvent[], from: ChatState = emptyChat) => events.reduce(applyEvent, from)
 
 describe('applyEvent', () => {
   it('upserts items by id so a running tool turns done in place', () => {
     const s = run([
-      { type: 'tool', id: 't1', action: '공고 읽기', state: 'run' },
-      { type: 'agentText', id: 'a1', text: '읽는 중' },
-      { type: 'tool', id: 't1', action: '공고 읽기', state: 'ok', result: '필수 5개 · 우대 3개' },
+      { type: 'tool', id: 't1', action: REDUCER_TEXT.readPosting, state: 'run' },
+      { type: 'agentText', id: 'a1', text: REDUCER_TEXT.reading },
+      { type: 'tool', id: 't1', action: REDUCER_TEXT.readPosting, state: 'ok', result: REDUCER_TEXT.requiredPreferred },
     ])
     expect(s.items.map((i) => i.id)).toEqual(['t1', 'a1'])
-    expect(s.items[0]).toMatchObject({ state: 'ok', result: '필수 5개 · 우대 3개' })
+    expect(s.items[0]).toMatchObject({ state: 'ok', result: REDUCER_TEXT.requiredPreferred })
   })
 
-  it('starts the clock now for a status frame that no start event stamped (a reopened or reset chat)', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(5_000)
-    const s = run([{ type: 'status', verbs: ['점수 올리는 중…'] }])
-    expect(s.working).toEqual({ verbs: ['점수 올리는 중…'], startedAt: 5_000 })
-    expect(applyEvent(s, { type: 'status', verbs: ['키워드를 넣는 중…'] }).working?.startedAt).toBe(5_000)
-    vi.restoreAllMocks()
+  it('starts the clock at the stamped time for a status frame that no start event stamped (a reopened or reset chat)', () => {
+    const s = run([{ type: 'status', verbs: [REDUCER_TEXT.boosting], at: 5_000 }])
+    expect(s.working).toEqual({ verbs: [REDUCER_TEXT.boosting], startedAt: 5_000 })
+    expect(applyEvent(s, { type: 'status', verbs: [REDUCER_TEXT.addingKeywords] }).working?.startedAt).toBe(5_000)
   })
 
   it('appends streamed tokens to the last agent line only', () => {
     const s = run([
-      { type: 'token', text: '좋아' },
-      { type: 'token', text: '요.' },
-      { type: 'tool', id: 't', action: '이력서 읽기', state: 'ok' },
-      { type: 'token', text: '다음' },
+      { type: 'token', text: REDUCER_TEXT.okStem },
+      { type: 'token', text: REDUCER_TEXT.okEnding },
+      { type: 'tool', id: 't', action: REDUCER_TEXT.readResume, state: 'ok' },
+      { type: 'token', text: REDUCER_TEXT.next },
     ])
-    expect(s.items.filter((i) => i.type === 'agentText').map((i) => (i as { text: string }).text)).toEqual(['좋아요.', '다음'])
+    expect(s.items.filter((i) => i.type === 'agentText').map((i) => (i as TextRow).text)).toEqual([REDUCER_TEXT.okPolite, REDUCER_TEXT.next])
   })
 
   it('keeps earlier item references stable when appending tokens', () => {
     let s = run([{ type: 'user', id: 'u1', text: 'hi' }])
     const userRef = s.items[0]
-    s = applyEvent(s, { type: 'token', text: '안' })
+    s = applyEvent(s, { type: 'token', text: REDUCER_TEXT.helloFirst })
     expect(s.items[0]).toBe(userRef)
     const midRef = s.items[1]
-    s = applyEvent(s, { type: 'token', text: '녕' })
+    s = applyEvent(s, { type: 'token', text: REDUCER_TEXT.helloSecond })
     expect(s.items[0]).toBe(userRef)
     expect(s.items[1]).not.toBe(midRef)
-    expect(s.items[1]).toMatchObject({ type: 'agentText', text: '안녕' })
+    expect(s.items[1]).toMatchObject({ type: 'agentText', text: REDUCER_TEXT.hello })
   })
 
   it('stop ends the run with one notice line and remembers it for the next message', () => {
     const s = run([
       { type: 'start', at: 0 },
-      { type: 'tool', id: 'ok', action: '공고 읽기', state: 'ok' },
-      { type: 'tool', id: 'r', action: '적합도 계산', state: 'run', result: '비교하는 중' },
+      { type: 'tool', id: 'ok', action: REDUCER_TEXT.readPosting, state: 'ok' },
+      { type: 'tool', id: 'r', action: REDUCER_TEXT.fitScore, state: 'run', result: REDUCER_TEXT.comparing },
       { type: 'stop' },
     ])
     expect(s.working).toBeNull()
@@ -63,8 +63,8 @@ describe('applyEvent', () => {
     const s = run([{ type: 'start', at: 0 }, { type: 'done', at: 72_000 }])
     expect(s.working).toBeNull()
     expect(s.items.at(-1)).toMatchObject({ type: 'worked', seconds: 72 })
-    expect(formatElapsed(72)).toBe('1분 12초')
-    expect(formatElapsed(14)).toBe('14초')
+    expect(formatElapsed(72)).toBe(REDUCER_TEXT.oneMinTwelve)
+    expect(formatElapsed(14)).toBe(REDUCER_TEXT.fourteenSeconds)
   })
 
   it('queues messages sent while working', () => {
@@ -73,8 +73,8 @@ describe('applyEvent', () => {
   })
 
   it('error ends the run and shows the message', () => {
-    const s = run([{ type: 'start', at: 0 }, { type: 'error', id: 'e', text: '크레딧이 모자라요' }])
+    const s = run([{ type: 'start', at: 0 }, { type: 'error', id: 'e', text: REDUCER_TEXT.creditsShort }])
     expect(s.working).toBeNull()
-    expect(s.items.at(-1)).toMatchObject({ type: 'error', text: '크레딧이 모자라요' })
+    expect(s.items.at(-1)).toMatchObject({ type: 'error', text: REDUCER_TEXT.creditsShort })
   })
 })

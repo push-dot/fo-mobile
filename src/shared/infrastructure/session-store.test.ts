@@ -1,5 +1,6 @@
 import type { Session } from '@push/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_COPY } from './__tests__/constants'
 
 const cancelQueries = vi.hoisted(() => vi.fn(async () => undefined))
 const clearSpy = vi.hoisted(() => vi.fn())
@@ -13,25 +14,29 @@ vi.mock('expo-secure-store', () => ({
   setItemAsync,
   deleteItemAsync,
 }))
-vi.mock('@/providers/query-client', () => ({
-  queryClient: {
-    cancelQueries,
-    clear: () => {
-      clearSpy()
-      cache.clear()
-    },
-    setQueryData: (key: unknown[], data: unknown) => {
-      cache.set(JSON.stringify(key), data)
-    },
-    getQueryData: (key: unknown[]) => cache.get(JSON.stringify(key)),
+const queryClient = vi.hoisted(() => ({
+  cancelQueries,
+  clear: () => {
+    clearSpy()
+    cache.clear()
   },
+  setQueryData: (key: unknown[], data: unknown) => {
+    cache.set(JSON.stringify(key), data)
+  },
+  getQueryData: (key: unknown[]) => cache.get(JSON.stringify(key)),
 }))
+
+const { onSessionClearing } = await import('./session-events')
+onSessionClearing(async () => {
+  await queryClient.cancelQueries()
+  queryClient.clear()
+})
 
 const session = {
   accessToken: 'at',
   refreshToken: 'rt',
   expiresIn: 3600,
-  user: { id: 'u1', displayName: '김서준', locale: 'ko' },
+  user: { id: 'u1', displayName: TEST_COPY.kimSeojun, locale: 'ko' },
 } satisfies Session
 
 describe('useSession.set', () => {
@@ -44,11 +49,10 @@ describe('useSession.set', () => {
   })
 
   it('clears the query cache when the session is cleared', async () => {
-    const { queryClient } = await import('@/providers/query-client')
     const { useSession } = await import('./session-store')
 
     useSession.setState({ session, ready: true })
-    queryClient.setQueryData(['me', 'profile'], { displayName: '이전 계정' })
+    queryClient.setQueryData(['me', 'profile'], { displayName: TEST_COPY.previousAccount })
 
     await useSession.getState().set(null)
 
@@ -58,7 +62,6 @@ describe('useSession.set', () => {
   })
 
   it('does not clear the query cache when signing in', async () => {
-    const { queryClient } = await import('@/providers/query-client')
     const { useSession } = await import('./session-store')
 
     useSession.setState({ session: null, ready: true })
@@ -71,7 +74,7 @@ describe('useSession.set', () => {
   })
 
   it('tells the session listeners when the session is cleared', async () => {
-    const { onSessionCleared } = await import('@/shared/utility/session-reset')
+    const { onSessionCleared } = await import('./session-events')
     const { useSession } = await import('./session-store')
     const listener = vi.fn()
     const off = onSessionCleared(listener)

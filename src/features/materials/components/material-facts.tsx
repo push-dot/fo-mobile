@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { Text } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
-import type { Fact } from '../utils/material-view'
+import type { MaterialFactsProps } from '../types'
+import { MATERIAL_FACTS_LAYOUT } from '../constants'
 
-const MaterialFacts = ({ facts }: { facts: Fact[] }) => {
+const MaterialFacts = ({ facts }: MaterialFactsProps) => {
   const [labelWidth, setLabelWidth] = useState(0)
   return (
     <View style={styles.card}>
@@ -28,10 +29,10 @@ const MaterialFacts = ({ facts }: { facts: Fact[] }) => {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  card: { gap: theme.spacing[2], paddingVertical: 14, paddingHorizontal: theme.spacing[4], borderRadius: theme.radius.card, backgroundColor: theme.colors.bg2 },
+  card: { gap: theme.spacing[2], paddingVertical: MATERIAL_FACTS_LAYOUT.cardPaddingVertical, paddingHorizontal: theme.spacing[4], borderRadius: theme.radius.card, backgroundColor: theme.colors.bg2 },
   row: { flexDirection: 'row', gap: theme.spacing[3] },
-  label: (labelWidth: number) => ({ width: labelWidth || undefined, fontSize: 14, lineHeight: 20 }),
-  value: { flex: 1, fontSize: 14, lineHeight: 20 },
+  label: (labelWidth: number) => ({ width: labelWidth || undefined, fontSize: MATERIAL_FACTS_LAYOUT.labelFontSize, lineHeight: MATERIAL_FACTS_LAYOUT.labelLineHeight }),
+  value: { flex: 1, fontSize: MATERIAL_FACTS_LAYOUT.valueFontSize, lineHeight: MATERIAL_FACTS_LAYOUT.valueLineHeight },
 }))
 
 export default MaterialFacts

@@ -1,7 +1,6 @@
 import { ApiError, type CompanyVerification } from '@push/api-client'
-import { COMPANY_EMAIL_IN_USE, COMPANY_FREE_MAIL } from '../constants'
-
-export type CompanyVerificationState = 'NONE' | 'VERIFIED' | 'EXPIRED'
+import { COMPANY_ERROR_LINES, MY_TEXT as T, DATE_PART_WIDTH } from '../constants'
+import type { CompanyVerificationState } from '../types'
 
 export const companyVerificationState = (
   v: CompanyVerification | null | undefined,
@@ -9,27 +8,23 @@ export const companyVerificationState = (
 
 export const companyVerificationValue = (v: CompanyVerification | null | undefined) => {
   const state = companyVerificationState(v)
-  if (state === 'NONE') return '인증 전'
-  if (state === 'EXPIRED') return '만료'
+  if (state === 'NONE') return T.unverified
+  if (state === 'EXPIRED') return T.expired
   return v!.companyName ?? v!.emailDomain
 }
 
 const dot = (iso: string) => {
   const d = new Date(iso)
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(DATE_PART_WIDTH, '0')}.${String(d.getDate()).padStart(DATE_PART_WIDTH, '0')}`
 }
 
 export const companyVerificationPeriod = (v: CompanyVerification) =>
-  `${dot(v.verifiedAt)} 인증 · ${dot(v.expiresAt)}까지`
+  `${dot(v.verifiedAt)}${T.verifiedOn}${dot(v.expiresAt)}${T.until}`
 
-export const companyFailureLine = (error: unknown) => {
-  if (error instanceof ApiError && error.code === 'FREE_MAIL_DOMAIN') return COMPANY_FREE_MAIL
-  if (error instanceof ApiError && error.code === 'EMAIL_IN_USE') return COMPANY_EMAIL_IN_USE
-  return null
-}
+export const companyFailureLine = (error: unknown) => (error instanceof ApiError ? (COMPANY_ERROR_LINES[error.code] ?? null) : null)
 
 export const hideCompanyNote = (on: boolean, v: CompanyVerification | null | undefined) => {
   if (companyVerificationState(v) !== 'VERIFIED')
-    return '회사 메일로 인증하면 같은 회사 사람에게 더 정확하게 숨길 수 있어요.'
-  return on ? '지금 다니는 회사 사람에게는 커리어 상태가 보이지 않아요.' : undefined
+    return T.hideNoteUnverified
+  return on ? T.hideNoteOn : undefined
 }

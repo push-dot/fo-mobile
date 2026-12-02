@@ -1,15 +1,12 @@
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { BUBBLE_PAD_X, useBotBubbleMax } from './bubble'
+import { BULLET, BULLET_LEAD, BULLET_LIST_LAYOUT } from '../../constants'
+import { botTextMax } from '../../utils/bubble'
 import Rich from './rich'
+import type { BulletListProps } from '../../types'
 
-const BULLET_DOT = 6
-const BULLET_INDENT = 1
-const BULLET_GAP = 13
-const BULLET_LEAD = BULLET_INDENT + BULLET_DOT + BULLET_GAP
-
-const BulletList = ({ items, markId, hitsBefore }: { items: string[]; markId: string; hitsBefore?: number[] }) => {
-  const textMax = useBotBubbleMax() - BUBBLE_PAD_X * 2 - BULLET_LEAD
+const BulletList = ({ items, markId, hitsBefore }: BulletListProps) => {
+  const textMax = botTextMax(useWindowDimensions().width, BULLET_LEAD)
   return (
     <View style={styles.bullets}>
       {items.map((line, i) => (
@@ -23,9 +20,9 @@ const BulletList = ({ items, markId, hitsBefore }: { items: string[]; markId: st
 }
 
 const styles = StyleSheet.create((theme) => ({
-  bullets: { gap: 2 },
-  bulletRow: { flexDirection: 'row', gap: BULLET_GAP, paddingLeft: BULLET_INDENT },
-  bulletDot: { width: BULLET_DOT, height: BULLET_DOT, borderRadius: BULLET_DOT / 2, marginTop: 10, backgroundColor: theme.colors.t1 },
+  bullets: { gap: BULLET_LIST_LAYOUT.bulletsGap },
+  bulletRow: { flexDirection: 'row', gap: BULLET.gap, paddingLeft: BULLET.indent },
+  bulletDot: { width: BULLET.dot, height: BULLET.dot, borderRadius: BULLET.dot / 2, marginTop: BULLET_LIST_LAYOUT.bulletDotMarginTop, backgroundColor: theme.colors.t1 },
   item: (maxWidth: number) => ({ flexShrink: 1, maxWidth }),
 }))
 

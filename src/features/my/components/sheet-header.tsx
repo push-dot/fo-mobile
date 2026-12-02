@@ -1,30 +1,26 @@
 import { router } from 'expo-router'
-import { useContext } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Button, GlassButton, Text } from '@/shared/components'
-import { SheetPushed } from './sheet-pushed'
+import { HEADER_COPY, ACTION_ICON } from '../constants'
+import { useSheetPushed } from './sheet-pushed'
+import type { SheetHeaderProps } from '../types'
 
 const SheetHeader = ({
   title,
   onSave,
   saving,
   canSave = true,
-}: {
-  title: string
-  onSave: () => void
-  saving?: boolean
-  canSave?: boolean
-}) => {
+}: SheetHeaderProps) => {
   const disabled = saving || !canSave
-  const pushed = useContext(SheetPushed)
+  const pushed = useSheetPushed()
   return (
     <View style={styles.row}>
-      <GlassButton actions={[pushed ? { icon: 'back', label: '뒤로', onPress: () => router.back() } : { icon: 'x', label: '닫기', onPress: () => router.back() }]} />
+      <GlassButton actions={[pushed ? { icon: ACTION_ICON.back, label: HEADER_COPY.back, onPress: () => router.back() } : { icon: ACTION_ICON.close, label: HEADER_COPY.close, onPress: () => router.back() }]} />
       <Text v="h3" accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
-      <Button label={saving ? '저장 중' : '저장'} size="pill" disabled={disabled} onPress={onSave} />
+      <Button label={saving ? HEADER_COPY.saving : HEADER_COPY.save} size="pill" disabled={disabled} onPress={onSave} />
     </View>
   )
 }

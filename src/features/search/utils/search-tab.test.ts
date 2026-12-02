@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { chipCount, TABS } from './search-tab'
+import { TABS } from '../constants'
+import { chipCount } from './search-tab'
+import { TEST_COPY } from '../__tests__/constants'
 
 describe('TABS', () => {
-  it('counts people in 명 and the rest in 개', () => {
-    expect(TABS.map((t) => t.unit)).toEqual(['개', '명', '개'])
+  it('counts people in the person unit and the rest in the item unit', () => {
+    expect(TABS.map((t) => t.unit)).toEqual(TEST_COPY.tabUnits)
   })
 })
 

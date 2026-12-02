@@ -13,7 +13,7 @@ module.exports = defineConfig([
     uiFiles: ['src/screens/**', 'src/features/*/components/**', 'src/shared/components/**'],
     infraModules: ['@push/api-client'],
     openFiles: NODE_FILES,
-    open: ['constants', 'types', 'utils/'],
+    open: ['constants', 'types', 'utils/', 'api/schemas'],
   }),
   { files: ['src/app/**'], rules: { 'coding-hooks/filename-case': 'off' } },
   { files: ['scripts/**'], languageOptions: { globals: { __dirname: 'readonly', __filename: 'readonly' } } },

@@ -1,19 +1,21 @@
 import { router } from 'expo-router'
 import { Platform, Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { OfferPosting } from '@push/api-client'
 import { Icon, Text } from '@/shared/components'
+import { postingPath } from '@/shared/navigation/routes'
+import { OFFER_POSTING_COPY, OFFER_POSTING_CARD_LAYOUT } from '../constants'
+import type { OfferPostingCardProps } from '../types'
 
-const OfferPostingCard = ({ posting }: { posting: OfferPosting }) => (
+const OfferPostingCard = ({ posting }: OfferPostingCardProps) => (
   <Pressable
     accessibilityRole="button"
-    accessibilityLabel={`함께 보낸 공고 ${posting.company} ${posting.title}`}
-    onPress={() => router.push(`/postings/${posting.id}`)}
+    accessibilityLabel={`${OFFER_POSTING_COPY} ${posting.company} ${posting.title}`}
+    onPress={() => router.push(postingPath(posting.id))}
   >
     <View style={styles.card}>
       <View style={styles.body}>
         <Text v="c1" weight="600" color="t3">
-          함께 보낸 공고
+          {OFFER_POSTING_COPY}
         </Text>
         <Text v="b2" weight="700" numberOfLines={1}>
           {posting.title}
@@ -22,7 +24,7 @@ const OfferPostingCard = ({ posting }: { posting: OfferPosting }) => (
           {posting.company}
         </Text>
       </View>
-      <Icon name="chev" size={18} color="t3" />
+      <Icon name="chev" size={OFFER_POSTING_CARD_LAYOUT.chevIconSize} color="t3" />
     </View>
   </Pressable>
 )

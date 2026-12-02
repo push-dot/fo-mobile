@@ -1,22 +1,25 @@
 import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { Profile } from '@push/api-client'
-import { Avatar, careerLine } from '@/features/hub'
-import { Highlight, Icon, Text } from '../../../shared/components'
+import { careerLine } from '@/features/hub'
+import { Avatar, Highlight, Icon, Text } from '@/shared/components'
+import { givenName } from '@/shared/utils'
+import { profilePath } from '@/shared/navigation/routes'
+import { PERSON_AVATAR, PERSON_ROW_LAYOUT } from '../constants'
+import type { PersonRowProps } from '../types'
 
-const PersonRow = ({ p, q, onOpen }: { p: Profile; q: string; onOpen: () => void }) => {
+const PersonRow = ({ p, q, onOpen }: PersonRowProps) => {
   const career = careerLine(p)
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => {
         onOpen()
-        router.push(`/profiles/${p.userId}`)
+        router.push(profilePath(p.userId))
       }}
       style={styles.row}
     >
-      <Avatar name={p.displayName} url={p.avatarUrl} size={48} />
+      <Avatar initial={givenName(p.displayName)} url={p.avatarUrl} size={PERSON_AVATAR} />
       <View style={styles.body}>
         <Text v="b1" weight="700" numberOfLines={1}>
           <Highlight text={p.displayName} q={q} weight="700" />
@@ -30,13 +33,13 @@ const PersonRow = ({ p, q, onOpen }: { p: Profile; q: string; onOpen: () => void
           </Text>
         ) : null}
       </View>
-      <Icon name="chev" size={18} color="t1" />
+      <Icon name="chev" size={PERSON_ROW_LAYOUT.chevIconSize} color="t1" />
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create((theme) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: theme.spacing[5], paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: PERSON_ROW_LAYOUT.rowGap, paddingHorizontal: theme.spacing[5], paddingVertical: PERSON_ROW_LAYOUT.rowPaddingVertical },
   body: { flex: 1, minWidth: 0, gap: 1 },
 }))
 

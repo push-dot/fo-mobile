@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router'
-import { DocRenameSheet } from '@/features/my'
+import DocRenameScreen from '@/screens/my/doc-rename-screen'
+import type { IdParams } from '@/shared/navigation/types'
 
 const DocRenameRoute = () => {
-  const { id } = useLocalSearchParams<{ id: string }>()
-  return <DocRenameSheet id={id} />
+  const { id } = useLocalSearchParams<IdParams>()
+  return <DocRenameScreen id={id} />
 }
 
 export default DocRenameRoute

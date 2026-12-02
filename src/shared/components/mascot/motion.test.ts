@@ -1,22 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   BLINK,
-  bodyTrackOf,
-  dotCycle,
   EYES,
   HELD,
   HOLD,
+  LOOK_UP,
   MARK,
   MASCOT_STATES,
-  poseTransform,
-  resolveMotion,
-  sampleCycle,
-  settleMs,
   SPARK,
-  valueAt,
-  type MascotState,
-} from './motion'
-import { LOOK_UP } from './shapes'
+} from './constants'
+import { bodyTrackOf, dotCycle, poseTransform, resolveMotion, sampleCycle, settleMs } from './motion'
+import { valueAt } from './track'
+import type { MascotState } from './types'
 
 const linear = (t: number) => t
 
@@ -140,7 +135,7 @@ describe('a sampled cycle', () => {
 })
 
 describe('state flicker', () => {
-  it('waits 300 ms before showing a flip between 생각 and 작업', () => {
+  it('waits 300 ms before showing a flip between thinking and working', () => {
     expect(settleMs('think', 'work')).toBe(300)
     expect(settleMs('work', 'think')).toBe(300)
   })

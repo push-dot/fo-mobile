@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { ApplicationDetail } from '../types'
 import { appliedFit } from './applied-fit'
+import { TEST_COPY } from '../__tests__/constants'
 
 const stored = (over: Partial<NonNullable<ApplicationDetail['fit']>> = {}): NonNullable<ApplicationDetail['fit']> => ({
   fitScore: 6.9,
   parts: { techStack: 7.5, experienceLink: 7, careerLevel: 8, keyword: 4.5, domain: 5 },
-  topGap: 'Kafka 운영 경험과 부하 테스트 근거가 부족해요',
+  topGap: TEST_COPY.kafkaGap,
   plan: 'PRO',
   reachable: 8.2,
   documentId: 'd1',
-  documentTitle: '김서준_백엔드_이력서_2026',
+  documentTitle: TEST_COPY.seojunBackendResume,
   ...over,
 })
 
@@ -18,11 +19,11 @@ describe('applied job fit card', () => {
     expect(appliedFit(69, stored())).toEqual({
       score: '6.9',
       parts: [
-        { label: '기술 스택', value: '7.5', pct: 75, low: false },
-        { label: '경험 연관성', value: '7.0', pct: 70, low: false },
-        { label: '키워드', value: '4.5', pct: 45, low: true },
+        { label: TEST_COPY.skillStack, value: '7.5', pct: 75, low: false },
+        { label: TEST_COPY.experienceRelevance, value: '7.0', pct: 70, low: false },
+        { label: TEST_COPY.keywords, value: '4.5', pct: 45, low: true },
       ],
-      weakness: 'Kafka 운영 경험과 부하 테스트 근거가 부족해요',
+      weakness: TEST_COPY.kafkaGap,
     })
   })
 

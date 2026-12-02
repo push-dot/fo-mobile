@@ -1,18 +1,7 @@
-import type { A2uiLocal } from '@/shared/components'
-import { applyText, SAVE_RETRY_TEXT } from '../constants'
-import type { ChatState, DiffLine } from '../types'
-import { applyCompany, choicesOf, diffLinesOf, documentOf, type SurfaceItem } from './surface'
-
-export type SurfaceActionEffects = {
-  send: (text: string) => void
-  openDocument: (documentId: string) => void
-  openReview: (lines: DiffLine[]) => void
-  openPlan: () => void
-  openPosting: (postingId: string) => void
-  share: (documentId: string, name?: string) => void
-  convert: (documentId: string) => void
-  change: (label: string) => void
-}
+import { SAVE_RETRY_TEXT } from '../constants'
+import { applyText } from './copy'
+import type { A2uiLocal, ChatState, SurfaceActionEffects, SurfaceItem } from '../types'
+import { applyCompany, choicesOf, diffLinesOf, documentOf } from './surface'
 
 export const runSurfaceAction = (chat: ChatState, item: SurfaceItem, action: A2uiLocal, fx: SurfaceActionEffects) => {
   const doc = documentOf(item)

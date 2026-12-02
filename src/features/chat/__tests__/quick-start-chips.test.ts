@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { quickStartsFor } from '../utils/quick-start-chips'
+import { QUICK_START_CHIPS_TEXT } from './constants'
 
 describe('quickStartsFor', () => {
-  it('lists the Push Bot chips in the previous design order, 부족한 점 찾기 opening its own sheet', () => {
+  it('lists the Push Bot chips in the previous design order, the gap chip opening its own sheet', () => {
     const chips = quickStartsFor('push')
     expect(chips.map((c) => c.label)).toEqual([
-      '공고 링크로 맞추기', '나에게 맞는 공고 찾기', '부족한 점 찾기', '적합도 보기', '점수 올리기', '마감 임박 공고 정리', '지원 현황 정리',
-      '캘린더 관리', '허브 프로필 다듬기', '경험 만들기', '제안 답장 쓰기', '커피챗 제안 쓰기', '커리어 글 쓰기',
+      QUICK_START_CHIPS_TEXT.fitToLink, QUICK_START_CHIPS_TEXT.findMatchingJobs, QUICK_START_CHIPS_TEXT.findGaps, QUICK_START_CHIPS_TEXT.viewFit, QUICK_START_CHIPS_TEXT.boost, QUICK_START_CHIPS_TEXT.closingSoon, QUICK_START_CHIPS_TEXT.applicationStatus,
+      QUICK_START_CHIPS_TEXT.calendar, QUICK_START_CHIPS_TEXT.polishHub, QUICK_START_CHIPS_TEXT.buildExperience, QUICK_START_CHIPS_TEXT.replyToOffer, QUICK_START_CHIPS_TEXT.coffeeChatProposal, QUICK_START_CHIPS_TEXT.careerPost,
     ])
-    expect(chips.find((c) => c.label === '부족한 점 찾기')).toMatchObject({ key: 'gap', icon: 'qs-gap' })
+    expect(chips.find((c) => c.label === QUICK_START_CHIPS_TEXT.findGaps)).toMatchObject({ key: 'gap', icon: 'qs-gap' })
   })
 
-  it('lists the company Bot chips as in ChatBotOnboard: 적합도 보기, 부족한 점 찾기, 점수 올리기, 경험 만들기', () => {
+  it('lists the company Bot chips as in ChatBotOnboard: fit, gap, boost, experience', () => {
     const chips = quickStartsFor('company')
-    expect(chips.map((c) => c.label)).toEqual(['적합도 보기', '부족한 점 찾기', '점수 올리기', '경험 만들기'])
+    expect(chips.map((c) => c.label)).toEqual([QUICK_START_CHIPS_TEXT.viewFit, QUICK_START_CHIPS_TEXT.findGaps, QUICK_START_CHIPS_TEXT.boost, QUICK_START_CHIPS_TEXT.buildExperience])
     expect(chips[1]).toMatchObject({ key: 'gap', icon: 'qs-gap' })
   })
 })

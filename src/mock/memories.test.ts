@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import './me'
 import { mockFetch } from './server'
+import { TEST_COPY } from './__tests__/constants'
 
 const call = async (method: string, path: string, body?: unknown) => {
   const res = await mockFetch(`http://x/api/v1/${path}`, {
@@ -16,13 +17,13 @@ describe('mock me/memories like push-be', () => {
     const list = await call('GET', 'me/memories')
     expect(list.json.data).toHaveLength(3)
 
-    const edited = await call('PATCH', 'me/memories/mem-size', { text: '  100명 이하 회사를 선호해요.  ' })
-    expect(edited.json.data.text).toBe('100명 이하 회사를 선호해요.')
+    const edited = await call('PATCH', 'me/memories/mem-size', { text: TEST_COPY.memoryPadded })
+    expect(edited.json.data.text).toBe(TEST_COPY.memory)
     expect((await call('GET', 'me/memories')).json.data[0].id).toBe('mem-size')
 
     expect((await call('PATCH', 'me/memories/mem-size', { text: '   ' })).status).toBe(400)
-    expect((await call('PATCH', 'me/memories/mem-size', { text: '가'.repeat(301) })).status).toBe(400)
-    expect((await call('PATCH', 'me/memories/nope', { text: '없어요' })).status).toBe(404)
+    expect((await call('PATCH', 'me/memories/mem-size', { text: TEST_COPY.syllable.repeat(301) })).status).toBe(400)
+    expect((await call('PATCH', 'me/memories/nope', { text: TEST_COPY.missing })).status).toBe(404)
 
     expect((await call('DELETE', 'me/memories/mem-remote')).status).toBe(204)
     expect((await call('GET', 'me/memories')).json.data).toHaveLength(2)

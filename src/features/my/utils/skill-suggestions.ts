@@ -1,6 +1,5 @@
 import { searchHangul } from '@push/shared'
-
-const SKILL_SUGGESTION_LIMIT = 3
+import { SKILL_SUGGESTION_LIMIT } from '../constants'
 
 export const skillSuggestions = (catalog: readonly string[], query: string) =>
   searchHangul([...catalog], query, (s) => [s])

@@ -1,20 +1,21 @@
-import { Pressable } from 'react-native'
+import { Alert, Pressable } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
 import { useProfileUndo } from '../../api/hooks'
-import { UNDO_LABEL } from '../../constants'
+import { TRY_LATER, UNDO_FAILED, UNDO_LABEL, UNDONE_TEXT, PROFILE_UNDO_LAYOUT } from '../../constants'
+import type { ProfileUndoProps } from '../../types'
 
-const UNDONE = '되돌렸어요'
+const undoFailed = () => Alert.alert(UNDO_FAILED, TRY_LATER)
 
-const ProfileUndo = ({ changeId }: { changeId: string }) => {
-  const { gone, done, pending, undo } = useProfileUndo(changeId)
+const ProfileUndo = ({ changeId }: ProfileUndoProps) => {
+  const { gone, done, pending, undo } = useProfileUndo(changeId, { onError: undoFailed })
   if (gone) return null
   return done ? (
     <Text v="b2" color="t3">
-      {UNDONE}
+      {UNDONE_TEXT}
     </Text>
   ) : (
-    <Pressable accessibilityRole="button" accessibilityLabel={UNDO_LABEL} disabled={pending} onPress={undo} hitSlop={10} style={styles.undo}>
+    <Pressable accessibilityRole="button" accessibilityLabel={UNDO_LABEL} disabled={pending} onPress={undo} hitSlop={PROFILE_UNDO_LAYOUT.pressableHitSlop} style={styles.undo}>
       <Text v="b2" weight="600" color="acText">
         {UNDO_LABEL}
       </Text>

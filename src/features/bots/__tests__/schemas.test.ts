@@ -1,3 +1,4 @@
+import { TEST_COPY } from './constants'
 import { describe, expect, it } from 'vitest'
 import type { BotContract } from '@push/api-client'
 import { toBot, toBotProfile, toBots, toCompanyBot, toLinkCheck } from '../api/schemas'
@@ -5,15 +6,15 @@ import { toBot, toBotProfile, toBots, toCompanyBot, toLinkCheck } from '../api/s
 const dto = (over: Partial<BotContract.Bot> = {}): BotContract.Bot => ({
   id: 'b1',
   kind: 'company',
-  displayName: '모아페이',
-  companyName: '모아페이',
+  displayName: TEST_COPY.moapay,
+  companyName: TEST_COPY.moapay,
   color: 'teal',
   postingId: 'p1',
   notificationsMuted: false,
   revision: 2,
   createdAt: '2026-11-01T00:00:00Z',
   lastActivityAt: '2026-11-09T05:50:00Z',
-  lastMessage: { preview: '반영했어요', at: '2026-11-09T05:50:00Z', fromBot: true },
+  lastMessage: { preview: TEST_COPY.applied, at: '2026-11-09T05:50:00Z', fromBot: true },
   unread: true,
   activity: null,
   outcome: null,
@@ -31,13 +32,13 @@ describe('toBot', () => {
     expect(toBot(dto())).toEqual({
       id: 'b1',
       kind: 'company',
-      name: '모아페이',
+      name: TEST_COPY.moapay,
       color: 'teal',
       postingId: 'p1',
       muted: false,
       revision: 2,
       lastActivityAt: new Date('2026-11-09T05:50:00Z'),
-      lastMessage: { preview: '반영했어요', fromBot: true },
+      lastMessage: { preview: TEST_COPY.applied, fromBot: true },
       unread: true,
       activity: { phase: 'idle' },
       outcome: null,
@@ -56,15 +57,15 @@ describe('toBot', () => {
   })
 
   it('reads each phase with its own facts and dates', () => {
-    const waiting = toBot(dto({ activity: { phase: 'waiting', since: '2026-11-09T05:50:00Z', for: 'confirm', cardId: 'c1', cardTitle: '열어도 될까요?', expiresAt: '2026-11-09T06:00:00Z' } }))
-    expect(waiting?.activity).toEqual({ phase: 'waiting', since: new Date('2026-11-09T05:50:00Z'), for: 'confirm', cardId: 'c1', cardTitle: '열어도 될까요?' })
+    const waiting = toBot(dto({ activity: { phase: 'waiting', since: '2026-11-09T05:50:00Z', for: 'confirm', cardId: 'c1', cardTitle: TEST_COPY.mayOpen, expiresAt: '2026-11-09T06:00:00Z' } }))
+    expect(waiting?.activity).toEqual({ phase: 'waiting', since: new Date('2026-11-09T05:50:00Z'), for: 'confirm', cardId: 'c1', cardTitle: TEST_COPY.mayOpen })
     const queued = toBot(dto({ activity: { phase: 'queued', since: '2026-11-09T05:50:00Z', ahead: 2 } }))
     expect(queued?.activity).toEqual({ phase: 'queued', since: new Date('2026-11-09T05:50:00Z'), ahead: 2 })
   })
 
   it('drops a row whose dates do not parse instead of drawing it half-built', () => {
     expect(toBot(dto({ lastActivityAt: 'soon' }))).toBeNull()
-    expect(toBot(dto({ activity: { phase: 'working', since: 'x', label: '쓰는 중' } }))).toBeNull()
+    expect(toBot(dto({ activity: { phase: 'working', since: 'x', label: TEST_COPY.writing } }))).toBeNull()
     expect(toBots([dto({ lastActivityAt: 'soon' }), dto({ id: 'b2' })]).map((b) => b.id)).toEqual(['b2'])
   })
 
@@ -75,7 +76,7 @@ describe('toBot', () => {
 
 describe('toBotProfile and toLinkCheck', () => {
   it('reads a deadline as that calendar day in any zone, and a missing count as unknown', () => {
-    const profile = toBotProfile({ ...dto(), posting: { id: 'p1', title: '백엔드 엔지니어', deadline: '2026-11-20', closed: false }, fit: { score: 8.1 } })
+    const profile = toBotProfile({ ...dto(), posting: { id: 'p1', title: TEST_COPY.backendEngineer, deadline: '2026-11-20', closed: false }, fit: { score: 8.1 } })
     expect(profile.posting?.deadline).toEqual(new Date(2026, 10, 20))
     expect(profile.fitScore).toBe(8.1)
     expect(profile.materialCount).toBeNull()

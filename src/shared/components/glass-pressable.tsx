@@ -1,34 +1,23 @@
-import type { ReactNode } from 'react'
-import { Pressable, View, type ColorValue, type PressableProps, type StyleProp, type ViewStyle } from 'react-native'
-import { useColors, useShadow, type Colors } from '../../theme'
-import { toBoxShadow } from '../utility'
+import { Pressable, View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
+import { toBoxShadow } from '@/shared/utils'
+import { useColors, useShadow, type Colors } from '@/theme'
 import { DISABLED_OPACITY, PRESS_SCALE } from './constants'
-import Glass, { useGlassSurface, useSheetGlassFill } from './glass'
+import Glass from './glass'
+import { useGlassSurface, useSheetGlassFill } from '@/shared/hooks/use-glass-surface'
+import type { GlassPressableProps } from './types'
 
-type Props = Omit<PressableProps, 'style' | 'children'> & {
-  children: ReactNode
-  style?: StyleProp<ViewStyle>
-  contentStyle?: StyleProp<ViewStyle>
-  glass?: boolean
-  tint?: ColorValue
-  fill?: keyof Colors | null
-  pressedFill?: keyof Colors
-  dimOpacity?: number
-}
-
-const CONTENT: ViewStyle = { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }
-
-const GlassPressable = ({ children, style, contentStyle, glass = true, tint, fill = 'fill', pressedFill, disabled, dimOpacity = DISABLED_OPACITY, ...press }: Props) => {
+const GlassPressable = ({ children, style, contentStyle, glass = true, tint, fill = 'fill', pressedFill, disabled, dimOpacity = DISABLED_OPACITY, ...press }: GlassPressableProps) => {
   const c = useColors()
   const native = useGlassSurface() && glass
   const sheetFill = useSheetGlassFill()
   const sheetGlass = glass ? sheetFill : null
   const boxShadow = toBoxShadow(useShadow().glass)
-  const dim = disabled ? { opacity: dimOpacity } : null
+  const dim = disabled ? styles.dim(dimOpacity) : null
   if (native) {
     return (
       <Glass interactive tint={tint} style={style}>
-        <Pressable {...press} disabled={disabled} style={[CONTENT, { flexGrow: 1 }, contentStyle, dim]}>
+        <Pressable {...press} disabled={disabled} style={[styles.content, contentStyle, dim]}>
           {children}
         </Pressable>
       </Glass>
@@ -39,20 +28,22 @@ const GlassPressable = ({ children, style, contentStyle, glass = true, tint, fil
       {...press}
       disabled={disabled}
       android_ripple={{ color: c[pressedFill ?? 'fill2'], foreground: true }}
-      style={({ pressed }) => [
-        {
-          overflow: 'hidden',
-          backgroundColor: sheetGlass ?? (fill ? c[pressed && pressedFill ? pressedFill : fill] : undefined),
-          boxShadow: sheetGlass ? boxShadow : undefined,
-          transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
-        },
-        style,
-        dim,
-      ]}
+      style={({ pressed }) => [styles.face(sheetGlass, sheetGlass ? boxShadow : undefined, fill ? (pressed && pressedFill ? pressedFill : fill) : null, pressed), style, dim]}
     >
-      <View style={[CONTENT, { flexGrow: 1 }, contentStyle]}>{children}</View>
+      <View style={[styles.content, contentStyle]}>{children}</View>
     </Pressable>
   )
 }
+
+const styles = StyleSheet.create((theme) => ({
+  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexGrow: 1 },
+  dim: (opacity: number) => ({ opacity }),
+  face: (sheetGlass: string | null, boxShadow: string | undefined, fill: keyof Colors | null, pressed: boolean) => ({
+    overflow: 'hidden',
+    backgroundColor: sheetGlass ?? (fill ? theme.colors[fill] : undefined),
+    boxShadow,
+    transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
+  }),
+}))
 
 export default GlassPressable

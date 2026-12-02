@@ -1,5 +1,5 @@
 import type { Posting } from '@push/api-client'
-import { WEB_BASE_URL } from '../../../shared/infrastructure'
+import { postingPath } from '@/shared/navigation/routes'
 
-export const postingShareMessage = (id: string, posting?: Posting | null) =>
-  `${posting ? `${posting.company} · ${posting.title}\n` : ''}${posting?.sourceUrl ?? `${WEB_BASE_URL}/postings/${id}`}`
+export const postingShareMessage = (webBaseUrl: string, id: string, posting?: Posting | null) =>
+  `${posting ? `${posting.company} · ${posting.title}\n` : ''}${posting?.sourceUrl ?? `${webBaseUrl}${postingPath(id)}`}`

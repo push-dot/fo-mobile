@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { TEST_COPY } from './constants'
 
 const call = async (method: string, path: string, body?: unknown) => {
   await import('../index')
@@ -8,9 +9,9 @@ const call = async (method: string, path: string, body?: unknown) => {
 }
 
 it('renames a document and bumps its revision, 409 on a stale revision', async () => {
-  const ok = await call('PATCH', 'documents/d2', { expectedRevision: 1, title: '새 이름' })
-  expect(ok.json.data).toMatchObject({ title: '새 이름', revision: 2 })
-  const stale = await call('PATCH', 'documents/d2', { expectedRevision: 1, title: '또' })
+  const ok = await call('PATCH', 'documents/d2', { expectedRevision: 1, title: TEST_COPY.newName })
+  expect(ok.json.data).toMatchObject({ title: TEST_COPY.newName, revision: 2 })
+  const stale = await call('PATCH', 'documents/d2', { expectedRevision: 1, title: TEST_COPY.staleName })
   expect(stale.status).toBe(409)
   expect(stale.json.error).toMatchObject({ code: 'REVISION_CONFLICT', details: { currentRevision: 2 } })
 })

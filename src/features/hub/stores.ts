@@ -1,14 +1,6 @@
-import type { JobCategory } from '@push/api-client'
 import { create } from 'zustand'
-import { EMPTY_SHEET, type SheetFilters } from './utils'
-
-type HubFilterState = {
-  category: JobCategory[]
-  sheet: SheetFilters
-  setCategory: (category: JobCategory[]) => void
-  setSheet: (sheet: SheetFilters) => void
-  reset: () => void
-}
+import { EMPTY_SHEET } from './constants'
+import type { HubFilterState } from './types'
 
 export const useHubFilterStore = create<HubFilterState>()((set) => ({
   category: [],

@@ -1,115 +1,42 @@
 import { router } from 'expo-router'
-import { LegendList } from '@legendapp/list/react-native'
-import { useRef, useState, type ComponentRef } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, TextInput, View } from 'react-native'
-import {
-  CommentComposer,
-  CommentRow,
-  PostHeader,
-  postShareMessage,
-  postUrl,
-  saveMenuAction,
-  threadComments,
-  useComments,
-  usePost,
-  useTogglePostSave,
-} from '@/features/social'
-import { TOAST_ABOVE, Text, NativeTopBar, showToast } from '@/shared/components'
-import { copyText, shareMessage } from '@/shared/infrastructure'
+import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
+import { ActivityIndicator, KeyboardAvoidingView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import { COMMENT_ITEM_SIZE, CommentComposer, CommentRow, MORE_LABEL, POST_NOT_FOUND, PostHeader, usePostDetail, type ThreadedComment } from '@/features/social'
+import { NativeTopBar, Text } from '@/shared/components'
+import type { PostDetailScreenProps } from './types'
+import { ACTION_ICON } from './constants'
 
-const PostDetailScreen = ({ id }: { id: string }) => {
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
-  const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null)
-  const post = usePost(id)
-  const toggleSave = useTogglePostSave(id)
-  const comments = useComments(id, !!post.data)
-  const rows = threadComments(comments.data?.pages.flatMap((p) => p.data) ?? [])
-  const renderComment = ({ item }: { item: (typeof rows)[number] }) => (
-    <CommentRow
-      comment={item}
-      reply={item.reply}
-      onReply={() => {
-        setReplyTo({ id: item.parentId ?? item.id, name: item.author.displayName })
-        inputRef.current?.focus()
-      }}
-    />
-  )
+const PostDetailScreen = ({ id }: PostDetailScreenProps) => {
+  const detail = usePostDetail(id)
+  const renderComment = ({ item }: LegendListRenderItemProps<ThreadedComment>) => <CommentRow comment={item} reply={item.reply} onReply={() => detail.reply(item)} />
 
   return (
     <View style={styles.screen}>
-      <NativeTopBar
-        onBack={() => router.back()}
-        actions={[
-          {
-            icon: 'more',
-            label: '더 보기',
-            menu: [
-              {
-                key: 'save',
-                actions: [
-                  saveMenuAction(!!post.data?.saved, () => toggleSave.mutate(!post.data?.saved)),
-                ],
-              },
-              {
-                key: 'send',
-                actions: [
-                  {
-                    key: 'share',
-                    label: '공유하기',
-                    systemImage: 'square.and.arrow.up',
-                    onPress: () => void shareMessage({ message: postShareMessage(id, post.data) }),
-                  },
-                  {
-                    key: 'copy',
-                    label: '링크 복사',
-                    systemImage: 'link',
-                    onPress: () =>
-                      void copyText(postUrl(id)).then(
-                        () => showToast({ message: '링크를 복사했어요', bottom: TOAST_ABOVE.cta }),
-                        () => undefined,
-                      ),
-                  },
-                ],
-              },
-            ],
-          },
-        ]}
-      />
-      {post.data ? (
+      <NativeTopBar onBack={() => router.back()} actions={[{ icon: ACTION_ICON.more, label: MORE_LABEL, menu: detail.menu }]} />
+      {detail.post ? (
         <KeyboardAvoidingView style={styles.body} behavior="padding">
           <LegendList
-            data={rows}
+            data={detail.comments.rows}
             recycleItems
-            estimatedItemSize={88}
+            estimatedItemSize={COMMENT_ITEM_SIZE}
             keyExtractor={(r) => r.id}
-            ListHeaderComponent={<PostHeader post={post.data} />}
+            ListHeaderComponent={<PostHeader post={detail.post} />}
             renderItem={renderComment}
             contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
-            onEndReached={() =>
-              comments.hasNextPage && !comments.isFetchingNextPage && comments.fetchNextPage()
-            }
-            ListFooterComponent={
-              comments.isPending || comments.isFetchingNextPage ? (
-                <ActivityIndicator style={styles.footer} />
-              ) : undefined
-            }
+            onEndReached={detail.comments.loadMore}
+            ListFooterComponent={detail.comments.loading ? <ActivityIndicator style={styles.footer} /> : undefined}
           />
-          <CommentComposer
-            postId={id}
-            replyTo={replyTo}
-            onClearReply={() => setReplyTo(null)}
-            inputRef={inputRef}
-          />
+          <CommentComposer postId={id} replyTo={detail.replyTo} onClearReply={detail.clearReply} inputRef={detail.inputRef} />
         </KeyboardAvoidingView>
       ) : (
         <View style={styles.center}>
-          {post.isError ? (
+          {detail.failed ? (
             <Text v="b2" color="t3">
-              게시물을 찾을 수 없어요
+              {POST_NOT_FOUND}
             </Text>
           ) : (
             <ActivityIndicator />

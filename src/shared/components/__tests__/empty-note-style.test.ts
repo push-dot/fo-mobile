@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_SCREEN_TOP, emptyAreaPadding } from '../empty-note-style'
+import { EMPTY_SCREEN_TOP } from '../constants'
+import { emptyAreaPadding } from '../empty-note-style'
 
 describe('empty area padding', () => {
   it('pads every empty state down to the same screen height', () => {

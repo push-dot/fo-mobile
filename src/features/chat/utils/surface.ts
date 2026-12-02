@@ -1,7 +1,6 @@
 import type { A2uiComponent, A2uiMessage } from '@push/api-client'
-import type { ChatItem, DiffLine } from '../types'
-
-export type SurfaceItem = Extract<ChatItem, { type: 'surface' }>
+import type { ChatItem, DiffLine, SurfaceChoice, SurfaceChoiceProps, SurfaceDiffProps, SurfaceDocumentProps, SurfaceItem } from '../types'
+import { A2UI_COMPONENT, A2UI_DEFAULT_VERSION, APPLY_SUFFIX, SURFACE_MODEL_PATH } from '../constants'
 
 const isGate = (item: ChatItem): item is SurfaceItem => item.type === 'surface' && (item.kind === 'approval' || item.kind === 'choice')
 
@@ -11,14 +10,14 @@ export const mergeSurface = (current: SurfaceItem, next: SurfaceItem): SurfaceIt
   messages: [...current.messages, ...next.messages.filter((m) => !('createSurface' in m))],
 })
 
-const versionOf = (item: SurfaceItem) => item.messages[0]?.version ?? 'v0.9.1'
+const versionOf = (item: SurfaceItem) => item.messages[0]?.version ?? A2UI_DEFAULT_VERSION
 
 const patch = (item: SurfaceItem, path: string, value: unknown) =>
   ({ version: versionOf(item), updateDataModel: { surfaceId: item.id, path, value } }) as A2uiMessage
 
-export const answeredPatch = (item: SurfaceItem, picked: string[]): A2uiMessage[] => [patch(item, '/open', false), patch(item, '/picked', picked)]
+export const answeredPatch = (item: SurfaceItem, picked: string[]): A2uiMessage[] => [patch(item, SURFACE_MODEL_PATH.open, false), patch(item, SURFACE_MODEL_PATH.picked, picked)]
 
-export const reopenPatch = (item: SurfaceItem): A2uiMessage[] => [patch(item, '/open', true), patch(item, '/picked', [])]
+export const reopenPatch = (item: SurfaceItem): A2uiMessage[] => [patch(item, SURFACE_MODEL_PATH.open, true), patch(item, SURFACE_MODEL_PATH.picked, [])]
 
 const setAt = (model: Record<string, unknown>, path: string, value: unknown) => {
   const key = path.replace(/^\//, '')
@@ -42,23 +41,16 @@ export const runItems = (items: readonly ChatItem[], after: string | null) => it
 export const pausedOn = (run: readonly ChatItem[], named: string | null) =>
   named !== null && run.some((x) => x.id === named && isOpen(x)) ? named : (run.findLast(isOpen)?.id ?? null)
 
-type Choice = { id?: string; label?: string; change?: boolean }
-type ChoiceProps = { questions?: { choices?: Choice[] }[] }
-
-export const choicesOf = (item: SurfaceItem): Choice[] =>
-  ((componentOf(item, 'PushChoice') as ChoiceProps | undefined)?.questions ?? []).flatMap((q) => q.choices ?? [])
+export const choicesOf = (item: SurfaceItem): SurfaceChoice[] =>
+  ((componentOf(item, A2UI_COMPONENT.choice) as SurfaceChoiceProps | undefined)?.questions ?? []).flatMap((q) => q.choices ?? [])
 
 export const hasMaterialRow = (item: SurfaceItem) => choicesOf(item).some((c) => c.change)
 
-type DocumentProps = { documentId?: string; name?: string; actions?: { id?: string; label?: string }[] }
-
-export const documentOf = (item: SurfaceItem) => componentOf(item, 'PushDocument') as DocumentProps | undefined
+export const documentOf = (item: SurfaceItem) => componentOf(item, A2UI_COMPONENT.document) as SurfaceDocumentProps | undefined
 
 export const diffLinesOf = (item: SurfaceItem, documentId: string): DiffLine[] | undefined => {
-  const diff = components(item).find((c) => c.component === 'PushDiff' && c.documentId === documentId) as { lines?: { sign?: string; text?: string }[] } | undefined
+  const diff = components(item).find((c) => c.component === A2UI_COMPONENT.diff && c.documentId === documentId) as SurfaceDiffProps | undefined
   return diff?.lines?.map((l) => ({ sign: l.sign === '+' || l.sign === '-' ? l.sign : '', text: l.text ?? '' }))
 }
-
-const APPLY_SUFFIX = '에 바로 지원하기'
 
 export const applyCompany = (label?: string) => (label?.endsWith(APPLY_SUFFIX) ? label.slice(0, -APPLY_SUFFIX.length) || undefined : undefined)

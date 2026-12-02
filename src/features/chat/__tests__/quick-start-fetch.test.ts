@@ -5,19 +5,20 @@ const api = vi.hoisted(() => ({
   me: { follows: vi.fn(), bookmarks: vi.fn(), postingViews: vi.fn(), profile: vi.fn() },
   profiles: { list: vi.fn() },
 }))
-vi.mock('@/shared/infrastructure', () => ({ api, http: {}, API_BASE_URL: 'https://api.test', API_MOCK: false }))
-vi.mock('@/shared/infrastructure/sources', () => ({ sourcesApi: { list: vi.fn() } }))
-vi.mock('../utils/quick-start-data', () => ({
-  QS_NEEDS: { status: ['applications'], coffee: ['follows', 'recommended'], gap: ['bookmarks', 'recent', 'doc'], hub: ['doc', 'profile'] },
-  QS_OPTIONAL: new Set(['hub']),
+vi.mock('@/shared/infrastructure', () => ({ api, http: {}, API_BASE_URL: 'https://api.test', devOverrides: () => ({ chatTransport: () => undefined }) }))
+vi.mock('@/features/sources', () => ({ sourcesApi: { list: vi.fn() } }))
+vi.mock('@/features/my', () => ({}))
+vi.mock('../api/schemas', async (orig) => ({
+  ...(await orig<typeof import('../api/schemas')>()),
   quickStartFrom: (key: string, sources: object) => ({ key, sources }),
 }))
 
-const { chatApi } = await import('../api/fetchers')
+const { quickStartQuery } = await import('../api/hooks')
+const chatApi = { quickStart: (key: string) => quickStartQuery(key).queryFn!({} as never) }
 
 beforeEach(() => vi.clearAllMocks())
 
-describe('chatApi.quickStart', () => {
+describe('quick start query', () => {
   it('rejects when every needed loader fails', async () => {
     const down = new Error('down')
     api.applications.list.mockRejectedValue(down)

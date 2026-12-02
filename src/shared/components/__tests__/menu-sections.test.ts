@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { menuSections } from '../menu-action'
+import { TEST_COPY } from './constants'
 
 const a = (key: string) => ({ key, label: key, onPress: () => {} })
 
@@ -10,8 +11,8 @@ describe('menuSections', () => {
   })
 
   it('passes sections through in order, keeping each section its own actions', () => {
-    const sections = [{ key: 'view', title: '보기', actions: [a('mine'), a('commented')] }, { key: 'sort', title: '정렬', actions: [a('latest')] }]
-    expect(menuSections(sections).map((s) => [s.title, s.actions.map((x) => x.key)])).toEqual([['보기', ['mine', 'commented']], ['정렬', ['latest']]])
+    const sections = [{ key: 'view', title: TEST_COPY.view, actions: [a('mine'), a('commented')] }, { key: 'sort', title: TEST_COPY.sort, actions: [a('latest')] }]
+    expect(menuSections(sections).map((s) => [s.title, s.actions.map((x) => x.key)])).toEqual([[TEST_COPY.view, ['mine', 'commented']], [TEST_COPY.sort, ['latest']]])
   })
 
   it('treats an empty list as one empty section', () => {

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { chatDocFromSource } from '../utils/docs'
+import { describe, expect, it, vi } from 'vitest'
+import { chatDocFromSource } from '../api/schemas'
+
+vi.mock('@/features/my', () => ({}))
 
 describe('doc origin', () => {
   it('AI origin sets aiMade', () => {

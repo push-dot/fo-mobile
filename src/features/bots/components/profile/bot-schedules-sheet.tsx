@@ -1,57 +1,28 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Button, Sheet, SheetScroll, SkeletonRows, Switch, Text, showToast, useSheetScrollMax } from '@/shared/components'
-import { spacing } from '../../../../theme'
+import { Button, Sheet, SheetScroll, SkeletonRows, Text } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
+import { showToast } from '@/shared/stores/toast-store'
+import { spacing } from '@/theme'
 import { useBotSchedules, useDeleteSchedule, useToggleSchedule } from '../../api/hooks'
-import type { BotId, BotSchedule } from '../../types'
 import {
+  RETRY_LABEL,
+  SCHEDULE_ADD,
+  SCHEDULE_DELETE_FAILED,
+  SCHEDULE_LOADING_LINES,
+  SCHEDULE_LOADING_ROWS,
+  SCHEDULE_TOGGLE_FAILED,
   SCHEDULES_EMPTY_BODY,
   SCHEDULES_EMPTY_TITLE,
   SCHEDULES_ERROR,
-  SCHEDULE_ADD,
-  SCHEDULE_DELETE,
-  SCHEDULE_DELETE_FAILED,
-  SCHEDULE_TOGGLE_FAILED,
-  scheduleErrorLine,
-  scheduleTiming,
-  schedulesTitle,
-  schedulesView,
-} from '../../utils/schedules'
-import { RETRY_LABEL } from './profile-rows'
+} from '../../constants'
+import type { BotSchedulesSheetProps } from '../../types'
+import { schedulesTitle, schedulesView } from '../../utils'
 import ScheduleForm from './schedule-form'
+import ScheduleRow from './schedule-row'
 
-const ROW_MIN = 72
-const LOADING_ROWS = 2
-const LOADING_LINES = [
-  { width: '70%', height: 16 },
-  { width: '35%', height: 12 },
-] as const
-
-const ScheduleRow = ({ schedule, onToggle, onDelete }: { schedule: BotSchedule; onToggle: (on: boolean) => void; onDelete: () => void }) => {
-  const error = scheduleErrorLine(schedule.lastError)
-  return (
-    <View style={styles.row}>
-      <View style={styles.body}>
-        <Text v="b1" weight="600" numberOfLines={2} color={schedule.enabled ? 't1' : 't3'}>
-          {schedule.prompt}
-        </Text>
-        <Text v="c1" color="t3">
-          {scheduleTiming(schedule)}
-        </Text>
-        {error ? (
-          <Text v="c1" color="red">
-            {error}
-          </Text>
-        ) : null}
-      </View>
-      <Switch value={schedule.enabled} label={schedule.prompt} onValueChange={onToggle} />
-      <Button label={SCHEDULE_DELETE} variant="secondary" size="sm" onPress={onDelete} />
-    </View>
-  )
-}
-
-const BotSchedulesSheet = ({ botId }: { botId: BotId }) => {
+const BotSchedulesSheet = ({ botId }: BotSchedulesSheetProps) => {
   const schedules = useBotSchedules(botId)
   const toggle = useToggleSchedule(botId)
   const remove = useDeleteSchedule(botId)
@@ -65,7 +36,7 @@ const BotSchedulesSheet = ({ botId }: { botId: BotId }) => {
       <Text v="h3" accessibilityRole="header" style={styles.title}>
         {schedulesTitle(list.length)}
       </Text>
-      {view === 'loading' ? <SkeletonRows count={LOADING_ROWS} lines={LOADING_LINES} /> : null}
+      {view === 'loading' ? <SkeletonRows count={SCHEDULE_LOADING_ROWS} lines={SCHEDULE_LOADING_LINES} /> : null}
       {view === 'error' ? (
         <View style={styles.note} accessibilityRole="alert">
           <Text v="b2" color="t2">
@@ -104,8 +75,6 @@ const styles = StyleSheet.create((theme) => ({
   title: { paddingTop: theme.spacing[1] },
   note: { alignItems: 'flex-start', gap: theme.spacing[2], paddingVertical: theme.spacing[3] },
   scroll: (maxHeight: number | undefined) => ({ marginTop: theme.spacing[2], maxHeight }),
-  row: { minHeight: ROW_MIN, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], paddingVertical: theme.spacing[3], borderTopWidth: 1, borderTopColor: theme.colors.line },
-  body: { flex: 1, gap: 2 },
 }))
 
 export default BotSchedulesSheet

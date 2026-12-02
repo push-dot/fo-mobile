@@ -1,16 +1,13 @@
 import { Switch as RNSwitch } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { onAccent, useColors } from '../../theme'
+import { onAccent, useColors } from '@/theme'
+import type { SwitchProps } from './types'
 
 const Switch = ({
   value,
   onValueChange,
   label,
-}: {
-  value: boolean
-  onValueChange: (v: boolean) => void
-  label: string
-}) => {
+}: SwitchProps) => {
   const c = useColors()
   return (
     <RNSwitch

@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
 import { ScrollView } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import type { ChipRowProps } from './types'
 
-const ChipRow = ({ children, paddingTop = 0, paddingBottom = 0 }: { children: ReactNode; paddingTop?: number; paddingBottom?: number }) => (
+const ChipRow = ({ children, paddingTop = 0, paddingBottom = 0 }: ChipRowProps) => (
   <ScrollView
     horizontal
     showsHorizontalScrollIndicator={false}

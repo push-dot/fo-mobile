@@ -5,7 +5,7 @@
     "noUncheckedIndexedAccess": true,
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["src/*"], "@modules/*": ["modules/*"], "@assets/*": ["assets/*"], "@scripts/*": ["scripts/*"], "@dev/install": ["src/dev/install.ts"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

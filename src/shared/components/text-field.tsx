@@ -1,16 +1,14 @@
-import type { ReactNode } from 'react'
-import { Platform, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native'
+import { Platform, TextInput, useWindowDimensions, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { IconName } from '@push/design-system'
-import { fontFor, iosSystemFill, type, useColors } from '../../theme'
+import { fontFor, iosSystemFill, type, useColors } from '@/theme'
+import { TEXT_FIELD_HEIGHT, TEXT_FIELD_ICON } from './constants'
 import GlassField from './glass-field'
 import Icon from './icon'
 import { inputMetrics, iosLineBox } from './text-field-metrics'
 import Text from './text'
+import type { TextFieldProps } from './types'
 
-type Props = TextInputProps & { icon?: IconName; label?: string; max?: number; variant?: 'field' | 'search'; compact?: boolean; slim?: boolean; trailing?: ReactNode; minHeight?: number }
-
-const TextField = ({ icon, label, max, multiline, value, style, variant = 'field', compact, slim, trailing, minHeight, ...rest }: Props) => {
+const TextField = ({ icon, label, max, multiline, value, style, variant = 'field', compact, slim, trailing, minHeight, ...rest }: TextFieldProps) => {
   const c = useColors()
   const { fontScale } = useWindowDimensions()
   const search = variant === 'search'
@@ -18,7 +16,7 @@ const TextField = ({ icon, label, max, multiline, value, style, variant = 'field
   const Surface = glass ? GlassField : View
   return (
     <Surface
-      style={styles.surface(search || !!slim, !!slim, glass, !!(multiline || label), minHeight ?? (slim ? 40 : search || compact ? 48 : 56))}
+      style={styles.surface(search || !!slim, !!slim, glass, !!(multiline || label), minHeight ?? (slim ? TEXT_FIELD_HEIGHT.slim : search || compact ? TEXT_FIELD_HEIGHT.compact : TEXT_FIELD_HEIGHT.regular))}
     >
       {label ? (
         <Text v="c1" weight="700" color="t3">
@@ -26,7 +24,7 @@ const TextField = ({ icon, label, max, multiline, value, style, variant = 'field
         </Text>
       ) : null}
       <View style={[styles.row, multiline && styles.rowTop]}>
-        {(search ? 'search' : icon) ? <Icon name={search ? 'search' : icon!} size={slim ? 17 : search ? 20 : 18} color={search || slim ? 't3' : 't1'} /> : null}
+        {(search ? 'search' : icon) ? <Icon name={search ? 'search' : icon!} size={slim ? TEXT_FIELD_ICON.slim : search ? TEXT_FIELD_ICON.search : TEXT_FIELD_ICON.regular} color={search || slim ? 't3' : 't1'} /> : null}
         <TextInput
           value={value}
           multiline={multiline}
@@ -34,7 +32,7 @@ const TextField = ({ icon, label, max, multiline, value, style, variant = 'field
           maxLength={max}
           placeholderTextColor={c.t4}
           accessibilityLabel={label}
-          style={[{ flex: 1, fontSize: slim ? type.h3.fontSize : type.b1.fontSize, letterSpacing: slim ? type.b1.letterSpacing * (type.h3.fontSize / type.b1.fontSize) : type.b1.letterSpacing, color: c.t1, ...inputMetrics(multiline, fontScale), textAlignVertical: multiline ? 'top' : 'center' }, fontFor('400'), multiline && iosLineBox(StyleSheet.flatten(style)?.lineHeight ?? type.b1.lineHeight, type.b1.fontSize, fontScale), style]}
+          style={[styles.input(!!slim, !!multiline, fontScale), multiline && styles.lineBox(StyleSheet.flatten(style)?.lineHeight ?? type.b1.lineHeight, fontScale), style]}
           {...rest}
         />
         {trailing}
@@ -58,6 +56,16 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     gap: theme.spacing[2],
   }),
+  input: (slim: boolean, multiline: boolean, fontScale: number) => ({
+    flex: 1,
+    fontSize: slim ? type.h3.fontSize : type.b1.fontSize,
+    letterSpacing: slim ? type.b1.letterSpacing * (type.h3.fontSize / type.b1.fontSize) : type.b1.letterSpacing,
+    color: theme.colors.t1,
+    ...inputMetrics(multiline, fontScale),
+    textAlignVertical: multiline ? 'top' : 'center',
+    ...fontFor('400'),
+  }),
+  lineBox: (lineHeight: number, fontScale: number) => iosLineBox(lineHeight, type.b1.fontSize, fontScale) ?? {},
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] },
   rowTop: { alignItems: 'flex-start' },
   counter: { alignSelf: 'flex-end' },

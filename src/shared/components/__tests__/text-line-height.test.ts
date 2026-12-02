@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { type } from '@/theme/tokens'
+import { TEST_COPY } from './constants'
 
 const flatten = (s: unknown): Record<string, unknown> => (Array.isArray(s) ? Object.assign({}, ...s.map(flatten)) : ((s ?? {}) as Record<string, unknown>))
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' }, Text: 'RNText', StyleSheet: { flatten } }))
-vi.mock('../../../theme', async () => ({ ...(await import('@/theme/tokens')), fontFor: () => ({}), useColors: () => ({ t1: '#000' }) }))
+vi.mock('@/theme', async () => ({ ...(await import('@/theme/tokens')), fontFor: () => ({}), useColors: () => ({ t1: '#000' }) }))
 
-const { default: Text, boardTracking, joinWords } = await import('../text')
+const { default: Text } = await import('../text')
+const { boardTracking, joinWords } = await import('../text-words')
 const lineHeight = (props: Parameters<typeof Text>[0]) => flatten(Text(props)!.props.style).lineHeight
 
 describe('Text line height on iOS', () => {
@@ -53,12 +55,12 @@ describe('words the boards keep whole', () => {
   const WJ = '\u2060'
 
   it('reads the original through the label, and keeps nested text and a caller label as written', () => {
-    expect(joinWords('결제·정산')).toEqual({ children: [`결제${WJ}·${WJ}정산`], label: '결제·정산' })
-    expect(joinWords('결제 정산')).toEqual({ children: '결제 정산' })
+    expect(joinWords(TEST_COPY.payout)).toEqual({ children: [`${TEST_COPY.payoutHead}${WJ}·${WJ}${TEST_COPY.payoutTail}`], label: TEST_COPY.payout })
+    expect(joinWords(TEST_COPY.payoutSpaced)).toEqual({ children: TEST_COPY.payoutSpaced })
     const nested = ['a', { type: 'x' }] as never
     expect(joinWords(nested).children).toBe(nested)
-    expect(Text({ children: '결제·정산', accessibilityLabel: '메모' })!.props.accessibilityLabel).toBe('메모')
-    expect(Text({ children: '결제·정산' })!.props.accessibilityLabel).toBe('결제·정산')
+    expect(Text({ children: TEST_COPY.payout, accessibilityLabel: TEST_COPY.memo })!.props.accessibilityLabel).toBe(TEST_COPY.memo)
+    expect(Text({ children: TEST_COPY.payout })!.props.accessibilityLabel).toBe(TEST_COPY.payout)
   })
 })
 

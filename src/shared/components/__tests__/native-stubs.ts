@@ -1,7 +1,6 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { cssShadow, palette, radius, spacing, type } from '@/theme/tokens'
-
-type El = ReactElement<Record<string, unknown>>
+import type { El } from './types'
 
 const compound = (name: string, parts: string[]) =>
   Object.assign(() => null, Object.fromEntries(parts.map((p) => [p, `${name}.${p}`])))

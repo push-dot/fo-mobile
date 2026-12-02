@@ -1,3 +1,4 @@
 import { LogBox } from 'react-native'
+import { IGNORED_LOGS } from './constants'
 
-LogBox.ignoreLogs(['Require cycle', '(ADVICE) View'])
+export const ignoreDevLogs = () => LogBox.ignoreLogs([...IGNORED_LOGS])

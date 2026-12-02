@@ -1,12 +1,5 @@
-import type { PushPermission } from './device'
-
-export type NotificationPermissionSnapshot = {
-  status: string
-  iosStatus?: number
-}
-
-const IOS_NOT_DETERMINED = 0
-const IOS_DENIED = 1
+import { IOS_DENIED, IOS_NOT_DETERMINED } from '../constants'
+import type { NotificationPermissionSnapshot, NotificationSettingsLike, PushPermission } from '../types'
 
 export const notificationPermissionOff = (snapshot: NotificationPermissionSnapshot) => {
   if (snapshot.iosStatus !== undefined) {
@@ -23,3 +16,8 @@ export const pushPermissionOf = (snapshot: NotificationPermissionSnapshot): Push
 
 export const showNotificationSettings = (snapshot: NotificationPermissionSnapshot | null) =>
   snapshot !== null && notificationPermissionOff(snapshot)
+
+export const permissionSnapshotOf = (settings: NotificationSettingsLike): NotificationPermissionSnapshot => ({
+  status: settings.status,
+  iosStatus: settings.ios?.status,
+})

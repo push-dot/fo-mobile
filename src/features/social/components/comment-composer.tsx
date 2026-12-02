@@ -1,60 +1,41 @@
-import { useState, type ComponentRef, type RefObject } from 'react'
-import { Platform, Pressable, TextInput, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 import { Composer } from '@/features/chat'
-import { Icon, Text, useKeyboardHeight } from '../../../shared/components'
-import { composerPadding } from '../../../shared/utility'
-import { useCreateComment } from '../api/hooks'
-import { MAX_COMMENT } from '../constants'
+import { composerPadding, Icon, Text } from '@/shared/components'
+import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height'
+import { CANCEL_REPLY, COMMENT_LABEL, COMMENT_PLACEHOLDER, MAX_COMMENT, REPLY_PLACEHOLDER, REPLYING_SUFFIX, COMMENT_COMPOSER_LAYOUT } from '../constants'
+import { useCommentComposer } from '../hooks'
+import type { CommentComposerProps } from '../types'
 
-const CommentComposer = ({
-  postId,
-  replyTo,
-  onClearReply,
-  inputRef,
-}: {
-  postId: string
-  replyTo: { id: string; name: string } | null
-  onClearReply: () => void
-  inputRef: RefObject<ComponentRef<typeof TextInput> | null>
-}) => {
+const CommentComposer = ({ postId, replyTo, onClearReply, inputRef }: CommentComposerProps) => {
   const insets = useSafeAreaInsets()
   const keyboardUp = useKeyboardHeight() > 0
-  const [text, setText] = useState('')
-  const send = useCreateComment(postId, () => {
-    setText('')
-    onClearReply()
-  })
-  const ok = text.trim().length > 0 && !send.isPending
-
-  const box = (
-    <Composer
-      tools={false}
-      label="댓글"
-      maxLength={MAX_COMMENT}
-      inputRef={inputRef}
-      value={text}
-      onChangeText={setText}
-      placeholder={replyTo ? '답글을 남겨 주세요' : '댓글을 남겨 주세요'}
-      sending={send.isPending}
-      onSend={() => ok && send.mutate({ text, parentId: replyTo?.id })}
-    />
-  )
-
+  const composer = useCommentComposer(postId, onClearReply)
   return (
     <View style={styles.composer(insets.bottom, keyboardUp)}>
       {replyTo ? (
         <View style={styles.reply}>
           <Text v="c1" color="t3" style={styles.replyText}>
-            {replyTo.name}님에게 답글 남기는 중
+            {replyTo.name}
+            {REPLYING_SUFFIX}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="답글 취소" onPress={onClearReply} hitSlop={14}>
-            <Icon name="x" size={16} color="t3" />
+          <Pressable accessibilityRole="button" accessibilityLabel={CANCEL_REPLY} onPress={onClearReply} hitSlop={COMMENT_COMPOSER_LAYOUT.pressableHitSlop}>
+            <Icon name="x" size={COMMENT_COMPOSER_LAYOUT.xIconSize} color="t3" />
           </Pressable>
         </View>
       ) : null}
-      {box}
+      <Composer
+        tools={false}
+        label={COMMENT_LABEL}
+        maxLength={MAX_COMMENT}
+        inputRef={inputRef}
+        value={composer.text}
+        onChangeText={composer.setText}
+        placeholder={replyTo ? REPLY_PLACEHOLDER : COMMENT_PLACEHOLDER}
+        sending={composer.sending}
+        onSend={() => composer.send(replyTo?.id)}
+      />
     </View>
   )
 }

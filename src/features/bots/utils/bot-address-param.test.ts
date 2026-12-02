@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstParam } from '@/shared/utility/first-param'
+import { firstParam } from '@/shared/utils'
 import { botAddressParam } from './bot-address-param'
 
 describe('firstParam', () => {

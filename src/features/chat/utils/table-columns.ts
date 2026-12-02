@@ -1,10 +1,7 @@
-import { textWidth } from '@/shared/utility/text-width'
+import { textWidth } from '@/shared/utils'
+import { CELL, CELL_TRACKING } from '../constants'
 
-export const CELL = { padRight: 14, padY: 6, line: 20, body: 14, head: 13 }
-
-const TRACKING = -0.02
-
-const cellWidth = (text: string, head: boolean) => textWidth(text, head ? CELL.head : CELL.body, head ? 'semibold' : 'regular', TRACKING * (head ? CELL.head : CELL.body))
+const cellWidth = (text: string, head: boolean) => textWidth(text, head ? CELL.head : CELL.body, head ? 'semibold' : 'regular', CELL_TRACKING * (head ? CELL.head : CELL.body))
 const longestWord = (text: string) => text.split(/\s+/).reduce((a, b) => (cellWidth(b, false) > cellWidth(a, false) ? b : a), '')
 
 export const cellPadRight = (col: number, columns: number) => (col === columns - 1 ? 0 : CELL.padRight)

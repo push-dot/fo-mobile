@@ -1,7 +1,8 @@
 import { Button, Section } from '@expo/ui/swift-ui'
 import { tint } from '@expo/ui/swift-ui/modifiers'
-import { useColors } from '../../theme'
-import { menuSections, type MenuAction, type MenuSection } from './menu-action'
+import { useColors } from '@/theme'
+import { menuSections } from './menu-action'
+import type { MenuAction, MenuButtonsProps } from './types'
 
 const buttons = (actions: MenuAction[], red: string) =>
   actions.map((a) => (
@@ -15,7 +16,7 @@ const buttons = (actions: MenuAction[], red: string) =>
     />
   ))
 
-const MenuButtons = ({ actions }: { actions: MenuAction[] | MenuSection[] }) => {
+const MenuButtons = ({ actions }: MenuButtonsProps) => {
   const { red } = useColors()
   const sections = menuSections(actions)
   if (sections.length === 1 && !sections[0]!.title) return buttons(sections[0]!.actions, red)

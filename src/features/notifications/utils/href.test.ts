@@ -1,10 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { notificationHref, notificationHrefFromPush } from './href'
-
-vi.mock('@/features/bots', async () => {
-  const { botChatPath, botHomePath } = await import('@/features/bots/utils/paths')
-  return { botChatPath, botHomePath }
-})
 
 describe('notificationHref', () => {
   it('opens the screen named by the target', () => {

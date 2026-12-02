@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-
-type Location = { location: string; count: number }
+import { TEST_COPY } from './constants'
+import type { TestLocation as Location } from './types'
 
 const locations = async (): Promise<Location[]> => {
   const { mockFetch } = await import('../server')
@@ -9,17 +9,14 @@ const locations = async (): Promise<Location[]> => {
   return ((await res.json()) as { data: Location[] }).data
 }
 
-describe('mock 지역 counts (FilterRegion)', () => {
-  it('lists the board\'s eleven 서울 districts in its order', async () => {
-    const seoul = (await locations()).filter((d) => d.location.startsWith('서울 '))
-    expect(seoul.map((d) => `${d.location.slice(3)} ${d.count}`)).toEqual([
-      '강남구 214', '서초구 96', '마포구 88', '영등포구 71', '송파구 64', '성동구 58',
-      '용산구 41', '중구 39', '종로구 33', '강서구 30', '구로구 27',
-    ])
+describe('mock region counts (FilterRegion)', () => {
+  it('lists the board\'s eleven Seoul districts in its order', async () => {
+    const seoul = (await locations()).filter((d) => d.location.startsWith(`${TEST_COPY.seoul} `))
+    expect(seoul.map((d) => `${d.location.slice(3)} ${d.count}`)).toEqual(TEST_COPY.seoulDistricts)
   })
 
-  it('totals 서울 at the board\'s 842', async () => {
-    const total = (await locations()).filter((d) => d.location === '서울' || d.location.startsWith('서울 ')).reduce((n, d) => n + d.count, 0)
+  it('totals Seoul at the board\'s 842', async () => {
+    const total = (await locations()).filter((d) => d.location === TEST_COPY.seoul || d.location.startsWith(`${TEST_COPY.seoul} `)).reduce((n, d) => n + d.count, 0)
     expect(total).toBe(842)
   })
 })

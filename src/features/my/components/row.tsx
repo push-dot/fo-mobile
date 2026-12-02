@@ -1,18 +1,14 @@
-import { type ReactNode } from 'react'
 import { Pressable } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import type { RowProps } from '../types'
+import { ROW_LAYOUT } from '../constants'
 
 const Row = ({
   children,
   onPress,
   label,
   top,
-}: {
-  children: ReactNode
-  onPress?: () => void
-  label?: string
-  top?: boolean
-}) => (
+}: RowProps) => (
   <Pressable
     accessibilityRole={onPress ? 'button' : undefined}
     accessibilityLabel={label}
@@ -28,8 +24,8 @@ const styles = StyleSheet.create((theme) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
+    gap: ROW_LAYOUT.rowGap,
+    paddingVertical: ROW_LAYOUT.rowPaddingVertical,
     paddingHorizontal: theme.spacing[5],
     backgroundColor: 'transparent',
     borderRadius: theme.radius.xs,

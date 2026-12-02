@@ -1,47 +1,29 @@
-import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
-import {
-  ProposalSheet,
-  proposalSubtitle,
-  useProfile,
-  useSendOffer,
-} from '@/features/hub'
-import { Sheet, useSheetScrollMax } from '@/shared/components'
-import { firstParam } from '@/shared/utility'
+import { useLocalSearchParams } from 'expo-router'
+import { PROPOSAL_SEND, ProposalSheet, proposalSubtitle, useProposal } from '@/features/hub'
+import { Sheet } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
+import { firstParam } from '@/shared/utils'
+import type { UserIdParams } from '@/shared/navigation/types'
 
 const ProposalSheetScreen = () => {
-  const userId = firstParam(useLocalSearchParams<{ userId?: string }>().userId)
-  const profile = useProfile(userId ?? '')
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const send = useSendOffer(userId ?? '', message, () => router.back(), setError)
-  const p = profile.data
+  const userId = firstParam(useLocalSearchParams<UserIdParams>().userId)
+  const proposal = useProposal(userId)
   const bound = useSheetScrollMax()
-
-  useEffect(() => {
-    if (!userId) router.back()
-  }, [userId])
+  const p = proposal.profile
 
   if (!userId) return null
 
   return (
-    <Sheet
-      onLayout={bound.onSheetLayout}
-      action={{
-        label: '제안 보내기',
-        onPress: () => send.mutate(),
-        disabled: !message.trim() || send.isPending,
-      }}
-    >
+    <Sheet onLayout={bound.onSheetLayout} action={{ label: PROPOSAL_SEND, onPress: proposal.send, disabled: proposal.disabled }}>
       <ProposalSheet
         name={p?.displayName ?? ''}
         subtitle={p ? proposalSubtitle(p) : ''}
-        message={message}
+        message={proposal.message}
         maxHeight={bound.maxHeight}
         onScrollLayout={bound.onScrollLayout}
-        error={error}
-        onMessage={setMessage}
-        onError={setError}
+        error={proposal.error}
+        onMessage={proposal.setMessage}
+        onError={proposal.setError}
       />
     </Sheet>
   )

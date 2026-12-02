@@ -1,20 +1,22 @@
-import type { A2uiFrame, ConversationTurn, LinkKind, UserLink } from '@push/api-client'
-import type { QsData, RunInput, Step } from '@/features/chat'
-import { kindOf } from '../features/chat/utils/links'
-import { AWAITING_TEXT } from '../features/chat/constants'
+import type { A2uiFrame, ConversationTurn, UserLink } from '@push/api-client'
+import type { Step } from '@/features/chat'
+import { AWAITING_TEXT } from '@/features/chat/constants'
+import { kindOf } from '@/features/chat/utils/links'
 import { choiceIds, fixtureFrame, withSurfaceId } from './a2ui-fixtures'
 import { fail, generic, PROFILE_CHANGE_ASK, PROFILE_CHANGE_HEADLINE, PROFILE_CHANGE_REPLY, profileChangeRun, JD_LINES, MOA, next, PH1, pick, PROFILE_NAME, PROFILE_TODO, RESUME, startDocument, tailorResume, TODO, TODO_PLUS, verifyFail } from './bot-scripts/runs'
-import { PROFILE_REVIEW_HUNKS } from './bot-scripts/review-doc'
+import { PROFILE_REVIEW_COUNTS, PROFILE_REVIEW_HUNKS } from './bot-scripts/review-doc'
 import { editSurface, profileSurface, surface, todoSurface } from './bot-scripts/surfaces'
 import { recordRun } from './bots'
-import { consent, docs, scenario, waiting } from './chat-state'
+import { docs } from './chat-docs'
+import { consent } from './consent-state'
+import { scenario, waiting } from './run-state'
 import { botProfileChange } from './me'
 import { mock, page } from './server'
+import { MOCK_CHAT_COPY, MOCK_CHAT_CREDITS, MOCK_CHAT_LINKS, MOCK_CHAT_RUN, MOCK_CHAT_TIME, MOCK_CHAT_USAGE, MOCK_ERROR_CODE, MOCK_HTTP_STATUS, MOCK_QUICK_STARTS, MOCK_RUN_SCRIPT, MOCK_RUNS_COPY as RUNS } from './constants'
+import type { ChatCard as Card, ChatFrame as Frame, MockAccount, MockCardKind, MockConsentBody, MockLinkBody, MockStoredEvent, MockTermsBody, MockTerms as Terms, MockUnseqEvent, RunBody } from './types'
 import { LEGAL_VERSION } from '@push/shared'
 
-type Terms = { version: string; age14At: string | null; serviceTermsAt: string | null; privacyAt: string | null; marketing: boolean; marketingAt: string | null }
-
-const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
+const ago = (min: number) => new Date(Date.now() - min * MOCK_CHAT_TIME.minuteMs).toISOString()
 
 const running = new Set(['c-dotori'])
 
@@ -23,20 +25,17 @@ const terms: Terms = { version: LEGAL_VERSION, age14At: accepted(), serviceTerms
 export const forgetRequiredTerms = () => Object.assign(terms, { age14At: null, serviceTermsAt: null, privacyAt: null })
 mock('GET', 'me/consents', () => ({ data: { referenceData: consent.referenceData, updatedAt: null, terms } }))
 mock('PUT', 'me/consents', ({ body }) => {
-  consent.referenceData = (body as { referenceData?: boolean }).referenceData === true
+  consent.referenceData = (body as MockConsentBody).referenceData === true
   return { data: { referenceData: consent.referenceData, updatedAt: new Date().toISOString(), terms } }
 })
 mock('PUT', 'me/consents/terms', ({ body }) => {
-  const marketing = (body as { marketing?: boolean }).marketing
+  const marketing = (body as MockTermsBody).marketing
   if (typeof marketing === 'boolean') Object.assign(terms, { marketing, marketingAt: new Date().toISOString() })
   return { data: { referenceData: consent.referenceData, updatedAt: null, terms } }
 })
-type Frame = Step['frame']
-type Card = A2uiFrame
+const BUSY = new Set(['queue-busy', MOCK_CHAT_COPY.busyPrompt])
 
-const BUSY = new Set(['queue-busy', '도토리증권 공고도 맞춰 줘'])
-
-let runs = 0
+const runCount = { n: 0 }
 
 const isCard = (f: Frame) => f.type === 'a2ui' && (f.kind === 'approval' || f.kind === 'choice')
 
@@ -71,7 +70,7 @@ const serve = (id: string, steps: Step[], prefix?: string): Step[] => {
     const frame = prefix ? scoped(st.frame, prefix) : st.frame
     const card = frame.type === 'a2ui' && isCard(frame) ? frame : undefined
     const wait: Step[] = card
-      ? [{ wait: st.wait, frame: { type: 'status', text: AWAITING_TEXT[card.kind as 'approval' | 'choice'], phase: 'waiting', for: card.kind === 'approval' ? 'confirm' : 'answer', cardId: card.surfaceId, since: at, seq: ++seq } as Frame }]
+      ? [{ wait: st.wait, frame: { type: 'status', text: AWAITING_TEXT[card.kind as MockCardKind], phase: 'waiting', for: card.kind === 'approval' ? 'confirm' : 'answer', cardId: card.surfaceId, since: at, seq: ++seq } as Frame }]
       : []
     return [...wait, { ...st, ...(wait.length ? { wait: 0 } : {}), frame: { ...frame, seq: ++seq } }]
   })
@@ -87,9 +86,7 @@ const closeStored = (id: string): Step[] => {
   return []
 }
 
-const RESUMABLE_BOT = 'b-dotori'
-
-const script = (b: RunInput, card: Card | undefined, choice: number | undefined): Step[] => {
+const script = (b: RunBody, card: Card | undefined, choice: number | undefined): Step[] => {
   const id = b.conversationId
   const state = scenario.get(id)
   if (card && state && choice !== undefined) {
@@ -97,72 +94,65 @@ const script = (b: RunInput, card: Card | undefined, choice: number | undefined)
     if (verifying) state.verified = true
     return verifying ? verifyFail : (next[card.surfaceId] ?? (() => generic(b.text ?? '')))(choice, state.labels)
   }
-  if (!state && (running.has(id) || id === RESUMABLE_BOT)) {
-    scenario.set(id, { prefix: `r${++runs}`, labels: TODO })
+  if (!state && (running.has(id) || id === MOCK_CHAT_RUN.resumableBot)) {
+    scenario.set(id, { prefix: `r${++runCount.n}`, labels: TODO })
     return startDocument
   }
   if (b.interrupted && state && !pick(b.text ?? '', true, undefined, b.intent, account.run)) {
-    scenario.set(id, { prefix: `r${++runs}`, labels: TODO_PLUS })
+    scenario.set(id, { prefix: `r${++runCount.n}`, labels: TODO_PLUS })
     return tailorResume
   }
   if ((b.text ?? '').trim().toLowerCase() === PROFILE_CHANGE_ASK) {
     const changeId = botProfileChange(PROFILE_CHANGE_HEADLINE)
     recordRun(id, PROFILE_CHANGE_ASK, PROFILE_CHANGE_REPLY, changeId)
-    scenario.set(id, { prefix: `r${++runs}`, labels: TODO })
+    scenario.set(id, { prefix: `r${++runCount.n}`, labels: TODO })
     return profileChangeRun(changeId)
   }
   const p = pick(b.text ?? '', false, b.attachment, b.intent, account.run)!
-  if (account.once) account = { ...account, run: undefined, once: false }
-  scenario.set(id, { prefix: `r${++runs}`, labels: p.labels ?? TODO })
+  if (account.once) Object.assign(account, { run: undefined, once: false })
+  scenario.set(id, { prefix: `r${++runCount.n}`, labels: p.labels ?? TODO })
   return p.steps
 }
 
 mock('POST', 'chat/runs', ({ body }) => {
-  const b = body as RunInput
+  const b = body as RunBody
   const id = b.conversationId
   const card = b.interrupted ? undefined : waiting.get(id)
   if (b.resolve && b.resolve.approvalId !== card?.surfaceId) return { data: closeStored(id) }
   const choice = card && (b.resolve ? choiceOf(card, b.resolve.optionId) : typedChoice(card))
-  if (BUSY.has((b.text ?? '').trim().toLowerCase())) return { data: serve(id, fail('QUEUE_BUSY', { retryAfterSec: 12 })) }
-  if (account.spent && choice === undefined) return { data: serve(id, fail('INSUFFICIENT_CREDITS')) }
+  if (BUSY.has((b.text ?? '').trim().toLowerCase())) return { data: serve(id, fail(MOCK_ERROR_CODE.queueBusy, { retryAfterSec: MOCK_CHAT_RUN.retryAfterSec })) }
+  if (account.spent && choice === undefined) return { data: serve(id, fail(MOCK_ERROR_CODE.insufficientCredits)) }
   const steps = script(b, card, choice)
   const out = serve(id, steps, scenario.get(id)!.prefix)
   running.delete(id)
   return { data: out }
 })
 
-const stored = (frame: A2uiFrame, seq: number) => ({ ...frame, seq }) as ConversationTurn['events'][number]
+const stored = (frame: A2uiFrame) => frame as MockStoredEvent
 const doneTodo = (id: string, labels: string[]) => todoSurface(id, labels, labels.length)
+const numbered = (events: MockUnseqEvent[]) => events.map((e, i) => ({ ...e, seq: i + 1 }) as MockStoredEvent)
 const storedTurns: Record<string, ConversationTurn['events']> = {
-  'c-moa': [
-    stored(doneTodo('analyze', PH1), 1),
-    { type: 'tool', name: 'read_resume', state: 'ok', summary: '이력서 읽기', target: RESUME, resultLine: '2쪽 · 경력 2건, 프로젝트 5건, 링크 3개', seq: 2 },
-    { type: 'tool', name: 'analyze_posting', state: 'ok', summary: '공고 읽기', target: MOA, resultLine: '필수 5개 · 우대 3개', extra: JD_LINES, seq: 3 },
-    { type: 'tool', name: 'fit_score', state: 'ok', summary: '적합도 계산', target: '5개 항목 · 가중치 반영', resultLine: '6.9점', seq: 4 },
-    stored(surface('fit', 'moa-fit'), 5),
-    { type: 'token', text: '경력 섹션부터 공고에 맞게 고쳐 볼게요.', seq: 6 },
-    stored(editSurface('moa-edit', PROFILE_REVIEW_HUNKS.map(({ sign, text }) => ({ sign, text })), 'd1', '6줄을 더하고 4줄을 뺐어요'), 7),
-  ],
-  'c-dotori': [
-    { type: 'tool', name: 'write_draft', state: 'ok', summary: '초안 쓰기', target: '이력서 v1', resultLine: '1쪽 · 섹션 5개 · 말투 그대로', seq: 1 },
-    stored(fixtureFrame('choice-single', 'ph3-review', { open: false, picked: [] }), 2),
-  ],
-  'c-career': [stored(doneTodo('career', PROFILE_TODO), 1), stored(profileSurface('career-result', PROFILE_NAME, 'd1'), 2)],
+  'c-moa': numbered([
+    stored(doneTodo('analyze', PH1)),
+    { type: 'tool', name: 'read_resume', state: 'ok', summary: RUNS.readResume, target: RESUME, resultLine: RUNS.resumeSummary },
+    { type: 'tool', name: 'analyze_posting', state: 'ok', summary: RUNS.readPosting, target: MOA, resultLine: RUNS.requirementCount, extra: JD_LINES },
+    { type: 'tool', name: 'fit_score', state: 'ok', summary: RUNS.fitScore, target: RUNS.weightedItems, resultLine: RUNS.fitPoints },
+    stored(surface('fit', 'moa-fit')),
+    { type: 'token', text: MOCK_CHAT_COPY.careerFirst },
+    stored(editSurface('moa-edit', PROFILE_REVIEW_HUNKS.map(({ sign, text }) => ({ sign, text })), MOCK_RUN_SCRIPT.doc, RUNS.editTitle(PROFILE_REVIEW_COUNTS.added, PROFILE_REVIEW_COUNTS.removed))),
+  ]),
+  'c-dotori': numbered([
+    { type: 'tool', name: 'write_draft', state: 'ok', summary: RUNS.writeDraft, target: RUNS.draftV1, resultLine: RUNS.draftShape },
+    stored(fixtureFrame('choice-single', 'ph3-review', { open: false, picked: [] })),
+  ]),
+  'c-career': numbered([stored(doneTodo('career', PROFILE_TODO)), stored(profileSurface('career-result', PROFILE_NAME, MOCK_RUN_SCRIPT.doc))]),
 }
 
 const lastSeq = new Map(Object.entries(storedTurns).map(([id, events]) => [id, Math.max(...events.map((e) => e.seq ?? 0))]))
-const links: UserLink[] = [
-  { id: 'l1', kind: 'job', url: 'https://careers.moapay.kr/jobs/1182', title: '모아페이 · 결제 플랫폼 시니어 엔지니어', status: 'READ', fitCount: 2, aiRead: true, createdAt: ago(60) },
-  { id: 'l2', kind: 'job', url: 'https://nuricloud.career.greetinghr.com', title: '누리클라우드 · 백엔드 개발자', status: 'READ', fitCount: 0, aiRead: true, createdAt: ago(300) },
-  { id: 'l3', kind: 'job', url: 'https://wanted.co.kr/wd/231877', title: '그린티켓 · 플랫폼 엔지니어', status: 'READING', fitCount: 0, aiRead: true, createdAt: ago(5) },
-  { id: 'l4', kind: 'github', url: 'https://github.com/seojun-kim', title: 'seojun-kim', status: null, fitCount: 0, aiRead: true, createdAt: ago(9000) },
-  { id: 'l5', kind: 'github', url: 'https://github.com/seojun-kim/settle-pipeline', title: 'settle-pipeline', status: null, fitCount: 0, aiRead: true, createdAt: ago(8000) },
-  { id: 'l6', kind: 'portfolio', url: 'https://seojun.notion.site', title: '김서준 포트폴리오', status: null, fitCount: 0, aiRead: false, createdAt: ago(20000) },
-  { id: 'l7', kind: 'blog', url: 'https://velog.io/@seojun/p95', title: '결제 승인 API p95 절반 아래로 줄이기', status: null, fitCount: 0, aiRead: false, createdAt: ago(30000) },
-]
+const links: UserLink[] = MOCK_CHAT_LINKS.map(({ agoMin, ...link }) => ({ ...link, createdAt: ago(agoMin) }))
 
 const deletedLinks = new Set<string>()
-const linkNotFound = { status: 404, body: { error: { code: 'NOT_FOUND', message: 'link' } } }
+const linkNotFound = { status: MOCK_HTTP_STATUS.notFound, body: { error: { code: MOCK_ERROR_CODE.notFound, message: 'link' } } }
 
 mock('GET', 'me/links', ({ query }) => {
   const kind = query.get('kind')
@@ -170,15 +160,15 @@ mock('GET', 'me/links', ({ query }) => {
   return page(kind ? live.filter((l) => l.kind === kind) : live, query)
 })
 mock('POST', 'me/links', ({ body }) => {
-  const b = body as { url: string; kind?: LinkKind; title?: string; aiRead?: boolean }
-  if (!/^https?:\/\/[^\s@]+$/.test(b.url)) return { status: 422, body: { error: { code: 'VALIDATION', message: '링크 주소를 확인해 주세요' } } }
+  const b = body as MockLinkBody
+  if (!/^https?:\/\/[^\s@]+$/.test(b.url)) return { status: MOCK_HTTP_STATUS.invalid, body: { error: { code: MOCK_ERROR_CODE.validation, message: MOCK_CHAT_COPY.linkInvalid } } }
   const kind = b.kind ?? kindOf(b.url)
   const link: UserLink = {
     id: `l${Date.now()}`, kind, url: b.url, title: b.title ?? b.url.replace(/^https?:\/\//, '').replace(/\/$/, ''),
     status: kind === 'job' ? 'READING' : null, fitCount: 0, aiRead: !!b.aiRead, createdAt: new Date().toISOString(),
   }
   links.unshift(link)
-  return { status: 201, body: { data: link } }
+  return { status: MOCK_HTTP_STATUS.created, body: { data: link } }
 })
 mock('DELETE', 'me/links/:id', ({ params }) => {
   if (!links.some((l) => l.id === params.id) || deletedLinks.has(params.id!)) return linkNotFound
@@ -192,119 +182,16 @@ mock('POST', 'me/links/:id/restore', ({ params }) => {
 })
 
 mock('GET', 'chat/docs', () => ({ data: account.few ? docs.filter((d) => d.id === 'd2' || d.id === 'd4') : docs }))
-let account: { ultra: boolean; spent: boolean; few: boolean; closed: boolean; run?: string; once?: boolean } = { ultra: false, spent: false, few: false, closed: false }
-export const setAccount = (next: Partial<typeof account>) => {
-  account = { ...account, ...next }
+const account: MockAccount = { ultra: false, spent: false, few: false, closed: false }
+export const setAccount = (next: Partial<MockAccount>) => {
+  Object.assign(account, next)
 }
-const USAGE_BY_BOT = [
-  { name: '모아페이', percent: 28 },
-  { name: 'Push Bot', percent: 18 },
-  { name: '도토리증권', percent: 10 },
-  { name: '파도AI', percent: 8 },
-]
-const USAGE_SPENT = [
-  { name: '모아페이', percent: 44 },
-  { name: 'Push Bot', percent: 28 },
-  { name: '도토리증권', percent: 16 },
-  { name: '파도AI', percent: 12 },
-]
 mock('GET', 'chat/account', () => {
-  const total = account.ultra ? 20_000 : 5000
-  const used = account.spent ? total : account.ultra ? 12_800 : 3200
+  const total = account.ultra ? MOCK_CHAT_CREDITS.ultraTotal : MOCK_CHAT_CREDITS.proTotal
+  const used = account.spent ? total : account.ultra ? MOCK_CHAT_CREDITS.ultraUsed : MOCK_CHAT_CREDITS.proUsed
   const now = new Date()
-  return { data: { plan: account.ultra ? 'ULTRA' : 'PRO', credits: { used, total }, ...(account.closed ? { paymentsEnabled: false } : {}), creditsRefillAt: new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString(), usageByBot: account.spent ? USAGE_SPENT : USAGE_BY_BOT } }
+  return { data: { plan: account.ultra ? 'ULTRA' : 'PRO', credits: { used, total }, ...(account.closed ? { paymentsEnabled: false } : {}), creditsRefillAt: new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString(), usageByBot: account.spent ? MOCK_CHAT_USAGE.spent : MOCK_CHAT_USAGE.byBot } }
 })
 
-const job = (id: string, over: string, title: string, sub: string, text: string, color: string, extra: Partial<QsData['items'][number]> = {}) => ({
-  id, over, title, sub, logo: { text, color }, ...extra,
-})
-const JOBS = [
-  job('p-moa', '모아페이', '백엔드 엔지니어 (Kotlin·Spring)', '서울 강남구 · 4–6년', '모', '#1F3A8A'),
-  job('p-raon', '라온헬스', '안드로이드 개발자', '서울 강남구 · 1–3년', '라', '#364FC7'),
-  job('p-star', '별빛게임즈', 'DevOps 엔지니어', '성남 판교 · 4–6년', '별', '#1864AB'),
-  job('p-sae', '새벽마켓', 'ML 엔지니어', '서울 성수동 · 4–6년', '새', '#C2255C'),
-]
-const RECENT = [
-  job('r-nuri', '누리클라우드', '프론트엔드 개발자', '서울 마포구 · 1–3년', '누', '#2B8A3E', { seg: 1 }),
-  job('r-green', '그린티켓', '플랫폼 엔지니어', '서울 성동구 · 4–6년', '그', '#E67700', { seg: 1 }),
-]
-const person = (id: string, name: string, given: string, color: string, sub: string, extra: Partial<QsData['items'][number]> = {}) => ({
-  id, title: name, sub, avatar: { text: given, color }, ...extra,
-})
-
-const quick: Record<string, QsData> = {
-  link: { items: [], doc: RESUME },
-  match: { items: [], chips: ['개발 · 백엔드', '경력 4–6년', '서울', 'Kotlin', 'Spring Boot'] },
-  fit: { segments: ['북마크 4', '최근 본 공고'], items: [{ ...JOBS[0]!, selected: true }, ...JOBS.slice(1), ...RECENT], doc: RESUME },
-  gap: { segments: ['북마크 4', '최근 본 공고'], items: [{ ...JOBS[0]!, selected: true }, ...JOBS.slice(1), ...RECENT], doc: RESUME },
-  boost: { items: [{ ...JOBS[0]!, selected: true }], doc: RESUME },
-  status: {
-    segments: ['진행 중 4', '전체 6'],
-    items: [
-      job('s-moa', '모아페이', '결제 플랫폼 시니어 엔지니어', '', '모', '#1F3A8A', { badge: { label: '면접' }, selected: true }),
-      job('s-dotori', '도토리증권', '서버 개발자 (Go)', '', '도', '#343A40', { badge: { label: '서류' }, selected: true }),
-      job('s-star', '별빛게임즈', 'DevOps 엔지니어', '', '별', '#1864AB', { badge: { label: '지원함' }, selected: true }),
-      job('s-raon', '라온헬스', '백엔드 개발자 (Java)', '', '라', '#364FC7', { badge: { label: '합격', solid: true } }),
-      ...[
-        job('s-moa', '모아페이', '결제 플랫폼 시니어 엔지니어', '', '모', '#1F3A8A', { badge: { label: '면접' }, seg: 1, selected: true }),
-        job('s-dotori', '도토리증권', '서버 개발자 (Go)', '', '도', '#343A40', { badge: { label: '서류' }, seg: 1, selected: true }),
-        job('s-star', '별빛게임즈', 'DevOps 엔지니어', '', '별', '#1864AB', { badge: { label: '지원함' }, seg: 1, selected: true }),
-        job('s-raon', '라온헬스', '백엔드 개발자 (Java)', '', '라', '#364FC7', { badge: { label: '합격', solid: true }, seg: 1 }),
-        job('a-nuri', '누리클라우드', '백엔드 개발자', '', '누', '#2B8A3E', { badge: { label: '불합격' }, seg: 1 }),
-        job('a-pado', '파도AI', '데이터 엔지니어', '', '파', '#862E9C', { badge: { label: '지원 취소' }, seg: 1 }),
-      ],
-    ],
-  },
-  calendar: {
-    items: [
-      { id: 'e1', title: '파도AI · 데이터 분석가', sub: '23:59 마감', date: { dow: '목', day: '22', color: 'red' }, badge: { label: '마감' } },
-      { id: 'e2', title: '모아페이 · 1차 면접', sub: '오후 2:00 · 화상', date: { dow: '금', day: '23', color: 'orange' }, badge: { label: '면접' } },
-      { id: 'e3', title: '이하은 님과 커피챗', sub: '오전 11:00 · 강남역', date: { dow: '일', day: '25', color: 'green' }, badge: { label: '커피챗' } },
-    ],
-  },
-  hub: {
-    doc: RESUME,
-    items: [
-      { id: 'headline', title: '헤드라인', sub: '한 줄 소개', selected: true },
-      { id: 'intro', title: '소개', sub: '3~4문장', selected: true },
-      { id: 'careers', title: '경력', sub: '2건' },
-      { id: 'skills', title: '기술 스택', sub: '6개' },
-    ],
-  },
-  exp: {
-    items: [
-      { id: 'kafka', title: 'Kafka 운영 경험', sub: '컨슈머 지연·재처리를 다뤄 본 근거', meta: '모아페이 백엔드 · 우대 사항', selected: true },
-      { id: 'load', title: '대용량 부하 테스트', sub: '초당 1만 건 이상 처리한 기록', meta: '도토리증권 서버 · 자격 요건' },
-    ],
-  },
-  reply: {
-    items: [
-      person('o1', '오지현', '지현', '#E8590C', '모아페이 · 결제 플랫폼팀 채용 담당', { badge: { label: '새 제안' }, meta: '2시간 전', body: '결제 플랫폼팀 시니어 포지션으로 커피챗 어떠세요?' }),
-      person('o2', '박도윤', '도윤', '#0C8599', '하루랩스 · iOS 개발자', { badge: { label: '새 제안' }, meta: '어제', body: '주말 사이드 프로젝트를 같이 하실 백엔드 개발자를…' }),
-      person('o3', '최지우', '지우', '#5F3DC4', '파도AI · 데이터 엔지니어', { meta: '10월 14일', body: '정산 데이터 파이프라인 경험을 듣고 싶어요.' }),
-      person('o4', '윤서아', '서아', '#C2255C', '그린티켓 · 플랫폼팀 리드', { meta: '10월 9일', body: '플랫폼 엔지니어 포지션을 같이 이야기해 보고 싶어요.' }),
-      person('o5', '강민호', '민호', '#2B8A3E', '누리클라우드 · 인프라 엔지니어', { meta: '10월 2일', body: '쿠버네티스 운영 경험이 궁금해요.' }),
-    ],
-  },
-  coffee: {
-    segments: ['팔로잉 18', '허브 추천'],
-    items: [
-      person('f1', '이하은', '하은', '#0C8599', 'React로 사용자 경험을 다듬어요', { selected: true }),
-      person('f2', '김태윤', '태윤', '#3B5BDB', '결제 시스템을 만드는 백엔드 개발자'),
-      person('f3', '최지우', '지우', '#5F3DC4', '데이터 파이프라인 · Spark · Airflow'),
-      person('h1', '정민서', '민서', '#2F9E44', '정산 시스템을 운영하는 백엔드 리드', { seg: 1 }),
-      person('h2', '한유진', '유진', '#E8590C', 'Kafka와 이벤트 설계를 좋아해요', { seg: 1 }),
-    ],
-  },
-  post: {
-    items: [
-      { id: 'p1', title: '결제 승인 API p95를 절반 아래로 줄인 이야기', sub: '개발 · 이력서 경력에서', selected: true },
-      { id: 'p2', title: '4년차 백엔드 이직 준비 후기', sub: '커리어 · 지원 현황에서' },
-      { id: 'p3', title: 'Kafka 정산 파이프라인 만들어 본 후기', sub: '개발 · 역량 보완 프로젝트에서' },
-      { id: 'p4', title: '결제 장애 대응 매뉴얼을 만든 이유', sub: '개발 · 이력서 경력에서' },
-      { id: 'p5', title: '면접에서 받은 질문 정리', sub: '커리어 · 지원 현황에서' },
-    ],
-  },
-}
-mock('GET', 'chat/quick-starts/:key', ({ params }) => ({ data: quick[params.key!] ?? { items: [] } }))
+mock('GET', 'chat/quick-starts/:key', ({ params }) => ({ data: MOCK_QUICK_STARTS[params.key!] ?? { items: [] } }))
 

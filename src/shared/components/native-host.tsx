@@ -1,5 +1,5 @@
 import { Host, type UniversalHostProps } from '@expo/ui'
-import { useColors, useThemeMode } from '../../theme'
+import { useColors, useThemeMode } from '@/theme'
 
 const NativeHost = (props: UniversalHostProps) => {
   const c = useColors()

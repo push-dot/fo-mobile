@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { creditBannerMarginBottom, emptyFieldHeight, mentionListMarginBottom, quickStartMarginBottom, quickStartShadowRoom, composerFontScale } from '../utils/composer-geometry'
+import { creditBannerMarginBottom, mentionListMarginBottom, quickStartMarginBottom, quickStartShadowRoom } from '../constants'
+import { emptyFieldHeight, composerFontScale } from '../utils/composer-geometry'
+import { COMPOSER_GEOMETRY_TEXT } from './constants'
 
 describe('composer geometry (v489 boards)', () => {
   it('keeps the quick start chips 8 above the box after the area gap and shadow room', () => {
@@ -17,7 +19,7 @@ describe('composer geometry (v489 boards)', () => {
   it('makes an empty field one line high and leaves a typed field to grow', () => {
     expect(emptyFieldHeight('', 22, 1)).toBe(22)
     expect(emptyFieldHeight('', 22, 1.5)).toBe(33)
-    expect(emptyFieldHeight('안녕', 22, 1)).toBeUndefined()
+    expect(emptyFieldHeight(COMPOSER_GEOMETRY_TEXT.hello, 22, 1)).toBeUndefined()
   })
 })
 

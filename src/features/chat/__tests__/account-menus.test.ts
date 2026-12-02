@@ -1,19 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
 import { currentRole, toneLabel, toneMenu, usagePercent } from '../utils/account-menus'
+import { TONE_COPY } from '../constants'
+import { ACCOUNT_MENUS_TEXT } from './constants'
 
-vi.mock('@/features/my', async () => ({ TONES: (await import('../../my/constants')).TONES }))
+vi.mock('@/features/my', async () => ({ TONES: (await import('./constants')).MY_MOCK.tones }))
 
 describe('account inline menus', () => {
   it('tone menu selects current', () => {
     const pick = vi.fn()
     const actions = toneMenu('concise', pick)
-    expect(actions.map((a) => a.label)).toEqual(['그대로', '전문적인', '자신감 있는', '간결한', '기술 중심', '친근한'])
+    expect(actions.map((a) => a.label)).toEqual([TONE_COPY.asIs, ACCOUNT_MENUS_TEXT.professional, ACCOUNT_MENUS_TEXT.confident, ACCOUNT_MENUS_TEXT.concise, ACCOUNT_MENUS_TEXT.techFocused, ACCOUNT_MENUS_TEXT.friendly])
     expect(actions.findIndex((a) => a.selected)).toBe(3)
     actions[1]!.onPress()
     expect(pick).toHaveBeenCalledWith('professional')
   })
 
-  it('tone menu marks 그대로 when no tone is saved', () => {
+  it('tone menu marks as-is when no tone is saved', () => {
     expect(toneMenu(undefined, () => {}).findIndex((a) => a.selected)).toBe(0)
   })
 
@@ -25,19 +27,19 @@ describe('account inline menus', () => {
     expect(usagePercent(null)).toBeNull()
   })
 
-  it('names the tone row 그대로 for the default tone and "<tone> 말투" otherwise', () => {
-    expect(toneLabel()).toBe('그대로')
-    expect(toneLabel({ key: 'as_is', label: '그대로' })).toBe('그대로')
-    expect(toneLabel({ key: 'friendly', label: '친근한' })).toBe('친근한 말투')
+  it('names the tone row as-is for the default tone and the tone name otherwise', () => {
+    expect(toneLabel()).toBe(TONE_COPY.asIs)
+    expect(toneLabel({ key: 'as_is', label: TONE_COPY.asIs })).toBe(TONE_COPY.asIs)
+    expect(toneLabel({ key: 'friendly', label: ACCOUNT_MENUS_TEXT.friendly })).toBe(ACCOUNT_MENUS_TEXT.friendlyTone)
   })
 
   it('reads the role of the current job, then the headline', () => {
     const careers = [
-      { role: '서버 개발자', endedOn: '2022-02' },
-      { role: '백엔드 엔지니어', endedOn: null },
+      { role: ACCOUNT_MENUS_TEXT.serverDeveloper, endedOn: '2022-02' },
+      { role: ACCOUNT_MENUS_TEXT.backendEngineer, endedOn: null },
     ]
-    expect(currentRole({ headline: '결제 시스템을 만드는 백엔드 개발자', careers })).toBe('백엔드 엔지니어')
-    expect(currentRole({ headline: '결제 시스템을 만드는 백엔드 개발자', careers: [] })).toBe('결제 시스템을 만드는 백엔드 개발자')
+    expect(currentRole({ headline: ACCOUNT_MENUS_TEXT.paymentBackendHeadline, careers })).toBe(ACCOUNT_MENUS_TEXT.backendEngineer)
+    expect(currentRole({ headline: ACCOUNT_MENUS_TEXT.paymentBackendHeadline, careers: [] })).toBe(ACCOUNT_MENUS_TEXT.paymentBackendHeadline)
     expect(currentRole(undefined)).toBeUndefined()
   })
 })

@@ -1,9 +1,9 @@
 import { partialMatchKey } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
-import { CHAT_DOCS_KEY } from '../constants'
+import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
 
-describe('CHAT_DOCS_KEY', () => {
+describe('QUERY_KEYS.me.chatDocs', () => {
   it('refreshes when my sources are invalidated', () => {
-    expect(partialMatchKey(CHAT_DOCS_KEY, ['me', 'sources'])).toBe(true)
+    expect(partialMatchKey(QUERY_KEYS.me.chatDocs, ['me', 'sources'])).toBe(true)
   })
 })

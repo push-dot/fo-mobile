@@ -1,14 +1,14 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { PostingCardSkeleton } from '@/features/jobs'
-import { LOADING_LABEL, Skeleton } from '../../../shared/components'
-import { SECTION_SKELETON_CARDS, SECTION_SKELETON_CARD_WIDTH } from '../constants'
+import { LOADING_LABEL, Skeleton } from '@/shared/components'
+import { SECTION_SKELETON_CARDS, SECTION_SKELETON_CARD_WIDTH, SECTION_SKELETON_LAYOUT } from '../constants'
 
 const SectionSkeleton = () => (
   <View accessible accessibilityRole="progressbar" accessibilityLabel={LOADING_LABEL}>
     <View style={styles.head}>
-      <Skeleton width={140} height={20} />
-      <Skeleton width={48} height={12} />
+      <Skeleton width={SECTION_SKELETON_LAYOUT.skeletonWidth} height={SECTION_SKELETON_LAYOUT.skeletonHeight} />
+      <Skeleton width={SECTION_SKELETON_LAYOUT.skeletonWidth2} height={SECTION_SKELETON_LAYOUT.skeletonHeight2} />
     </View>
     <View style={styles.cards}>
       {Array.from({ length: SECTION_SKELETON_CARDS }, (_, index) => (

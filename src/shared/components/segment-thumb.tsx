@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Animated, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import type { SegmentThumbProps } from './types'
+import { SEGMENT_SPRING } from './constants'
 
 const SegmentThumb = ({
   index,
@@ -9,14 +11,7 @@ const SegmentThumb = ({
   inset,
   size,
   style,
-}: {
-  index: number
-  from?: number
-  count: number
-  inset: number
-  size: number
-  style: StyleProp<ViewStyle>
-}) => {
+}: SegmentThumbProps) => {
   const [width, setWidth] = useState(0)
   const [x] = useState(() => new Animated.Value(0))
   const placed = useRef(false)
@@ -28,7 +23,7 @@ const SegmentThumb = ({
       x.setValue((from >= 0 ? from : index) * step)
       if (from < 0 || from === index) return
     }
-    Animated.spring(x, { toValue: index * step, useNativeDriver: true, speed: 18, bounciness: 2 }).start()
+    Animated.spring(x, { toValue: index * step, useNativeDriver: true, speed: SEGMENT_SPRING.speed, bounciness: SEGMENT_SPRING.bounciness }).start()
   }, [x, index, from, step])
   return (
     <View pointerEvents="none" style={styles.layer(inset)} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>

@@ -1,41 +1,21 @@
-import { offerMenu, offerMenuKeys, OFFER_MENU_COPY, otherParty, type OfferBox, type OfferMenuDeps as SharedDeps, type OfferMenuToast } from '@push/shared'
 import type { Offer } from '@push/api-client'
-import type { ConfirmRequest } from '@/shared/components/confirm-store'
-import type { MenuSection } from '@/shared/components/menu-action'
-import { toastOffsets, type ToastInput } from '@/shared/components/toast-store'
-import { spacing } from '@/theme/tokens'
+import { offerMenu, offerMenuKeys, otherParty, type OfferMenuToast } from '@push/shared'
+import type { MenuSection } from '@/shared/components'
+import type { ToastInput } from '@/shared/stores/types'
+import { BLOCK_CONFIRM, OFFER_ACTIONS, OFFER_TOAST_BOTTOM, OFFER_UNDO } from '../constants'
+import type { OfferBox, OfferMenuSectionDeps } from '../types'
+import { blockTitle } from './labels'
 
-export { offerMenu, otherParty, viewerBox } from '@push/shared'
-
-const hasBottomBar = (o: Offer, box: OfferBox) => o.status === 'ACCEPTED' || (box === 'received' && (o.status === 'SENT' || o.status === 'READ'))
+export const hasBottomBar = (o: Offer, box: OfferBox) => o.status === 'ACCEPTED' || (box === 'received' && (o.status === 'SENT' || o.status === 'READ'))
 
 export const offerToast = (offer: Offer, box: OfferBox, { kind, message, undo }: OfferMenuToast): ToastInput => ({
   message,
   ...(kind === 'failed' ? { tone: 'error' as const } : {}),
-  ...(undo ? { action: { label: OFFER_MENU_COPY.undo, onPress: undo } } : {}),
-  bottom: kind === 'reported' && hasBottomBar(offer, box) ? toastOffsets(0).cta : spacing[5],
+  ...(undo ? { action: { label: OFFER_UNDO, onPress: undo } } : {}),
+  bottom: kind === 'reported' && hasBottomBar(offer, box) ? OFFER_TOAST_BOTTOM.bar : OFFER_TOAST_BOTTOM.plain,
 })
 
-export type OfferMenuDeps = Omit<SharedDeps, 'toast'> & { toast: (t: ToastInput) => void }
-
-type OfferMenuSectionDeps = OfferMenuDeps & {
-  profile: (userId: string) => void
-  confirm: (r: ConfirmRequest) => void
-}
-
-const blockConfirm = (name: string) => ({
-  title: `${name} 님을 차단할까요?`,
-  body: '제안과 메시지를 더 받지 않아요. 상대에게는 알리지 않아요.',
-  confirm: '차단',
-})
-
-const ACTIONS = {
-  profile: { label: OFFER_MENU_COPY.profile, systemImage: 'person', icon: 'user' },
-  archive: { label: OFFER_MENU_COPY.archive, systemImage: 'archivebox', icon: 'archive' },
-  unarchive: { label: OFFER_MENU_COPY.unarchive, systemImage: 'tray.and.arrow.up', icon: 'archive' },
-  report: { label: OFFER_MENU_COPY.report, systemImage: 'flag', icon: 'flag' },
-  block: { label: OFFER_MENU_COPY.block, systemImage: 'nosign', icon: 'block', destructive: true },
-} as const
+const blockConfirm = (name: string) => ({ ...BLOCK_CONFIRM, title: blockTitle(name) })
 
 export const offerMenuSections = (offer: Offer, box: OfferBox, d: OfferMenuSectionDeps): MenuSection[] => {
   const run = offerMenu(offer, box, { ...d, toast: (t) => d.toast(offerToast(offer, box, t)) })
@@ -49,6 +29,6 @@ export const offerMenuSections = (offer: Offer, box: OfferBox, d: OfferMenuSecti
   }
   return offerMenuKeys(offer, box).map((keys, i) => ({
     key: i ? 'harm' : 'keep',
-    actions: keys.map((key) => ({ key, ...ACTIONS[key], onPress: press[key] })),
+    actions: keys.map((key) => ({ key, ...OFFER_ACTIONS[key], onPress: press[key] })),
   }))
 }

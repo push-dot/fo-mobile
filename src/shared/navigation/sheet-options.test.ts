@@ -4,6 +4,7 @@ import { palette, radius } from '@/theme'
 const platform = vi.hoisted(() => ({ OS: 'ios' }))
 vi.mock('react-native', () => ({ Platform: platform }))
 vi.mock('expo-secure-store', () => ({}))
+vi.mock('expo-router', () => ({}))
 
 const { fullSheetOptions, modalOptions, sheetOptions, tintedSheetOptions } = await import('./sheet-options')
 const c = palette.light

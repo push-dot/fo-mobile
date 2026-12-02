@@ -1,39 +1,18 @@
-import type { MascotColor } from '../../../theme/mascot'
-import { useChatWorking, useLiveItem } from '../hooks'
-import type { ChatItem } from '../types'
-import type { ThreadRow } from '../utils/usage'
+import { threadCellKind } from '../utils/thread-cell'
+import type { ThreadCellProps } from '../types'
 import { Item } from './entries'
-import { RowMotion } from './row-motion'
-import StatusRow from './status-row'
+import RunningLine from './running-line'
+import StreamingItem from './streaming-item'
+import { RowMotion } from '../hooks'
 
-type ItemProps = Parameters<typeof Item>[0]
-type Callbacks = Pick<ItemProps, 'onLocal' | 'onReadOff'>
-
-const RunningLine = ({ chatId, color }: { chatId: string; color: MascotColor }) => {
-  const working = useChatWorking(chatId)
-  return working ? <StatusRow verbs={working.verbs} startedAt={working.startedAt} color={color} /> : null
-}
-
-const StreamingItem = ({ chatId, row, ...rest }: { chatId: string; row: ChatItem } & Callbacks) => {
-  const live = useLiveItem(chatId, row.id) ?? row
-  return <Item chatId={chatId} item={live} {...rest} />
-}
-
-type Props = Callbacks & {
-  chatId: string
-  row: ThreadRow
-  color: MascotColor
-  live: boolean
-  last: boolean
-}
-
-const ThreadCell = ({ chatId, row, color, live, last, ...callbacks }: Props) => {
+const ThreadCell = ({ chatId, row, color, live, last, ...callbacks }: ThreadCellProps) => {
   const motion = { key: `${chatId}/${row.id}`, live }
+  const kind = threadCellKind(row, last)
   return (
     <RowMotion.Provider value={motion}>
       {row.type === 'running' ? (
         <RunningLine chatId={chatId} color={color} />
-      ) : last && row.type === 'agentText' ? (
+      ) : kind === 'streaming' ? (
         <StreamingItem chatId={chatId} row={row} {...callbacks} />
       ) : (
         <Item chatId={chatId} item={row} {...callbacks} />

@@ -1,17 +1,12 @@
-import { View, type StyleProp, type ViewStyle } from 'react-native'
+import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import Button from './button'
 import EmptyArea from './empty-area'
 import Text from './text'
+import type { StatusNoteProps } from './types'
+import { STATUS_NOTE_SIDE } from './constants'
 
-type Props = {
-  lines: readonly string[]
-  action?: { label: string; onPress: () => void }
-  style?: StyleProp<ViewStyle>
-  anchored?: boolean
-}
-
-const StatusNote = ({ lines, action, style, anchored = false }: Props) => {
+const StatusNote = ({ lines, action, style, anchored = false }: StatusNoteProps) => {
   const note = (
     <View style={[styles.note, style]}>
       <Text v="b1" color="t2" style={styles.text}>
@@ -28,7 +23,7 @@ const StatusNote = ({ lines, action, style, anchored = false }: Props) => {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  note: { alignItems: 'center', paddingHorizontal: 40, gap: theme.spacing[2] },
+  note: { alignItems: 'center', paddingHorizontal: STATUS_NOTE_SIDE, gap: theme.spacing[2] },
   text: { textAlign: 'center' },
   action: { marginTop: theme.spacing[3] },
 }))

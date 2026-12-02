@@ -1,9 +1,10 @@
 import type { AppNotification, Post, Posting, Profile } from '@push/api-client'
 import { searchHangul } from '@push/shared'
 import { forgetRequiredTerms } from './chat'
+import { HOME_NOTIFICATIONS, HOME_PEOPLE, HOME_POSTS, HOME_SEARCH, MOCK_ME_NAME, MOCK_TIMING } from './constants'
 import { postings } from './postings'
-import { softPad } from '../features/auth/utils/soft-pad'
 import { MOCK_USER_ID, mock, page } from './server'
+import type { MockCodeBody, MockReadBody, MockSearchKind as SearchKind } from './types'
 
 const person = (p: Pick<Profile, 'userId' | 'displayName' | 'headline' | 'tenureYears'> & Partial<Profile>): Profile => ({
   avatarUrl: null,
@@ -18,15 +19,7 @@ const person = (p: Pick<Profile, 'userId' | 'displayName' | 'headline' | 'tenure
   updatedAt: '2026-10-19T09:00:00Z',
   ...p,
 })
-const people: Profile[] = [
-  person({ userId: 'u-taeyoon', displayName: '김태윤', headline: '결제 시스템을 만드는 백엔드 개발자', tenureYears: 5, skills: ['Kotlin'] }),
-  person({ userId: 'u-subin', displayName: '이수빈', headline: '3년차 백엔드 · Node.js', tenureYears: 3, skills: ['Node.js'] }),
-  person({ userId: 'u-hyunwoo', displayName: '윤현우', headline: '백엔드 · 대용량 트래픽 경험', tenureYears: 7 }),
-  person({ userId: 'u4', displayName: '최지우', headline: '데이터 파이프라인 · 백엔드 협업', tenureYears: 5, skills: ['Spark'] }),
-  person({ userId: 'u-jihyun', displayName: '오지현', headline: '모아페이 결제 플랫폼팀 백엔드 리드', tenureYears: 9, skills: ['Kotlin', 'Spring Boot'] }),
-  person({ userId: 'u-doyun', displayName: '박도윤', headline: '백엔드 개발자 · Go, gRPC', tenureYears: 5, skills: ['Go'] }),
-  person({ userId: 'u-seoyeon', displayName: '이서연', headline: '데이터 엔지니어 · 추천 시스템', jobCategory: 'data', tenureYears: 4 }),
-]
+const people: Profile[] = HOME_PEOPLE.map((p) => person({ ...p, skills: 'skills' in p ? [...p.skills] : [] }))
 
 const post = (id: string, name: string, title: string, body: string, category: Post['category'], commentCount: number, createdAt: string): Post => ({
   id,
@@ -40,16 +33,16 @@ const post = (id: string, name: string, title: string, body: string, category: P
   createdAt,
 })
 const posts: Post[] = [
-  post('post-1', '이수빈', '3년차 백엔드, 이직 타이밍 고민돼요', '지금 회사에서 배울 건 다 배운 느낌인데, 연봉 협상 시즌까지 기다리는 게 나을까요?', 'career', 24, new Date(Date.now() - 2 * 3600_000).toISOString()),
-  post('s2', '김서준', '결제 승인 API p95를 절반 아래로 줄인 이야기', '백엔드 팀에서 승인 API의 병목을 찾아 p95를 절반 아래로 줄인 과정을 정리했어요.', 'dev', 31, '2026-10-09T09:00:00Z'),
-  post('s3', '윤현우', '백엔드 면접에서 자주 받은 질문 정리', '트랜잭션과 인덱스 질문이 가장 많았어요.', 'dev', 57, '2026-10-02T09:00:00Z'),
-  post('s4', '강민호', '프론트에서 백엔드로 옮긴 1년 회고', '직무를 옮기며 배운 것들을 적어 봤어요.', 'work', 19, '2026-09-28T09:00:00Z'),
-  post('s5', '박도윤', '백엔드 3년차, 이직 준비 어떻게 하세요?', '포트폴리오에 어떤 프로젝트를 넣을지 고민이에요.', 'career', 3, '2026-09-20T09:00:00Z'),
-  post('s6', '오지현', '결제 시스템 백엔드 면접 후기', '정산 배치와 멱등성 질문이 많았어요.', 'dev', 8, '2026-09-15T09:00:00Z'),
-  post('s7', '이서연', '데이터 엔지니어 커피챗 하실 분', '판교 근처에서 편하게 이야기해요.', 'coffeechat', 2, '2026-09-10T09:00:00Z'),
+  post('post-1', ...HOME_POSTS['post-1'], 'career', 24, new Date(Date.now() - 2 * 3600_000).toISOString()),
+  post('s2', ...HOME_POSTS['s2'], 'dev', 31, '2026-10-09T09:00:00Z'),
+  post('s3', ...HOME_POSTS['s3'], 'dev', 57, '2026-10-02T09:00:00Z'),
+  post('s4', ...HOME_POSTS['s4'], 'work', 19, '2026-09-28T09:00:00Z'),
+  post('s5', ...HOME_POSTS['s5'], 'career', 3, '2026-09-20T09:00:00Z'),
+  post('s6', ...HOME_POSTS['s6'], 'dev', 8, '2026-09-15T09:00:00Z'),
+  post('s7', ...HOME_POSTS['s7'], 'coffeechat', 2, '2026-09-10T09:00:00Z'),
 ]
 
-const BOARD_QUERY = '백엔드'
+const BOARD_QUERY = HOME_SEARCH.boardQuery
 const BOARD_TOTALS = { postings: 24, people: 8, posts: 13 }
 const BOARD_ORDER = {
   postings: ['p1', 'p9', 'p10', 'p3', 'p11', 'p12'],
@@ -57,9 +50,8 @@ const BOARD_ORDER = {
   posts: ['post-1', 's2', 's3', 's4'],
 }
 const onlyOrdered = <T,>(items: T[], idOf: (t: T) => string, order: string[]) => order.flatMap((id) => items.filter((t) => idOf(t) === id))
-const BOARD_TITLES: Record<string, string> = { p3: '서버·백엔드 개발자 (Go)' }
+const BOARD_TITLES = HOME_SEARCH.boardTitles
 
-type SearchKind = keyof typeof BOARD_TOTALS
 const SEARCH_KINDS = Object.keys(BOARD_TOTALS) as SearchKind[]
 
 const searchHits = (type: SearchKind, q: string): (Posting | Profile | Post)[] => {
@@ -92,7 +84,7 @@ mock('GET', 'search/counts', ({ query }) => {
 
 mock('GET', 'search/trending', () => ({
   data: {
-    terms: ['프론트엔드', 'React', '신입 개발자', 'AI 엔지니어', 'PM', '재택 근무', 'Go', '데이터 분석'].map((term, i) => ({ term, count: 80 - i * 7 })),
+    terms: HOME_SEARCH.trendingTerms.map((term, i) => ({ term, count: 80 - i * 7 })),
     skills: ['React', 'TypeScript', 'Python', 'Go', 'Kubernetes'].map((id, i) => ({ id, count: 120 - i * 11 })),
   },
 }))
@@ -108,14 +100,14 @@ const daysAgo = (n: number, hour: number) => {
 const READ = daysAgo(0, 0)
 const morning = () => new Date(Math.max(startOfToday, Math.min(new Date().setHours(9, 0, 0, 0), Date.now() - 181 * 60_000))).toISOString()
 const notifications: AppNotification[] = [
-  { id: 'n1', type: 'APPLICATION_STAGE', title: '지원 상태가 바뀌었어요', body: '모아페이 백엔드 엔지니어 · 면접 진행 중', target: { kind: 'activity', id: 'a1' }, readAt: null, createdAt: today(0) },
-  { id: 'n2', type: 'AI_DONE', title: 'Bot 작업 완료', body: '모아페이 맞춤 이력서를 다 만들었어요. 적합도 6.9 → 8.1', target: { kind: 'conversation', id: 'c1' }, readAt: null, createdAt: today(10) },
-  { id: 'n3', type: 'OFFER', title: '제안 받음', body: '오지현 님이 결제 플랫폼팀 커피챗을 제안했어요.', target: { kind: 'offer', id: 'o1' }, readAt: null, createdAt: today(120) },
-  { id: 'n4', type: 'DEADLINE', title: '마감 임박 공고', body: '북마크한 파도AI 데이터 분석가 공고가 2일 남았어요.', target: { kind: 'posting', id: 'p2' }, readAt: READ, createdAt: morning() },
-  { id: 'n5', type: 'COMMENT', title: '댓글과 답글', body: '박도윤 님이 내 글에 답글을 남겼어요. “저도 같은 고민이었어요!”', target: { kind: 'post', id: 'post-1' }, readAt: READ, createdAt: daysAgo(1, 15) },
-  { id: 'n6', type: 'DEADLINE', title: '마감 임박 공고', body: '도토리증권 서버 개발자 (Go) 공고가 3일 남았어요.', target: { kind: 'posting', id: 'p3' }, readAt: READ, createdAt: daysAgo(3, 10) },
-  { id: 'n7', type: 'AI_DONE', title: 'Bot 작업 완료', body: '도토리증권 공고 갭 분석을 마쳤어요. 적합도 7.8', target: { kind: 'conversation', id: 'c2' }, readAt: READ, createdAt: daysAgo(4, 18) },
-  { id: 'n8', type: 'OFFER', title: '제안 받음', body: '한지민 님이 정산팀 채용 제안을 보냈어요.', target: { kind: 'offer', id: 'o2' }, readAt: READ, createdAt: daysAgo(12, 11) },
+  { id: 'n1', type: 'APPLICATION_STAGE', title: HOME_NOTIFICATIONS.stage, body: HOME_NOTIFICATIONS.bodies.n1, target: { kind: 'activity', id: 'a1' }, readAt: null, createdAt: today(0) },
+  { id: 'n2', type: 'AI_DONE', title: HOME_NOTIFICATIONS.botDone, body: HOME_NOTIFICATIONS.bodies.n2, target: { kind: 'conversation', id: 'c1' }, readAt: null, createdAt: today(10) },
+  { id: 'n3', type: 'OFFER', title: HOME_NOTIFICATIONS.offer, body: HOME_NOTIFICATIONS.bodies.n3, target: { kind: 'offer', id: 'o1' }, readAt: null, createdAt: today(120) },
+  { id: 'n4', type: 'DEADLINE', title: HOME_NOTIFICATIONS.deadline, body: HOME_NOTIFICATIONS.bodies.n4, target: { kind: 'posting', id: 'p2' }, readAt: READ, createdAt: morning() },
+  { id: 'n5', type: 'COMMENT', title: HOME_NOTIFICATIONS.comment, body: HOME_NOTIFICATIONS.bodies.n5, target: { kind: 'post', id: 'post-1' }, readAt: READ, createdAt: daysAgo(1, 15) },
+  { id: 'n6', type: 'DEADLINE', title: HOME_NOTIFICATIONS.deadline, body: HOME_NOTIFICATIONS.bodies.n6, target: { kind: 'posting', id: 'p3' }, readAt: READ, createdAt: daysAgo(3, 10) },
+  { id: 'n7', type: 'AI_DONE', title: HOME_NOTIFICATIONS.botDone, body: HOME_NOTIFICATIONS.bodies.n7, target: { kind: 'conversation', id: 'c2' }, readAt: READ, createdAt: daysAgo(4, 18) },
+  { id: 'n8', type: 'OFFER', title: HOME_NOTIFICATIONS.offer, body: HOME_NOTIFICATIONS.bodies.n8, target: { kind: 'offer', id: 'o2' }, readAt: READ, createdAt: daysAgo(12, 11) },
 ]
 
 export const unreadDeadline = () => {
@@ -125,7 +117,7 @@ export const unreadDeadline = () => {
 
 mock('GET', 'me/notifications', ({ query }) => page(notifications, query))
 mock('POST', 'me/notifications/read', ({ body }) => {
-  const b = (body ?? {}) as { all?: boolean; ids?: string[] }
+  const b = (body ?? {}) as MockReadBody
   const now = new Date().toISOString()
   for (const n of notifications) if (!n.readAt && (b.all || b.ids?.includes(n.id))) n.readAt = now
   if (b.all) notifications.splice(0, notifications.length, ...notifications.filter((n) => n.createdAt < new Date(startOfToday).toISOString()))
@@ -133,17 +125,13 @@ mock('POST', 'me/notifications/read', ({ body }) => {
 
 const authError = (status: number, code: string, message: string, details?: Record<string, unknown>) => ({ status, body: { error: { code, message, details } } })
 const EXISTING_ACCOUNT = new Set(['482444', '482555', '482666'])
-mock('POST', 'auth/phone/send', () => ({ data: { cooldownSeconds: 170, expiresAt: new Date(Date.now() + 180_000).toISOString() } }))
+mock('POST', 'auth/phone/send', () => ({ data: { cooldownSeconds: MOCK_TIMING.phoneCooldownSeconds, expiresAt: new Date(Date.now() + MOCK_TIMING.phoneExpiresMs).toISOString() } }))
 mock('POST', 'auth/phone/verify', ({ body }) => {
-  const code = (body as { code?: string } | undefined)?.code
+  const code = (body as MockCodeBody | undefined)?.code
   if (code === '482111') return authError(400, 'PHONE_CODE_INVALID', 'invalid code')
   if (code === '482222') return authError(400, 'PHONE_CODE_EXPIRED', 'expired code')
   if (code === '482333') return authError(429, 'RATE_LIMITED', 'too many attempts')
   const existing = EXISTING_ACCOUNT.has(code ?? '')
   if (!existing) forgetRequiredTerms()
-  return { data: { accessToken: 'mock-phone-token', refreshToken: '', expiresIn: 3600, user: { id: MOCK_USER_ID, displayName: '김서준', locale: 'ko' }, created: !existing } }
+  return { data: { accessToken: 'mock-phone-token', refreshToken: '', expiresIn: MOCK_TIMING.tokenExpiresSeconds, user: { id: MOCK_USER_ID, displayName: MOCK_ME_NAME, locale: 'ko' }, created: !existing } }
 })
-
-export const hidePhonePad = () => {
-  softPad.shown = false
-}

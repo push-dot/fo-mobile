@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { HIT_TARGET, hitSlopTo } from './hit-target'
+import { HIT_TARGET } from './constants'
+import { hitSlopTo } from './hit-target'
 
 describe('hit targets', () => {
   it('hit target is at least 48', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { MASCOT_COLORS, mascotAccent, mascotPalette } from '../mascot'
+import { MASCOT_COLORS } from '../constants'
+import { mascotAccent, mascotPalette } from '../mascot'
 import { onAccent } from '../on-accent'
 import { palette } from '../tokens'
 

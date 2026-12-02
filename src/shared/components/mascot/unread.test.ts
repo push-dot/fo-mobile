@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { UNREAD } from './shapes'
+import { UNREAD } from './constants'
 
 describe('unread dot', () => {
   it('is 14 px with a 2.5 px ring, 3 px outside the corner, on the 52 px list avatar', () => {

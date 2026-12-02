@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEARCH_DEBOUNCE_MS } from './constants'
+import { TEST_COPY } from './__tests__/constants'
+import type { Cleanup } from './__tests__/types'
 
-type Cleanup = (() => void) | void
 const h = vi.hoisted(() => ({ slots: [] as unknown[], deps: [] as unknown[][], cleanups: [] as Cleanup[], s: 0, e: 0 }))
+vi.mock('./api/hooks', () => ({}))
+vi.mock('./stores', () => ({}))
 vi.mock('react', () => ({
   useState: (init: unknown) => {
     const i = h.s++
@@ -39,30 +42,30 @@ afterEach(() => vi.useRealTimers())
 
 describe('useSearchQuery', () => {
   it('runs typed text only after the debounce, trimmed', () => {
-    expect(type(' 카카오 ').q).toBe('')
+    expect(type(TEST_COPY.kakaoPadded).q).toBe('')
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 1)
     expect(render().q).toBe('')
     vi.advanceTimersByTime(1)
-    expect(render().q).toBe('카카오')
+    expect(render().q).toBe(TEST_COPY.kakao)
   })
 
   it('restarts the wait on each keystroke', () => {
-    type('카')
+    type(TEST_COPY.ka)
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 50)
-    type('카카')
+    type(TEST_COPY.kaka)
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 50)
     expect(render().q).toBe('')
     vi.advanceTimersByTime(50)
-    expect(render().q).toBe('카카')
+    expect(render().q).toBe(TEST_COPY.kaka)
   })
 
   it('runs a tapped term at once', () => {
-    render().search('토스 ')
-    expect(render()).toMatchObject({ text: '토스 ', q: '토스' })
+    render().search(TEST_COPY.tossTrailing)
+    expect(render()).toMatchObject({ text: TEST_COPY.tossTrailing, q: TEST_COPY.toss })
   })
 
   it('clears the query without the typing wait', () => {
-    render().search('토스')
+    render().search(TEST_COPY.toss)
     type('')
     vi.advanceTimersByTime(0)
     expect(render().q).toBe('')

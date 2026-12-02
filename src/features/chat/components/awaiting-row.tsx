@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import type { MascotColor } from '../../../theme/mascot'
-import type { LiveLine } from '../utils/status-line'
+import { awaitingLine } from '../utils/awaiting'
 import StatusLine from './status-line'
+import type { AwaitingRowProps } from '../types'
 
-const AwaitingRow = ({ text, color }: { text: string; color?: MascotColor }) => {
+const AwaitingRow = ({ text, color }: AwaitingRowProps) => {
   const [since] = useState(() => new Date())
-  const line: LiveLine = { kind: 'waiting', since, for: text.startsWith('확인') ? 'confirm' : 'answer', cardId: 'awaiting', text }
-  return <StatusLine line={line} color={color} />
+  return <StatusLine line={awaitingLine(text, since)} color={color} />
 }
 
 export default AwaitingRow

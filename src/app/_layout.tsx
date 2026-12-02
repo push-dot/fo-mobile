@@ -1,47 +1,28 @@
-import '@/shared/infrastructure/log-ignore'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
-import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
-import { Appearance, View } from 'react-native'
+import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { queryClient, useAppStateFocus } from '@/providers'
-import { RootErrorBoundary, ToastHost } from '@/shared/components'
-import SplashGate from '@/shared/infrastructure/splash-gate'
-import { noSelectionGrant } from '@/shared/utility'
-import { useSession } from '@/shared/infrastructure'
-import { useThemeMode, useThemePreference } from '@/theme'
-import DesignThemeProvider from '@/theme/provider'
-
-void SplashScreen.preventAutoHideAsync()
+import { queryClient, useAppStateFocus, useSessionCacheReset } from '@/providers'
+import { FlowStateProvider, ToastHost, noSelectionGrant } from '@/shared/components'
+import { useSessionBootstrap, useSignedIn } from '@/features/auth'
+import { SplashGate } from '@/features/home'
+import { DesignThemeProvider, useThemeBootstrap, useThemeMode } from '@/theme'
 
 const RootLayout = () => {
-  const themeChoice = useThemePreference((s) => s.choice)
-  const ready = useSession((s) => s.ready)
-  const signedIn = useSession((s) => !!s.session)
-  const load = useSession((s) => s.load)
-  const themeReady = useThemePreference((s) => s.ready)
-  const loadTheme = useThemePreference((s) => s.load)
+  const ready = useSessionBootstrap()
+  const themeReady = useThemeBootstrap()
+  const signedIn = useSignedIn()
   const mode = useThemeMode()
   useAppStateFocus()
-
-  useEffect(() => {
-    void load()
-    void loadTheme()
-  }, [load, loadTheme])
-
-  useEffect(
-    () => Appearance.setColorScheme(themeChoice === 'system' ? 'unspecified' : themeChoice),
-    [themeChoice],
-  )
+  useSessionCacheReset()
 
   if (!ready || !themeReady) return null
 
   return (
     <DesignThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <RootErrorBoundary>
+        <FlowStateProvider>
           <SplashGate />
           <View style={styles.root} {...noSelectionGrant}>
             <Stack screenOptions={{ headerShown: false }}>
@@ -58,7 +39,7 @@ const RootLayout = () => {
             </Stack>
           </View>
           <ToastHost />
-        </RootErrorBoundary>
+        </FlowStateProvider>
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       </QueryClientProvider>
     </DesignThemeProvider>
@@ -68,5 +49,7 @@ const RootLayout = () => {
 const styles = StyleSheet.create(() => ({
   root: { flex: 1 },
 }))
+
+export { RootErrorBoundary as ErrorBoundary } from '@/shared/components'
 
 export default RootLayout

@@ -1,24 +1,38 @@
+import { QueryClient } from '@tanstack/react-query'
 import { ApiError, type A2uiFrame, type StreamEvent } from '@push/api-client'
 import approvalTool from '@push/api-client/a2ui-fixtures/approval-tool.json'
 import choiceMultiple from '@push/api-client/a2ui-fixtures/choice-multiple.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { framesOf } from './frames'
+import { SURFACE_ANSWERS_TEXT } from './constants'
 
 const botApi = vi.hoisted(() => ({
   bots: { cancel: vi.fn(), send: vi.fn(), follow: vi.fn(), get: vi.fn(), transcript: vi.fn(), answer: vi.fn() },
 }))
-vi.mock('@/shared/infrastructure', () => ({ api: {}, botApi, http: {}, API_MOCK: false, hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
-vi.mock('@/shared/infrastructure/sources', () => ({ sourcesApi: { list: vi.fn() } }))
-vi.mock('../api/fetchers', () => ({ chatApi: {} }))
+vi.mock('@/features/my', () => ({}))
+vi.mock('@/features/consent', async () => import('@/features/consent/utils/consent-error'))
+vi.mock('@/shared/infrastructure', () => ({ api: {}, botApi, http: {}, devOverrides: () => ({ chatTransport: () => undefined }), hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
+vi.mock('@/features/sources', () => ({ sourcesApi: { list: vi.fn() } }))
+vi.mock('@/shared/stores/toast-store', () => ({ showToast: vi.fn() }))
+vi.mock('expo-router', () => ({ router: {}, useLocalSearchParams: vi.fn() }))
+vi.mock('react-native', () => ({ Alert: {}, Keyboard: {}, Platform: {} }))
+vi.mock('@/features/auth', () => ({}))
+vi.mock('@/features/billing', () => ({}))
+vi.mock('@/features/bots', () => ({}))
+vi.mock('@/shared/components', () => ({}))
+vi.mock('@/shared/dialogs/alert', () => ({}))
+vi.mock('@/shared/navigation', () => ({}))
 
-const { answerSurface, send, useChatStore } = await import('../stores')
+const { createChatRunEngine } = await import('../hooks')
+const qc = new QueryClient()
+const engine = createChatRunEngine(qc)
+const { answerSurface, send } = engine
 const { applyEvent, emptyChat } = await import('../utils/reducer')
-const { mapEvent } = await import('../utils/stream')
+const { mapEvent } = await import('../api/schemas')
 const { dataModel } = await import('../utils/surface')
 
-async function* frames(...evs: StreamEvent[]) {
-  yield* evs
-}
-const chat = (id: string) => useChatStore.getState().chats[id]!
+const frames = (...evs: StreamEvent[]) => framesOf(...evs)
+const chat = (id: string) => engine.chat(id)!
 const settled = (id: string) => vi.waitFor(() => expect(chat(id).working).toBeNull())
 const model = (id: string, surfaceId: string) => {
   const row = chat(id).items.find((i) => i.type === 'surface' && i.id === surfaceId)
@@ -28,14 +42,14 @@ const model = (id: string, surfaceId: string) => {
 const waitingOn = (id: string, fixture: unknown, from = emptyChat) => {
   const f = fixture as A2uiFrame & StreamEvent
   const events = [...mapEvent(f), { type: 'wait' as const, surfaceId: f.surfaceId }, { type: 'done' as const, at: 0, awaiting: f.kind as 'approval' | 'choice' }]
-  useChatStore.setState({ chats: { [id]: events.reduce(applyEvent, from) } })
+  engine.edit(id, () => events.reduce(applyEvent, from))
   return f.surfaceId
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  botApi.bots.send.mockImplementation(() => frames({ type: 'token', text: '네' }, { type: 'done', operation: null }))
-  botApi.bots.follow.mockImplementation(() => frames({ type: 'token', text: '실행했어요' }, { type: 'done', operation: null }))
+  botApi.bots.send.mockImplementation(() => frames({ type: 'token', text: SURFACE_ANSWERS_TEXT.yes }, { type: 'done', operation: null }))
+  botApi.bots.follow.mockImplementation(() => frames({ type: 'token', text: SURFACE_ANSWERS_TEXT.ran }, { type: 'done', operation: null }))
   botApi.bots.answer.mockResolvedValue({ resumed: true, answer: { id: 'x', status: 'APPROVED', optionId: 'approve' } })
 })
 
@@ -61,7 +75,7 @@ describe('answering a surface', () => {
 
   it('ignores an answer to a surface the run does not wait on: no request, and the surface stays as it was', async () => {
     const older = JSON.parse(JSON.stringify(approvalTool).replaceAll(`"${approvalTool.surfaceId}"`, '"older"')) as A2uiFrame & StreamEvent
-    useChatStore.setState({ chats: { c3: mapEvent(older).reduce(applyEvent, emptyChat) } })
+    engine.edit('c3', () => mapEvent(older).reduce(applyEvent, emptyChat))
     const card = waitingOn('c3', choiceMultiple, chat('c3'))
     const before = model('c3', 'older')
     answerSurface('c3', 'older', { optionId: 'approve' })
@@ -85,11 +99,11 @@ describe('answering a surface', () => {
 
   it('sends text typed while a surface waits as a normal message, and closes the surface with nothing picked', async () => {
     const card = waitingOn('c5', approvalTool)
-    send('c5', '잠깐, 다른 단계로 바꿔 줘')
+    send('c5', SURFACE_ANSWERS_TEXT.switchStep)
     await settled('c5')
-    expect(botApi.bots.send).toHaveBeenCalledWith('c5', expect.objectContaining({ text: '잠깐, 다른 단계로 바꿔 줘' }), expect.anything())
+    expect(botApi.bots.send).toHaveBeenCalledWith('c5', expect.objectContaining({ text: SURFACE_ANSWERS_TEXT.switchStep }), expect.anything())
     expect(botApi.bots.answer).not.toHaveBeenCalled()
     expect(model('c5', card)).toMatchObject({ open: false, picked: [] })
-    expect(chat('c5').items.some((i) => i.type === 'user' && i.text === '잠깐, 다른 단계로 바꿔 줘')).toBe(true)
+    expect(chat('c5').items.some((i) => i.type === 'user' && i.text === SURFACE_ANSWERS_TEXT.switchStep)).toBe(true)
   })
 })

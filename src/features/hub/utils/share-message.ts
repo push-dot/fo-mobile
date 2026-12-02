@@ -1,5 +1,6 @@
 import type { Profile } from '@push/api-client'
-import { WEB_BASE_URL } from '../../../shared/infrastructure'
+import { profilePath } from '@/shared/navigation/routes'
+import { JOINER } from '../constants'
 
-export const profileShareMessage = (id: string, profile?: Profile | null) =>
-  `${profile ? `${profile.displayName} · ${profile.headline}\n` : ''}${WEB_BASE_URL}/profiles/${id}`
+export const profileShareMessage = (webBaseUrl: string, id: string, profile?: Profile | null) =>
+  `${profile ? `${profile.displayName}${JOINER}${profile.headline}\n` : ''}${webBaseUrl}${profilePath(id)}`

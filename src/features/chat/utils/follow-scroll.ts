@@ -1,4 +1,4 @@
-export type FollowScroll = 'instant' | 'animated' | 'fresh'
+import type { FollowScroll } from '../types'
 
 export const followScroll = (atBottom: boolean, working: boolean, reduceMotion: boolean): FollowScroll => {
   if (!atBottom) return 'fresh'

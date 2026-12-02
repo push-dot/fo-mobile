@@ -1,47 +1,30 @@
-import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect'
-import { useContext, type ReactNode } from 'react'
-import { Platform, View, type ColorValue, type StyleProp, type ViewStyle } from 'react-native'
-import { useColors, useShadow, useThemeMode, type Colors } from '../../theme'
-import { toBoxShadow } from '../utility'
-import { SheetSurface } from './sheet-surface'
-import { useReduceTransparency } from './use-reduce-motion'
+import { GlassView } from 'expo-glass-effect'
+import { Platform, View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
+import { toBoxShadow } from '@/shared/utils'
+import { useShadow } from '@/theme'
+import { glassAvailable, useGlassSurface, useSheetGlassFill } from '@/shared/hooks/use-glass-surface'
+import type { GlassProps } from './types'
 
-const glassAvailable = Platform.OS === 'ios' && isGlassEffectAPIAvailable()
-
-export { useReduceTransparency } from './use-reduce-motion'
-
-export const useGlassSurface = () => {
-  const reduce = useReduceTransparency()
-  const inSheet = useContext(SheetSurface)
-  return glassAvailable && !reduce && !inSheet
-}
-
-export const sheetGlassFill = (inSheet: boolean, dark: boolean, c: Pick<Colors, 'bg' | 'glass'>) => (inSheet ? (dark ? c.glass : c.bg) : null)
-
-export const useSheetGlassFill = () => sheetGlassFill(useContext(SheetSurface), useThemeMode() === 'dark', useColors())
-
-type Props = {
-  children?: ReactNode
-  style?: StyleProp<ViewStyle>
-  surface?: 'glass' | 'sheet'
-  interactive?: boolean
-  tint?: ColorValue
-}
-
-const Glass = ({ children, style, surface = 'glass', interactive, tint }: Props) => {
-  const c = useColors()
+const Glass = ({ children, style, surface = 'glass', interactive, tint }: GlassProps) => {
   const boxShadow = toBoxShadow(useShadow().glass)
   const glass = useGlassSurface()
   const sheetFill = useSheetGlassFill()
-  if (Platform.OS === 'android') return <View style={[{ backgroundColor: c.bg2 }, style]}>{children}</View>
+  if (Platform.OS === 'android') return <View style={[styles.android, style]}>{children}</View>
   if (glass) {
     return (
-      <GlassView style={[interactive ? null : { boxShadow }, style]} glassEffectStyle="regular" tintColor={tint} isInteractive={interactive}>
+      <GlassView style={[interactive ? null : styles.shadow(boxShadow), style]} glassEffectStyle="regular" tintColor={tint} isInteractive={interactive}>
         {children}
       </GlassView>
     )
   }
-  return <View style={[{ boxShadow, backgroundColor: sheetFill ?? (glassAvailable ? c.bg2 : c[surface]) }, style]}>{children}</View>
+  return <View style={[styles.flat(boxShadow, sheetFill, glassAvailable ? 'bg2' : surface), style]}>{children}</View>
 }
+
+const styles = StyleSheet.create((theme) => ({
+  android: { backgroundColor: theme.colors.bg2 },
+  shadow: (boxShadow: string) => ({ boxShadow }),
+  flat: (boxShadow: string, sheetFill: string | null, surface: 'bg2' | 'glass' | 'sheet') => ({ boxShadow, backgroundColor: sheetFill ?? theme.colors[surface] }),
+}))
 
 export default Glass

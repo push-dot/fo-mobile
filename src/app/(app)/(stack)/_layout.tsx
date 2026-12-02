@@ -1,13 +1,8 @@
 import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { ConsentPromptListener } from '@/features/chat'
-import {
-  fullPageOptions,
-  modalOptions,
-  sheetOptions,
-  tintedSheetOptions,
-} from '@/shared/navigation'
+import { ChatRunEffects, ConsentPromptListener } from '@/features/chat'
+import { fullPageOptions, modalOptions, sheetOptions, solidSheetOptions, tintedSheetOptions } from '@/shared/navigation'
 import { useColors } from '@/theme'
 
 export const unstable_settings = { anchor: '(tabs)' }
@@ -17,6 +12,7 @@ const SignedInStack = () => {
   return (
     <View style={styles.root}>
       <ConsentPromptListener />
+      <ChatRunEffects />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
         <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
@@ -49,10 +45,7 @@ const SignedInStack = () => {
         <Stack.Screen name="activity/add-event" options={sheetOptions(c)} />
         <Stack.Screen name="activity/calendar" options={sheetOptions(c)} />
         <Stack.Screen name="settings/pick" options={sheetOptions(c)} />
-        <Stack.Screen
-          name="docs/[id]/to-profile"
-          options={{ ...sheetOptions(c), contentStyle: { backgroundColor: c.bg } }}
-        />
+        <Stack.Screen name="docs/[id]/to-profile" options={solidSheetOptions(c)} />
         <Stack.Screen name="docs/[id]/rename" options={sheetOptions(c)} />
         <Stack.Screen name="offers/[id]/reply" options={sheetOptions(c)} />
       </Stack>

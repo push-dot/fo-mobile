@@ -1,31 +1,17 @@
-import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useLocalSearchParams } from 'expo-router'
 import { Platform } from 'react-native'
-import { CHIP_FILTER_KINDS, FILTER_KEYS, FilterSheetBody, LONG_FILTER_KINDS, formatCount, useJobListStore, usePostingCount, type FilterKey } from '@/features/jobs'
-import { useTrending } from '@/features/search'
-import { IOS_FILTER_ACTION_GAP, Sheet, SHEET_ACTION_GAP, useSheetScrollMax } from '@/shared/components'
-import { firstParam } from '@/shared/utility'
-
-const kindOf = (value: string | string[] | undefined) => {
-  const kind = firstParam(value)
-  return FILTER_KEYS.includes(kind as FilterKey) ? (kind as FilterKey) : null
-}
-
-const CHIP_SHEET_ACTION_GAP = 26
+import { CHIP_FILTER_KINDS, CHIP_SHEET_ACTION_GAP, FilterSheetBody, LONG_FILTER_KINDS, filterKindOf, useJobFilterDraft } from '@/features/jobs'
+import { useTrendingSkills } from '@/features/search'
+import { IOS_SHEET_ACTION_GAP, Sheet, SHEET_ACTION_GAP } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
+import { firstParam } from '@/shared/utils'
+import type { KindParams } from '@/shared/navigation/types'
 
 const JobFilterSheetScreen = () => {
-  const params = useLocalSearchParams<{ kind?: string }>()
-  const kind = kindOf(params.kind)
-  const [draft, setDraft] = useState(() => useJobListStore.getState().filters)
-  const setFilters = useJobListStore((s) => s.setFilters)
-  const count = usePostingCount(draft)
-  const total = count.data?.page.total
-  const trending = useTrending().data?.skills.map((s) => s.id) ?? []
+  const kind = filterKindOf(firstParam(useLocalSearchParams<Partial<KindParams>>().kind))
+  const filter = useJobFilterDraft(kind)
+  const trending = useTrendingSkills()
   const bound = useSheetScrollMax()
-
-  useEffect(() => {
-    if (!kind) router.back()
-  }, [kind])
 
   if (!kind) return null
   const compact = CHIP_FILTER_KINDS.includes(kind)
@@ -34,22 +20,15 @@ const JobFilterSheetScreen = () => {
   return (
     <Sheet
       gap={compact || isheet ? 0 : undefined}
-      slimAction={isheet}
-      actionGap={isheet ? IOS_FILTER_ACTION_GAP : compact ? CHIP_SHEET_ACTION_GAP : SHEET_ACTION_GAP.filter}
+      layout={{ slimAction: isheet, actionGap: isheet ? IOS_SHEET_ACTION_GAP : compact ? CHIP_SHEET_ACTION_GAP : SHEET_ACTION_GAP }}
       onLayout={bound.onSheetLayout}
-      action={{
-        label: total === undefined ? '공고 보기' : `공고 ${formatCount(total)}개 보기`,
-        onPress: () => {
-          setFilters(draft)
-          router.back()
-        },
-      }}
+      action={{ label: filter.label, onPress: filter.apply }}
     >
       <FilterSheetBody
         kind={kind}
-        draft={draft}
+        draft={filter.draft}
         trending={trending}
-        onChange={setDraft}
+        onChange={filter.setDraft}
         compact={compact}
         scroll={LONG_FILTER_KINDS.includes(kind) ? { maxHeight: bound.maxHeight, onLayout: bound.onScrollLayout } : undefined}
       />

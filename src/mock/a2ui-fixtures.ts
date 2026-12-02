@@ -45,9 +45,11 @@ import resultV1 from '@push/api-client/a2ui-fixtures/v1.0/result.json'
 import resultProfileV1 from '@push/api-client/a2ui-fixtures/v1.0/result-profile.json'
 import resultSaveFailedV1 from '@push/api-client/a2ui-fixtures/v1.0/result-save-failed.json'
 import todoV1 from '@push/api-client/a2ui-fixtures/v1.0/todo.json'
-import { A2UI_VERSION } from '../shared/infrastructure/a2ui-version'
+import { A2UI_VERSION } from '@/shared/infrastructure/a2ui-version'
+import { MOCK_A2UI_V1 } from './constants'
+import type { MockChoiceQuestion, MockFixtureName, MockStampedFrame } from './types'
 
-const V091 = {
+const V091: Record<MockFixtureName, unknown> = {
   'approval-edit': approvalEditV091,
   'approval-edit-answered': approvalEditAnsweredV091,
   'approval-site': approvalSiteV091,
@@ -73,7 +75,7 @@ const V091 = {
   'todo': todoV091,
 }
 
-const V1: Record<keyof typeof V091, unknown> = {
+const V1: Record<MockFixtureName, unknown> = {
   'approval-edit': approvalEditV1,
   'approval-edit-answered': approvalEditAnsweredV1,
   'approval-site': approvalSiteV1,
@@ -99,11 +101,9 @@ const V1: Record<keyof typeof V091, unknown> = {
   'todo': todoV1,
 }
 
-export type FixtureName = keyof typeof V091
-
-export const fixtureFrame = (name: FixtureName, surfaceId: string, model?: Record<string, unknown>): A2uiFrame => {
-  const raw = (A2UI_VERSION === '1.0' ? V1 : V091)[name] as A2uiFrame
-  const { seq: _seq, at: _at, turn: _turn, ...frame } = JSON.parse(JSON.stringify(raw).replaceAll(`"${raw.surfaceId}"`, JSON.stringify(surfaceId))) as A2uiFrame & { seq?: number; at?: string; turn?: string }
+export const fixtureFrame = (name: MockFixtureName, surfaceId: string, model?: Record<string, unknown>): A2uiFrame => {
+  const raw = (A2UI_VERSION === MOCK_A2UI_V1 ? V1 : V091)[name] as A2uiFrame
+  const { seq: _seq, at: _at, turn: _turn, ...frame } = JSON.parse(JSON.stringify(raw).replaceAll(`"${raw.surfaceId}"`, JSON.stringify(surfaceId))) as MockStampedFrame
   if (!model) return frame
   return {
     ...frame,
@@ -114,7 +114,7 @@ export const fixtureFrame = (name: FixtureName, surfaceId: string, model?: Recor
 export const choiceIds = (frame: A2uiFrame): string[] => {
   const update = frame.messages.find((m) => 'updateComponents' in m)
   const choice = update && 'updateComponents' in update ? update.updateComponents.components.find((c) => c.component === 'PushChoice') : undefined
-  return ((choice?.questions as { choices?: { id: string }[] }[] | undefined) ?? []).flatMap((q) => (q.choices ?? []).map((c) => c.id))
+  return ((choice?.questions as MockChoiceQuestion[] | undefined) ?? []).flatMap((q) => (q.choices ?? []).map((c) => c.id))
 }
 
 export const withSurfaceId = (frame: A2uiFrame, surfaceId: string): A2uiFrame =>

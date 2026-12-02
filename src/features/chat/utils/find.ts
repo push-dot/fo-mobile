@@ -1,8 +1,7 @@
 import type { BotContract } from '@push/api-client'
-import { WORD_JOINER } from '@/shared/utility/keep-words'
-import type { ChatItem } from '../types'
-
-export type FindStep = 'older' | 'newer'
+import { WORD_JOINER } from '@/shared/utils'
+import { MARK_METRICS } from '../constants'
+import type { ChatItem, FindStep, FindMark, MarkEdges, TextLine, FindThread } from '../types'
 
 export const stepMatch = (index: number, total: number, step: FindStep) => {
   if (total === 0) return 0
@@ -16,7 +15,7 @@ export const matchItemId = (match: BotContract.TranscriptMatch, items: readonly 
 
 export const revealMatch = async (
   match: BotContract.TranscriptMatch,
-  thread: { items: () => readonly ChatItem[]; hasOlder: () => boolean; loadOlder: () => Promise<unknown> },
+  thread: FindThread,
 ) => {
   for (;;) {
     const id = matchItemId(match, thread.items())
@@ -52,9 +51,7 @@ export const hitOf = (matches: readonly BotContract.TranscriptMatch[], index: nu
   return total - 1 - rank
 }
 
-export type Mark = { text: string; hit: boolean }
-
-export const splitMarks = (text: string, query: string): Mark[] => {
+export const splitMarks = (text: string, query: string): FindMark[] => {
   const q = query.trim()
   if (!q) return [{ text, hit: false }]
   return text
@@ -67,21 +64,13 @@ export const hitCount = (text: string, query: string) => splitMarks(text, query)
 
 export const hitsBefore = (lines: readonly string[], query: string) => lines.map((_, i) => lines.slice(0, i).reduce((sum, line) => sum + hitCount(line, query), 0))
 
-export type TextLine = { x: number; y: number; width: number; height: number; ascender: number }
-export type Point = { x: number; y: number }
-export type MarkEdges = { left: Point; right: Point }
-
-const ASCENT_EM = 1.16
-const DESCENT_EM = 0.288
-export const MARK_RADIUS = 4
-
-const lineAt = (lines: readonly TextLine[], y: number) => lines.find((line) => y >= line.y - 0.5 && y <= line.y + line.height + 0.5)
+const lineAt = (lines: readonly TextLine[], y: number) => lines.find((line) => y >= line.y - MARK_METRICS.lineSlop && y <= line.y + line.height + MARK_METRICS.lineSlop)
 
 export const markRects = (lines: readonly TextLine[], { left, right }: MarkEdges, fontSize: number) => {
   const first = lineAt(lines, left.y)
   const last = lineAt(lines, right.y)
   if (!first || !last) return []
-  const box = (line: TextLine, from: number, to: number) => ({ left: from, width: to - from, top: line.y + line.ascender - ASCENT_EM * fontSize, height: (ASCENT_EM + DESCENT_EM) * fontSize })
+  const box = (line: TextLine, from: number, to: number) => ({ left: from, width: to - from, top: line.y + line.ascender - MARK_METRICS.ascentEm * fontSize, height: (MARK_METRICS.ascentEm + MARK_METRICS.descentEm) * fontSize })
   if (first === last) return [box(first, left.x, right.x)]
   const between = lines.slice(lines.indexOf(first) + 1, lines.indexOf(last))
   return [box(first, left.x, first.x + first.width), ...between.map((line) => box(line, line.x, line.x + line.width)), box(last, last.x, right.x)]

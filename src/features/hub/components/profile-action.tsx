@@ -1,15 +1,17 @@
 import { Pressable } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Icon } from '../../../shared/components'
+import { Icon } from '@/shared/components'
+import { ACTION_BUTTON, PROFILE_ACTION_LAYOUT } from '../constants'
+import type { ProfileActionProps } from '../types'
 
-const ProfileAction = ({ icon, label, onPress, disabled }: { icon: 'share' | 'paper'; label: string; onPress: () => void; disabled?: boolean }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4} style={styles.button}>
-    <Icon name={icon} size={22} color={disabled ? 't3' : 't1'} />
+const ProfileAction = ({ icon, label, onPress, disabled }: ProfileActionProps) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={PROFILE_ACTION_LAYOUT.pressableHitSlop} style={styles.button}>
+    <Icon name={icon} size={ACTION_BUTTON.icon} color={disabled ? 't3' : 't1'} />
   </Pressable>
 )
 
 const styles = StyleSheet.create({
-  button: { height: 44, minWidth: 40, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  button: { height: ACTION_BUTTON.height, minWidth: ACTION_BUTTON.minWidth, paddingHorizontal: ACTION_BUTTON.paddingX, alignItems: 'center', justifyContent: 'center' },
 })
 
 export default ProfileAction

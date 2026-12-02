@@ -1,13 +1,14 @@
 import { router } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
+import { BOOKMARKS_TITLE } from '@/features/home'
 import { ActivityBookmarks } from '@/features/my'
 import { ScreenBar } from '@/shared/components'
 
 const BookmarksScreen = () => {
   return (
     <View style={styles.screen}>
-      <ScreenBar bar={{ title: '북마크', onBack: () => router.back() }}>
+      <ScreenBar bar={{ title: BOOKMARKS_TITLE, onBack: () => router.back() }}>
         {() => (
           <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
             <ActivityBookmarks />

@@ -1,17 +1,15 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import { spacing } from '../../../theme'
+import { spacing } from '@/theme'
+import { countLabel } from '../utils'
+import type { ListTitleProps } from '../types'
 
 const ListTitle = ({
   title,
   count,
   top = spacing[4],
-}: {
-  title: string
-  count?: number
-  top?: number
-}) => {
+}: ListTitleProps) => {
   return (
     <View style={styles.row(top)}>
       <Text v="h2" accessibilityRole="header">
@@ -19,7 +17,7 @@ const ListTitle = ({
       </Text>
       {count !== undefined ? (
         <Text v="c1" weight="600" color="t3">
-          {count}개
+          {countLabel(count)}
         </Text>
       ) : null}
     </View>
