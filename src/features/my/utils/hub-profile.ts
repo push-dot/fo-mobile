@@ -1,16 +1,12 @@
-import type { HubProfile } from '../types'
-
-type DocNode = { type?: unknown; text?: unknown; content?: unknown }
-type Section = 'headline' | 'intro' | 'careers' | 'skills' | 'skip'
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/
+import { HUB_SECTION_ALIASES, HUB_SECTION_ORDER, ISO_DATE } from '../constants'
+import type { DocLine, DocNode, DocSection as Section, HubProfile } from '../types'
 
 const nodeText = (node: DocNode): string =>
   (typeof node.text === 'string' ? node.text : '') +
   (Array.isArray(node.content) ? node.content.map((child) => nodeText(child as DocNode)).join('') : '')
 
 const docLines = (content: unknown) => {
-  const lines: { heading: boolean; text: string }[] = []
+  const lines: DocLine[] = []
   const visit = (node: unknown): void => {
     if (!node || typeof node !== 'object') return
     if (Array.isArray(node)) return node.forEach(visit)
@@ -27,11 +23,7 @@ const docLines = (content: unknown) => {
 
 const sectionOf = (label: string): Section => {
   const key = label.trim().replace(/[:：]\s*$/, '').toLowerCase()
-  if (key === '소개' || key === 'intro') return 'intro'
-  if (key === '경력' || key === 'careers' || key === 'career') return 'careers'
-  if (key === '기술' || key === '기술 스택' || key === 'skills' || key === 'skill') return 'skills'
-  if (key === '한 줄' || key === '헤드라인' || key === 'headline') return 'headline'
-  return 'skip'
+  return HUB_SECTION_ORDER.find((section) => HUB_SECTION_ALIASES[section].some((k) => k === key)) ?? 'skip'
 }
 
 const careerOf = (line: string) => {
@@ -40,8 +32,8 @@ const careerOf = (line: string) => {
   return {
     company,
     role,
-    startedOn: DATE.test(start) ? start : null,
-    endedOn: DATE.test(end) ? end : null,
+    startedOn: ISO_DATE.test(start) ? start : null,
+    endedOn: ISO_DATE.test(end) ? end : null,
     description,
   }
 }
@@ -61,6 +53,6 @@ export const hubProfile = (content: unknown): HubProfile => {
     headline: buckets.headline.join('\n'),
     intro: buckets.intro.join('\n'),
     careers: buckets.careers.map(careerOf),
-    skills: buckets.skills.flatMap((line) => line.split(/[,·、]/)).map((skill) => skill.trim()).filter(Boolean),
+    skills: buckets.skills.flatMap((line) => line.split(/[,·\u3001]/)).map((skill) => skill.trim()).filter(Boolean),
   }
 }

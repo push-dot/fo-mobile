@@ -1,1 +1,3 @@
-export const postingSentLine = (sender: string) => `${sender} 님이 공고를 보냈어요`
+import { MY_TEXT as T } from '../constants'
+
+export const postingSentLine = (sender: string) => `${sender}${T.postingSent}`

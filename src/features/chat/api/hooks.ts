@@ -1,128 +1,151 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { ApiError, type ChatIntent } from '@push/api-client'
-import { router } from 'expo-router'
-import { Alert } from 'react-native'
-import { botChatPath, type BotId } from '@/features/bots'
-import { fetchProfileChange, undoProfileChange, useMyLinks, type PickedFile } from '@/features/my'
-import { queryClient } from '@/providers/query-client'
-import { shareBytes, useSession } from '../../../shared/infrastructure'
-import { TOAST_ABOVE, showToast } from '@/shared/components'
-import { displayName } from '@/shared/utility/display-name'
-import { CHAT_DOCS_KEY, docAiSub, linkMentionSub } from '../constants'
-import { ago } from '../utils/ago'
-import { LINK_KIND_LABEL } from '../utils/links'
-import { cacheName } from '../utils/cache-name'
-import { exclusive, pdfName, shareErrorText } from '../utils/share'
-import type { MentionGroup } from '../utils/mentions'
-import { isConsentRequired } from '@/shared/utility/consent-error'
-import { askConsent, bindOpenChat, holdOpen, openBot, send } from '../stores'
-import { chatApi, fetchArtifactBytes, fetchDocumentPdf, fetchSourceBytes, fetchMentionBookmarks, fetchMyProfile, fetchProfilePdf } from './fetchers'
-import type { RunInput } from './schemas'
+import { useCallback, useMemo } from 'react'
+import { queryOptions, skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { ApiError } from '@push/api-client'
+import { fetchProfileChange, undoProfileChange } from '@/features/my'
+import { useSourceJobs } from '@/features/sources'
+import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
+import { CHAT_CACHE_OPTIONS, HTTP_STATUS, PDF_MIME, QS_NEEDS, QS_OPTIONAL } from '../constants'
+import type { ChatState, MutationCallbacks, SharedBytes, SharedFile, UploadedSource, ArtifactFile, DeliverCallbacks, FileBytesLoaders } from '../types'
+import { emptyChat } from '../utils/reducer'
+import { settledSources } from '../utils/quick-start-settle'
+import { pdfName, sharedFileKind } from '../utils/share'
+import {
+  botChatApi,
+  chatTransport,
+  fetchArtifactBytes,
+  fetchBillingStatus,
+  fetchChatSources,
+  fetchDocumentPdf,
+  fetchHubProfileId,
+  fetchMentionBookmarks,
+  fetchMyProfile,
+  fetchOlderTranscript,
+  fetchProfilePdf,
+  fetchSourceBytes,
+  quickStartSources,
+} from './fetchers'
+import { accountFromBilling, chatDocFromSource, olderTurns, quickStartFrom } from './schemas'
 
-const RETRY_LATER = '잠시 뒤에 다시 해 주세요.'
+const loadChatDocs = async () => (await fetchChatSources()).data.map(chatDocFromSource)
 
-const startChat = async (title: string, message: string, attachment?: string | PickedFile, replace?: boolean, intent?: ChatIntent, context?: RunInput['context']) => {
-  try {
-    const id = await openBot('push')
-    const path = botChatPath(id as BotId)
-    if (replace) router.replace(path)
-    else router.push(path)
-    send(id, message, attachment, intent, context)
-  } catch (err) {
-    if (isConsentRequired(err)) {
-      holdOpen({ title, message, attachment, intent, context })
-      askConsent()
-      return
-    }
-    Alert.alert('대화를 시작하지 못했어요', RETRY_LATER)
-  }
+const loadAccount = async () => accountFromBilling(await fetchBillingStatus())
+
+const loadQuickStart = async (key: string) => {
+  const needs = QS_NEEDS[key] ?? []
+  const got = await Promise.allSettled(needs.map((k) => quickStartSources[k]()))
+  return quickStartFrom(key, settledSources(needs, got, QS_OPTIONAL.has(key)), new Date())
 }
 
-bindOpenChat((p) => void startChat(p.title, p.message, p.attachment, undefined, p.intent, p.context))
+export const quickStartQuery = (key: string) =>
+  queryOptions({ queryKey: [...QUERY_KEYS.chat.quickStart, key], queryFn: () => (chatTransport().quickStart ?? loadQuickStart)(key) })
 
-export const useStartChat = () => startChat
+export const useMyProfile = () => useQuery({ queryKey: QUERY_KEYS.me.profile, queryFn: fetchMyProfile })
 
-export const useMe = () => {
-  const session = useSession((s) => s.session)
-  const profile = useQuery({ queryKey: ['me', 'profile'], queryFn: fetchMyProfile })
-  const name = profile.data?.displayName ?? session?.user.displayName ?? '나'
-  return { name, given: name.length > 2 ? name.slice(-2) : name, avatarUrl: profile.data?.avatarUrl ?? null, profile: profile.data }
+export const useMentionBookmarks = () => useQuery({ queryKey: QUERY_KEYS.me.bookmarksMention, queryFn: fetchMentionBookmarks })
+
+export const useChatDocs = (enabled = true) => useQuery({ queryKey: QUERY_KEYS.me.chatDocs, queryFn: () => (chatTransport().docs ?? loadChatDocs)(), enabled })
+
+export const useHubProfileId = (enabled = true) => useQuery({ queryKey: QUERY_KEYS.me.hubProfileId, queryFn: fetchHubProfileId, enabled })
+
+export const useChatAccount = (enabled: boolean) => useQuery({ queryKey: QUERY_KEYS.chat.account, queryFn: () => (chatTransport().account ?? loadAccount)(), enabled })
+
+export const useQuickStart = (key: string) => useQuery(quickStartQuery(key))
+
+const FILE_BYTES: FileBytesLoaders = {
+  sourceId: async (f) => ({ name: f.name, bytes: await fetchSourceBytes(f.sourceId), mimeType: f.mimeType }),
+  profile: async (f) => ({ name: pdfName(f.name), bytes: await fetchProfilePdf(f.photo), mimeType: PDF_MIME }),
+  documentId: async (f) => {
+    const pdf = await fetchDocumentPdf(f.documentId)
+    return { name: pdfName(f.name ?? pdf.title), bytes: pdf.bytes, mimeType: PDF_MIME }
+  },
 }
 
-export const useChatDocs = (enabled = true) =>
-  useQuery({ queryKey: CHAT_DOCS_KEY, queryFn: chatApi.docs, enabled })
+const fileBytes = (f: SharedFile) => (FILE_BYTES[sharedFileKind(f)] as (f: SharedFile) => Promise<SharedBytes>)(f)
 
-export const useHubProfileId = (enabled = true) => useQuery({ queryKey: ['me', 'hub-profile-id'], queryFn: chatApi.hubProfileId, enabled })
-
-export const useChatAccount = (enabled: boolean) =>
-  useQuery({ queryKey: ['chat', 'account'], queryFn: chatApi.account, enabled })
-
-const oneShare = exclusive()
-const shareAs = (name: string, bytes: Uint8Array, mimeType?: string) => shareBytes(cacheName(name), bytes, mimeType)
-
-export const useOpenArtifact = () =>
-  useMutation({
-    mutationFn: ({ url, name }: { url: string; name: string }) => oneShare(async () => shareAs(name, await fetchArtifactBytes(url))),
-    onError: () => Alert.alert('파일을 열지 못했어요', RETRY_LATER),
-  })
-
-type SharedFile =
-  | { documentId: string; name?: string }
-  | { sourceId: string; name: string; mimeType?: string }
-  | { profile: true; name: string; photo?: boolean }
-
-export const useShareFile = () =>
-  useMutation({
-    mutationFn: (f: SharedFile) =>
-      oneShare(async () => {
-        if ('sourceId' in f) return shareAs(f.name, await fetchSourceBytes(f.sourceId), f.mimeType)
-        if ('profile' in f) return shareAs(pdfName(f.name), await fetchProfilePdf(f.photo), 'application/pdf')
-        const pdf = await fetchDocumentPdf(f.documentId)
-        return shareAs(pdfName(f.name ?? pdf.title), pdf.bytes, 'application/pdf')
-      }),
-    onError: (e) => showToast({ message: shareErrorText(e), bottom: TOAST_ABOVE.tabs }),
-  })
-
-export const useQuickStart = (key: string) =>
-  useQuery({ queryKey: ['chat', 'quick-start', key], queryFn: () => chatApi.quickStart(key) })
-
-export const useMentionGroups = (): MentionGroup[] => {
-  const bookmarks = useQuery({ queryKey: ['me', 'bookmarks', 'mention'], queryFn: fetchMentionBookmarks })
-  const docs = useChatDocs()
-  const links = useMyLinks(true)
-  return [
-    {
-      title: '북마크 공고',
-      items: (bookmarks.data?.data ?? []).map((p) => ({ id: p.id, kind: 'job' as const, title: p.title, sub: `${p.company} · ${p.location}`, tag: p.company.slice(0, 1) })),
-    },
-    {
-      title: '마이 › 서류',
-      items: (docs.data ?? []).map((d) => ({ id: d.id, kind: 'doc' as const, title: displayName(d.fileName), sub: d.aiMade ? docAiSub(ago(d.createdAt)) : `${ago(d.createdAt)} · ${Math.round(d.size / 1000)}KB` })),
-    },
-    {
-      title: '내 링크',
-      items: (links.data?.data ?? []).map((l) => ({ id: l.id, kind: 'link' as const, title: l.title, sub: linkMentionSub(LINK_KIND_LABEL[l.kind], l.url) })),
-    },
-  ]
+export const useShareBusy = () => {
+  const qc = useQueryClient()
+  return () => qc.isMutating({ mutationKey: QUERY_KEYS.chat.share }) > 0
 }
 
-export const useProfileUndo = (changeId: string) => {
-  const key = ['me', 'profile-change', changeId]
+export const useArtifactOpen = ({ onError, deliver }: DeliverCallbacks) =>
+  useMutation({ mutationKey: QUERY_KEYS.chat.share, mutationFn: async ({ url, name }: ArtifactFile) => deliver({ name, bytes: await fetchArtifactBytes(url) }), onError })
+
+export const useFileShare = ({ onError, deliver }: DeliverCallbacks) =>
+  useMutation({ mutationKey: QUERY_KEYS.chat.share, mutationFn: async (f: SharedFile) => deliver(await fileBytes(f)), onError })
+
+export const useProfileUndo = (changeId: string, { onError }: MutationCallbacks) => {
+  const qc = useQueryClient()
+  const key = [...QUERY_KEYS.me.profileChange, changeId]
   const change = useQuery({ queryKey: key, queryFn: () => fetchProfileChange(changeId), retry: false })
   const undo = useMutation({
     mutationFn: () => undoProfileChange(changeId),
     onSuccess: (profile) => {
-      queryClient.setQueryData(['me', 'profile'], profile)
-      void queryClient.invalidateQueries({ queryKey: key })
+      qc.setQueryData(QUERY_KEYS.me.profile, profile)
+      void qc.invalidateQueries({ queryKey: key })
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: key })
-        return void queryClient.invalidateQueries({ queryKey: ['me', 'profile'] })
+      if (error instanceof ApiError && error.status === HTTP_STATUS.conflict) {
+        void qc.invalidateQueries({ queryKey: key })
+        return void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.profile })
       }
-      Alert.alert('되돌리지 못했어요', '잠시 뒤에 다시 해 주세요.')
+      onError?.(error)
     },
   })
-  const gone = change.error instanceof ApiError && change.error.status === 404 && !undo.isSuccess
+  const gone = change.error instanceof ApiError && change.error.status === HTTP_STATUS.notFound && !undo.isSuccess
   return { gone, done: Boolean(change.data?.undone) || undo.isSuccess, pending: undo.isPending, undo: () => undo.mutate() }
+}
+
+export const useChatCache = () => {
+  const qc = useQueryClient()
+  const jobs = useSourceJobs()
+  return useMemo(
+    () => ({
+      profileChanged: () => void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.profile }),
+      accountChanged: () => void qc.invalidateQueries({ queryKey: QUERY_KEYS.chat.account }),
+      sourceUploaded: (source: UploadedSource) => void jobs.remember(source).then(() => qc.invalidateQueries({ queryKey: QUERY_KEYS.me.sources })),
+    }),
+    [qc, jobs],
+  )
+}
+
+export const useClearChat = () => useMutation({ mutationFn: (id: string) => botChatApi.clearChat(id) })
+
+export const useRemoveBot = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => botChatApi.remove(id),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: QUERY_KEYS.bots.all }),
+  })
+}
+
+export const useFindInChat = (botId: string, query: string) =>
+  useQuery({ queryKey: [...QUERY_KEYS.chat.find, botId, query], queryFn: () => botChatApi.findInChat(botId, query), enabled: !!query, retry: false, gcTime: 0 })
+
+export const olderTurnsQuery = (id: string, cursor: string) =>
+  queryOptions({ queryKey: [...QUERY_KEYS.chat.transcript, id, cursor], queryFn: async () => olderTurns(await fetchOlderTranscript(id, cursor)), retry: false, staleTime: 0, gcTime: 0 })
+
+export const useOlderTurns = () => {
+  const qc = useQueryClient()
+  return useCallback((id: string, cursor: string) => qc.fetchQuery(olderTurnsQuery(id, cursor)), [qc])
+}
+
+const chatKey = (id: string) => [...QUERY_KEYS.chat.live, id]
+
+export const chatQuery = (id: string) => queryOptions<ChatState>({ queryKey: chatKey(id), queryFn: skipToken, ...CHAT_CACHE_OPTIONS })
+
+export const useChat = <T>(id: string, select: (chat: ChatState) => T): T => {
+  const data = useQuery({ ...chatQuery(id), select }).data
+  return data === undefined ? select(emptyChat) : data
+}
+
+export const chatCache = (qc: QueryClient) => {
+  qc.setQueryDefaults(QUERY_KEYS.chat.live, CHAT_CACHE_OPTIONS)
+  return {
+    get: (id: string) => qc.getQueryData<ChatState>(chatKey(id)),
+    set: (id: string, chat: ChatState) => void qc.setQueryData<ChatState>(chatKey(id), chat),
+    update: (id: string, change: (chat: ChatState | undefined) => ChatState | undefined) => void qc.setQueryData<ChatState>(chatKey(id), change),
+    remove: (id: string) => void qc.resetQueries({ queryKey: chatKey(id), exact: true }),
+    ids: () => qc.getQueriesData<ChatState>({ queryKey: QUERY_KEYS.chat.live }).flatMap(([key, chat]) => (chat ? [String(key.at(-1))] : [])),
+    clear: () => void qc.resetQueries({ queryKey: QUERY_KEYS.chat.live }),
+  }
 }

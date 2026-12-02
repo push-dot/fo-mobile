@@ -1,21 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Platform, ScrollView, View } from 'react-native'
-import { ActivityTab, DocsTab, MyHeader, ProfileTab, type ActivitySub } from '@/features/my'
+import {
+  ActivityTab,
+  asActivitySub,
+  asMyTab,
+  DocsTab,
+  LEAD_HIDDEN_BELOW,
+  leadOpacity,
+  MY_TABS,
+  MyHeader,
+  ProfileTab,
+  SCROLL_THROTTLE,
+  type ActivitySub,
+  type MyTab,
+} from '@/features/my'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
-import { FloatingHeader, SegmentedControl, useFloatingHeader } from '@/shared/components'
+import { FloatingHeader, SegmentedControl } from '@/shared/components'
+import { useFloatingHeader } from '@/shared/hooks/use-floating-header'
 import { StyleSheet } from 'react-native-unistyles'
-
-type Tab = 'profile' | 'docs' | 'activity'
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'profile', label: '프로필' },
-  { key: 'docs', label: '서류' },
-  { key: 'activity', label: '내 활동' },
-]
-const SUBS: ActivitySub[] = ['applications', 'calendar', 'bookmarks', 'follows', 'posts']
-const asTab = (t?: string): Tab => (TABS.some((x) => x.key === t) ? (t as Tab) : 'profile')
-const asSub = (s?: string): ActivitySub =>
-  SUBS.includes(s as ActivitySub) ? (s as ActivitySub) : 'applications'
+import type { MyTabParams } from '@/shared/navigation/types'
 
 const MyScreen = () => {
   const { scrolled, onHeight, onScroll: onHeaderScroll, inset: floatingInset } = useFloatingHeader()
@@ -23,21 +27,21 @@ const MyScreen = () => {
   const [rowOpacity, setRowOpacity] = useState(1)
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     onHeaderScroll(e)
-    setRowOpacity(Math.round(Math.max(0, 1 - e.nativeEvent.contentOffset.y / 48) * 8) / 8)
+    setRowOpacity(leadOpacity(e.nativeEvent.contentOffset.y))
   }
-  const params = useLocalSearchParams<{ tab?: string; sub?: string }>()
-  const [tab, setTab] = useState<Tab>(asTab(params.tab))
-  const [sub, setSub] = useState<ActivitySub>(asSub(params.sub))
-  const [prevTab, setPrevTab] = useState<Tab | null>(null)
+  const params = useLocalSearchParams<MyTabParams>()
+  const [tab, setTab] = useState<MyTab>(asMyTab(params.tab))
+  const [sub, setSub] = useState<ActivitySub>(asActivitySub(params.sub))
+  const [prevTab, setPrevTab] = useState<MyTab | null>(null)
 
   const [seen, setSeen] = useState(params)
   if (seen.tab !== params.tab || seen.sub !== params.sub) {
     setSeen(params)
-    if (params.tab) setTab(asTab(params.tab))
-    if (params.sub) setSub(asSub(params.sub))
+    if (params.tab) setTab(asMyTab(params.tab))
+    if (params.sub) setSub(asActivitySub(params.sub))
   }
 
-  const pick = (t: Tab) => {
+  const pick = (t: MyTab) => {
     setRowOpacity(1)
     setPrevTab(tab)
     setTab(t)
@@ -49,15 +53,15 @@ const MyScreen = () => {
   }
 
   const lead = (
-    <View pointerEvents={rowOpacity < 0.25 ? 'none' : 'auto'} style={styles.lead(rowOpacity)}>
-      <SegmentedControl items={TABS} value={tab} from={prevTab} onChange={pick} />
+    <View pointerEvents={rowOpacity < LEAD_HIDDEN_BELOW ? 'none' : 'auto'} style={styles.lead(rowOpacity)}>
+      <SegmentedControl items={MY_TABS} value={tab} from={prevTab} onChange={pick} />
     </View>
   )
 
   return (
     <View style={styles.root}>
       {tab === 'profile' ? (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.content(inset)}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" onScroll={onScroll} scrollEventThrottle={SCROLL_THROTTLE} contentContainerStyle={styles.content(inset)}>
           {lead}
           <ProfileTab />
         </ScrollView>

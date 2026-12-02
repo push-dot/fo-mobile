@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-
-type Page = { data: { id: string; deadline: string | null }[] }
+import type { TestPostingsPage as Page } from './types'
 
 const get = async (query: string): Promise<Page> => {
   const { mockFetch } = await import('../server')
@@ -28,7 +27,7 @@ describe('mock postings long after the sample was written', () => {
     expect(list.data.length).toBeGreaterThan(0)
   })
 
-  it('lists 모아페이 백엔드 as the sixth closing-soon tile once close-moapay is on', async () => {
+  it('lists the moapay backend posting as the sixth closing-soon tile once close-moapay is on', async () => {
     const { closeMoapay } = await import('../postings')
     closeMoapay()
     const list = await get('sort=deadline&deadlineWithin=7')

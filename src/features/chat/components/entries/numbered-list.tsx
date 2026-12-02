@@ -1,19 +1,13 @@
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Text } from '@/shared/components'
-import { BUBBLE_PAD_X, useBotBubbleMax } from './bubble'
+import { botTextMax } from '../../utils/bubble'
+import { NUMBER_COL, NUMBERED_LIST_LAYOUT } from '../../constants'
+import NumberMark from './number-mark'
 import Rich from './rich'
+import type { NumberedListProps } from '../../types'
 
-const NUMBER_COL = 24
-
-const NumberMark = ({ n, color = 't1' }: { n: number; color?: 't1' | 't3' }) => (
-  <View style={styles.number}>
-    <Text v="b1" color={color}>{`${n}.`}</Text>
-  </View>
-)
-
-const NumberedList = ({ items, markId, hitsBefore }: { items: string[]; markId?: string; hitsBefore?: number[] }) => {
-  const textMax = useBotBubbleMax() - BUBBLE_PAD_X * 2 - NUMBER_COL
+const NumberedList = ({ items, markId, hitsBefore }: NumberedListProps) => {
+  const textMax = botTextMax(useWindowDimensions().width, NUMBER_COL)
   return (
     <View style={styles.numbered}>
       {items.map((line, n) => (
@@ -28,8 +22,7 @@ const NumberedList = ({ items, markId, hitsBefore }: { items: string[]; markId?:
 
 const styles = StyleSheet.create({
   item: (maxWidth: number) => ({ flexShrink: 1, maxWidth }),
-  number: { width: NUMBER_COL },
-  numbered: { gap: 2, marginTop: 2 },
+  numbered: { gap: NUMBERED_LIST_LAYOUT.numberedGap, marginTop: NUMBERED_LIST_LAYOUT.numberedMarginTop },
   row: { flexDirection: 'row' },
 })
 

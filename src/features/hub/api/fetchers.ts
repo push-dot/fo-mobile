@@ -1,6 +1,7 @@
-import { type JobCategory, type ProfileFilters } from '@push/api-client'
-import { api } from '../../../shared/infrastructure'
-import { profileQuery, type SheetFilters } from '../utils'
+import type { JobCategory, ProfileFilters } from '@push/api-client'
+import { api } from '@/shared/infrastructure'
+import type { SheetFilters } from '../types'
+import { profileQuery } from './schemas'
 
 export const fetchProfileList = (category: JobCategory[], sheet: SheetFilters, cursor: string | undefined) =>
   api.profiles.list({ ...profileQuery(category, sheet), cursor })

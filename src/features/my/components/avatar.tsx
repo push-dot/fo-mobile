@@ -2,18 +2,17 @@ import { Image } from 'expo-image'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import { assetUrl } from '@/shared/utility'
-import { avatarTextSize, givenName } from '../utils'
+import { assetUrl } from '@/shared/infrastructure'
+import { givenName } from '@/shared/utils'
+import { avatarTextSize } from '../utils'
+import type { AvatarProps } from '../types'
+import { AVATAR_LAYOUT } from '../constants'
 
 const Avatar = ({
   name,
   url,
-  size = 48,
-}: {
-  name: string
-  url?: string | null
-  size?: number
-}) =>
+  size = AVATAR_LAYOUT.defaultSize,
+}: AvatarProps) =>
   url ? (
     <Image source={{ uri: assetUrl(url) }} style={styles.image(size)} cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
   ) : (
@@ -34,7 +33,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
   }),
-  initial: (size: number) => ({ color: theme.colors.bg, fontSize: avatarTextSize(size), lineHeight: Math.round(size * 0.4) }),
+  initial: (size: number) => ({ color: theme.colors.bg, fontSize: avatarTextSize(size), lineHeight: Math.round(size * AVATAR_LAYOUT.initialLineHeight) }),
 }))
 
 export default Avatar

@@ -1,4 +1,6 @@
-const hex = (channel: string) => Number(channel).toString(16).padStart(2, '0').toUpperCase()
+import { HEX_CHANNEL } from './constants'
+
+const hex = (channel: string) => Number(channel).toString(HEX_CHANNEL.radix).padStart(HEX_CHANNEL.width, '0').toUpperCase()
 
 export const nativeShadow = (css: string) => {
   const [, x, y, blur, r, g, b, alpha] = css.match(/^(-?[\d.]+)(?:px)? (-?[\d.]+)(?:px)? ([\d.]+)(?:px)? rgba\((\d+),(\d+),(\d+),([\d.]+)\)/) ?? []

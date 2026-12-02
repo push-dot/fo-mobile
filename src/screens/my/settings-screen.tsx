@@ -1,163 +1,87 @@
 import { router } from 'expo-router'
-import type { ReactNode } from 'react'
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from 'react-native'
-import type { Settings } from '@push/api-client'
+import { ActivityIndicator, Platform, View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
 import {
-  Avatar,
-  deleteAccountSession,
   AGENT_NOTE,
   AGENT_TITLE,
+  BusinessInfo,
   blockedRowLabel,
-  BUSINESS_LINES,
-  BUSINESS_TITLE,
   careerRowLabel,
   contactRowLabel,
   LANGS,
-  NOTIFY_SUB,
   LOAD_FAILED,
-  LOGIN_LABEL,
-  MARKETING_COPY,
+  MY_ROUTES,
   NOTIFICATION_ROWS,
+  NOTIFY_SUB,
   READ_FILES_ROW,
-  RESTORE_PURCHASES_LABEL,
   REFERENCE_LABEL,
   REFERENCE_SUB,
+  RESTORE_PURCHASES_LABEL,
   RETRY_LABEL,
-  signOutSession,
+  SETTINGS_GROUPS,
+  SETTINGS_ROWS,
+  SETTINGS_TITLE,
+  SettingsProfileRow,
+  SettingsShell,
+  SettingsToggle,
   SUPPORT_MAIL,
+  THEME_CHOICES,
   themeRowLabel,
-  toneRowLabel,
   TONES,
-  useAuthMe,
+  toneRowLabel,
+  useAccountActions,
   useBlocked,
-  useMarketingConsent,
-  useMyProfile,
-  useReferenceConsent,
   useSettings,
-  WITHDRAW_BODY,
-  needsReauth,
+  type SettingsPickKind,
 } from '@/features/my'
-import {
-  Icon,
-  SettingsGroup,
-  SettingsRow,
-  StatusNote,
-  Switch,
-  Text,
-  NativeTopBar,
-} from '@/shared/components'
+import { SettingsGroup, SettingsRow, StatusNote, Switch } from '@/shared/components'
+import { useDeleteAccount, useSignOut } from '@/features/auth'
 import { openUrl } from '@/shared/infrastructure'
-import { StyleSheet } from 'react-native-unistyles'
-import { THEME_CHOICES, useThemePreference } from '@/theme'
+import { useThemePreference } from '@/theme'
 import { usePersonalPurchase } from '@/features/billing'
-import { consentTurnedOff, grantConsent } from '@/features/chat'
+import { consentTurnedOff, useGrantConsent } from '@/features/chat'
+import { MARKETING_COPY, useMarketingConsent, useReferenceToggle } from '@/features/consent'
+import { SETTINGS_SCREEN_LAYOUT } from './constants'
 
-const IOS_PICKER = Platform.OS === 'ios'
-
-const Screen = ({ title, children }: { title: string; children: ReactNode }) => (
-  <View style={styles.screen}>
-    <NativeTopBar title={title} onBack={() => router.back()} />
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>{children}</ScrollView>
-  </View>
-)
+const pick = (kind: SettingsPickKind) => () => router.push({ pathname: MY_ROUTES.settingsPick, params: { kind } })
 
 const SettingsScreen = () => {
   const { s, set, isError, refetch } = useSettings()
   const theme = useThemePreference((state) => state.choice)
-  const consent = useReferenceConsent()
+  const grantConsent = useGrantConsent()
+  const reference = useReferenceToggle({ granted: grantConsent, turnedOff: consentTurnedOff })
+  const iosPicker = Platform.OS === 'ios'
   const marketing = useMarketingConsent()
-  const { data: me } = useMyProfile()
-  const { data: account } = useAuthMe()
   const blocked = useBlocked()
   const purchase = usePersonalPurchase()
-  const login = LOGIN_LABEL[account?.provider ?? ''] ?? ''
+  const signOut = useSignOut()
+  const deleteAccount = useDeleteAccount()
+  const account = useAccountActions({ signOut, deleteAccount })
   if (!s) {
     return (
-      <Screen title="설정">
+      <SettingsShell title={SETTINGS_TITLE}>
         {isError ? (
-          <StatusNote
-            lines={[LOAD_FAILED]}
-            action={{ label: RETRY_LABEL, onPress: () => void refetch() }}
-            style={styles.loadState}
-          />
+          <StatusNote lines={[LOAD_FAILED]} action={{ label: RETRY_LABEL, onPress: () => void refetch() }} style={styles.loadState} />
         ) : (
           <ActivityIndicator style={styles.loadState} />
         )}
-      </Screen>
+      </SettingsShell>
     )
   }
-  const sw = (k: keyof Settings, label: string) => (
-    <Switch label={label} value={!!s[k]} onValueChange={(v) => set({ [k]: v })} />
-  )
-  const logout = () =>
-    Alert.alert('로그아웃할까요?', undefined, [
-      { text: '취소', style: 'cancel' },
-      { text: '로그아웃', style: 'destructive', onPress: () => void signOutSession() },
-    ])
-  const withdraw = () =>
-    Alert.alert(
-      '회원 탈퇴할까요?',
-      WITHDRAW_BODY,
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '탈퇴',
-          style: 'destructive',
-          onPress: () =>
-            void deleteAccountSession().catch((error: unknown) =>
-              needsReauth(error)
-                ? Alert.alert('다시 로그인해 주세요', '탈퇴는 로그인한 지 10분 안에만 할 수 있어요. 다시 로그인한 뒤 탈퇴해 주세요.', [
-                    { text: '다시 로그인', onPress: () => void signOutSession() },
-                  ])
-                : Alert.alert('탈퇴하지 못했어요', '잠시 후 다시 시도해 주세요.'),
-            ),
-        },
-      ],
-    )
-
   return (
-    <Screen title="설정">
+    <SettingsShell title={SETTINGS_TITLE}>
       <SettingsGroup>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${me?.displayName ?? ''}, ${login}`}
-          onPress={() => router.push('/edit-profile/basic')}
-          style={styles.profile}
-        >
-          <Avatar name={me?.displayName ?? ''} url={me?.avatarUrl} />
-          <View style={styles.profileText}>
-            <Text v="b1" weight="700">
-              {me?.displayName}
-            </Text>
-            <Text v="c1" color="t3">
-              {login}
-            </Text>
-          </View>
-          <Icon name="chev" size={18} color="t1" />
-        </Pressable>
+        <SettingsProfileRow />
       </SettingsGroup>
 
-      <SettingsGroup title="일반" note="앱 화면과 Bot 답변 언어가 함께 바뀌어요.">
-        <SettingsRow
-          label={LANGS.find((l) => l.key === s.locale)?.label ?? ''}
-          picker
-          onPress={() => router.push({ pathname: '/settings/pick', params: { kind: 'locale' } })}
-        />
-        <SettingsRow
-          label={themeRowLabel(THEME_CHOICES.find((t) => t.key === theme)?.label ?? '')}
-          picker
-          onPress={() => router.push({ pathname: '/settings/pick', params: { kind: 'theme' } })}
-        />
+      <SettingsGroup title={SETTINGS_GROUPS.general} note={SETTINGS_GROUPS.generalNote}>
+        <SettingsRow label={LANGS.find((l) => l.key === s.locale)?.label ?? ''} picker onPress={pick('locale')} />
+        <SettingsRow label={themeRowLabel(THEME_CHOICES.find((t) => t.key === theme)?.label ?? '')} picker onPress={pick('theme')} />
       </SettingsGroup>
 
-      <SettingsGroup title="알림">
+      <SettingsGroup title={SETTINGS_GROUPS.notifications}>
         {NOTIFICATION_ROWS.map((row) => (
-          <SettingsRow
-            key={row.key}
-            label={row.label}
-            sub={NOTIFY_SUB[row.key]}
-            right={sw(row.key, row.label)}
-          />
+          <SettingsRow key={row.key} label={row.label} sub={NOTIFY_SUB[row.key]} right={<SettingsToggle field={row.key} label={row.label} settings={s} set={set} />} />
         ))}
         <SettingsRow
           label={MARKETING_COPY.label}
@@ -166,73 +90,41 @@ const SettingsScreen = () => {
         />
       </SettingsGroup>
 
-      <SettingsGroup title="허브 공개">
-        <SettingsRow label="프로필 공개" right={sw('profilePublic', '프로필 공개')} />
-        <SettingsRow label={careerRowLabel(s.careerStatusVisibility)} onPress={() => router.push('/settings/career')} mutedChevron />
-        <SettingsRow label={contactRowLabel(s.contactVisibility)} onPress={() => router.push({ pathname: '/settings/pick', params: { kind: 'contact' } })} picker={IOS_PICKER} mutedChevron />
-        <SettingsRow
-          label={blockedRowLabel(blocked.data?.page.total)}
-          mutedChevron
-          onPress={() => router.push('/settings/blocked')}
-        />
+      <SettingsGroup title={SETTINGS_GROUPS.hub}>
+        <SettingsRow label={SETTINGS_ROWS.profilePublic} right={<SettingsToggle field="profilePublic" label={SETTINGS_ROWS.profilePublic} settings={s} set={set} />} />
+        <SettingsRow label={careerRowLabel(s.careerStatusVisibility)} onPress={() => router.push(MY_ROUTES.settingsCareer)} mutedChevron />
+        <SettingsRow label={contactRowLabel(s.contactVisibility)} onPress={pick('contact')} picker={iosPicker} mutedChevron />
+        <SettingsRow label={blockedRowLabel(blocked.data?.page.total)} mutedChevron onPress={() => router.push(MY_ROUTES.settingsBlocked)} />
       </SettingsGroup>
 
       <SettingsGroup title={AGENT_TITLE} note={AGENT_NOTE}>
         <SettingsRow
           label={toneRowLabel(TONES.find((t) => t.key === s.defaultTone)?.label ?? '')}
-          onPress={() => router.push({ pathname: '/settings/pick', params: { kind: 'tone' } })}
-          picker={IOS_PICKER}
+          onPress={pick('tone')}
+          picker={iosPicker}
           mutedChevron
         />
-        <SettingsRow label={READ_FILES_ROW.label} right={sw(READ_FILES_ROW.key, READ_FILES_ROW.label)} />
+        <SettingsRow label={READ_FILES_ROW.label} right={<SettingsToggle field={READ_FILES_ROW.key} label={READ_FILES_ROW.label} settings={s} set={set} />} />
         <SettingsRow
           label={REFERENCE_LABEL}
           sub={REFERENCE_SUB}
-          right={
-            <Switch
-              label={REFERENCE_LABEL}
-              value={!!consent.data?.referenceData}
-              onValueChange={(v) =>
-                consent.save(v, {
-                  onSuccess: () => (v ? grantConsent() : consentTurnedOff()),
-                })
-              }
-            />
-          }
+          right={<Switch label={REFERENCE_LABEL} value={reference.value} onValueChange={reference.toggle} />}
         />
       </SettingsGroup>
 
-      <SettingsGroup title="기타">
-        <SettingsRow label="고객센터" onPress={() => void openUrl(SUPPORT_MAIL)} />
-        <SettingsRow label="약관 및 정책" onPress={() => router.push('/settings/legal')} />
+      <SettingsGroup title={SETTINGS_GROUPS.etc}>
+        <SettingsRow label={SETTINGS_ROWS.support} onPress={() => void openUrl(SUPPORT_MAIL)} />
+        <SettingsRow label={SETTINGS_ROWS.legal} onPress={() => router.push(MY_ROUTES.settingsLegal)} />
         <SettingsRow label={RESTORE_PURCHASES_LABEL} onPress={purchase.restore} right={<View />} />
-        <SettingsRow label="로그아웃" danger onPress={logout} right={<View />} />
-        <SettingsRow label="회원 탈퇴" danger onPress={withdraw} right={<View />} />
+        <SettingsRow label={SETTINGS_ROWS.logout} danger onPress={account.logout} right={<View />} />
+        <SettingsRow label={SETTINGS_ROWS.withdraw} danger onPress={account.withdraw} right={<View />} />
       </SettingsGroup>
 
-      {BUSINESS_LINES.length === 0 ? null : (
-        <View accessibilityLabel={BUSINESS_TITLE} style={styles.business}>
-          <Text v="c1" weight="700" color="t3">
-            {BUSINESS_TITLE}
-          </Text>
-          {BUSINESS_LINES.map((line) => (
-            <Text key={line} v="c1" color="t3" selectable>
-              {line}
-            </Text>
-          ))}
-        </View>
-      )}
-    </Screen>
+      <BusinessInfo />
+    </SettingsShell>
   )
 }
 
-const styles = StyleSheet.create((theme) => ({
-  screen: { flex: 1, backgroundColor: theme.colors.bg },
-  content: { paddingTop: theme.spacing[1], paddingHorizontal: theme.spacing[5], paddingBottom: 48, gap: 22 },
-  loadState: { marginTop: 40 },
-  profile: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3] },
-  profileText: { flex: 1 },
-  business: { gap: 2 },
-}))
+const styles = StyleSheet.create({ loadState: { marginTop: SETTINGS_SCREEN_LAYOUT.loadStateMarginTop } })
 
 export default SettingsScreen

@@ -1,12 +1,11 @@
 import type { ApplicationStage } from '@push/api-client'
-import { stageFlow } from './my-rules'
-
-const STEP_STAGES: readonly (readonly ApplicationStage[])[] = [[], ['SCREENING'], ['INTERVIEW'], ['OFFER', 'ACCEPTED', 'REJECTED', 'WITHDRAWN']]
+import { DATE_PART_WIDTH, STEP_STAGES } from '../constants'
+import { stageFlow } from './stage-flow'
 
 const dot = (iso: string | null | undefined) => {
   if (!iso) return null
   const d = new Date(iso)
-  return `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`
+  return `${d.getMonth() + 1}.${String(d.getDate()).padStart(DATE_PART_WIDTH, '0')}`
 }
 
 export const stageSteps = (stage: string, appliedAt: string | null, entered: Partial<Record<ApplicationStage, string>> = {}) => {

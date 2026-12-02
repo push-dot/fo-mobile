@@ -1,52 +1,46 @@
-import { searchHangul } from '@push/shared'
-import { useState } from 'react'
 import { Platform, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Chip, Text, TextField } from '../../../shared/components'
-import { useProfile } from '../api/hooks'
-import { POPULAR_SKILL_COUNT, SKILL_CATALOG } from '../constants'
-import FilterGroup from './filter-group'
+import { Chip, FilterGroup, Text, TextField } from '@/shared/components'
+import { SKILL_COPY, SKILL_SEARCH_PLACEHOLDER } from '../constants'
+import { useSkillGroups } from '../hooks'
+import type { FilterSkillsProps } from '../types'
 
-const FilterSkills = ({ selected, trending, onToggle }: { selected: string[]; trending: string[]; onToggle: (s: string) => void }) => {
+const FilterSkills = ({ selected, trending, onToggle }: FilterSkillsProps) => {
   const ios = Platform.OS === 'ios'
-  const [q, setQ] = useState('')
-  const profile = useProfile()
-  const mine = (profile.data?.skills ?? []).filter((s) => !selected.includes(s))
-  const popular = trending.filter((s) => !selected.includes(s)).slice(0, POPULAR_SKILL_COUNT)
-  const found = q.trim() ? searchHangul(SKILL_CATALOG, q, (s) => [s]).map((r) => r.item) : []
+  const skills = useSkillGroups(selected, trending)
   return (
     <>
       <View style={ios ? styles.searchIos : undefined}>
-        <TextField compact slim={ios} icon="search" placeholder="기술 검색" value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" />
+        <TextField compact slim={ios} icon="search" placeholder={SKILL_SEARCH_PLACEHOLDER} value={skills.q} onChangeText={skills.setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" />
       </View>
-      {q.trim() ? (
-        <FilterGroup title="검색 결과">
-          {found.length ? (
-            found.map((s) => <Chip sheet key={s} label={s} check on={selected.includes(s)} onPress={() => onToggle(s)} />)
+      {skills.searching ? (
+        <FilterGroup title={SKILL_COPY.found}>
+          {skills.found.length ? (
+            skills.found.map((s) => <Chip sheet key={s} label={s} check on={selected.includes(s)} onPress={() => onToggle(s)} />)
           ) : (
             <Text v="b2" color="t3">
-              맞는 기술이 없어요. 다른 이름으로 찾아보세요.
+              {SKILL_COPY.none}
             </Text>
           )}
         </FilterGroup>
       ) : null}
       {selected.length ? (
-        <FilterGroup title="선택한 기술">
+        <FilterGroup title={SKILL_COPY.selected}>
           {selected.map((s) => (
             <Chip sheet key={s} label={s} on check onPress={() => onToggle(s)} />
           ))}
         </FilterGroup>
       ) : null}
-      {mine.length ? (
-        <FilterGroup title="내 프로필 기술">
-          {mine.map((s) => (
+      {skills.mine.length ? (
+        <FilterGroup title={SKILL_COPY.mine}>
+          {skills.mine.map((s) => (
             <Chip sheet key={s} label={s} onPress={() => onToggle(s)} />
           ))}
         </FilterGroup>
       ) : null}
-      {popular.length ? (
-        <FilterGroup title="많이 찾는 기술">
-          {popular.map((s) => (
+      {skills.popular.length ? (
+        <FilterGroup title={SKILL_COPY.popular}>
+          {skills.popular.map((s) => (
             <Chip sheet key={s} label={s} onPress={() => onToggle(s)} />
           ))}
         </FilterGroup>

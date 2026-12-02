@@ -1,22 +1,23 @@
 import { create } from 'zustand'
-import { TERM_ROWS } from './constants'
+import type { PhoneDraft, SoftPad, TermsConsent } from './types'
+import { toggledAllTerms, uncheckedTerms } from './utils/terms'
 
-export { usePhoneAuth } from '../../shared/infrastructure/phone-auth-store'
+const blank = { digits: '', cooldownEndsAt: null }
 
-type TermsConsent = {
-  checked: Record<string, boolean>
-  toggle: (id: string) => void
-  toggleAll: () => void
-  agree: (id: string) => void
-  reset: () => void
-}
-
-const unchecked = () => Object.fromEntries(TERM_ROWS.map((row) => [row.id, false]))
+export const usePhoneAuth = create<PhoneDraft>((set) => ({
+  ...blank,
+  beginPhone: () => set(blank),
+  setDigits: (digits) => set((s) => (digits === s.digits ? s : { digits, cooldownEndsAt: null })),
+  setCooldown: (cooldownEndsAt) => set({ cooldownEndsAt }),
+  clear: () => set(blank),
+}))
 
 export const useTermsConsent = create<TermsConsent>((set) => ({
-  checked: unchecked(),
+  checked: uncheckedTerms(),
   toggle: (id) => set((s) => ({ checked: { ...s.checked, [id]: !s.checked[id] } })),
-  toggleAll: () => set((s) => ({ checked: Object.fromEntries(TERM_ROWS.map((row) => [row.id, !TERM_ROWS.every((r) => s.checked[r.id])])) })),
+  toggleAll: () => set((s) => ({ checked: toggledAllTerms(s.checked) })),
   agree: (id) => set((s) => ({ checked: { ...s.checked, [id]: true } })),
-  reset: () => set({ checked: unchecked() }),
+  reset: () => set({ checked: uncheckedTerms() }),
 }))
+
+export const useSoftPad = create<SoftPad>(() => ({ shown: true }))

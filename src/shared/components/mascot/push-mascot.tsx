@@ -1,159 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Animated, Easing, PixelRatio, View, type ViewStyle } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Animated, View } from 'react-native'
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg'
 import { StyleSheet } from 'react-native-unistyles'
-import { useColors, useThemeMode } from '../../../theme'
-import { MASCOT_FACE, mascotAccent, mascotPalette, type MascotColor } from '../../../theme/mascot'
-import { useReduceMotion } from '../use-reduce-motion'
-import {
-  BLINK,
-  bodyTrackOf,
-  DOT,
-  dotCycle,
-  EYES,
-  HELD,
-  HOLD,
-  LOOK_UP_MS,
-  MARK,
-  poseTransform,
-  resolveMotion,
-  sampleCycle,
-  settleMs,
-  SPARK,
-  SPARK_DELAY_MS,
-  type CssEasing,
-  type MascotMotion,
-  type MascotState,
-  type Track,
-} from './motion'
-import { BADGE, BODY, DOTS, EYE, EYE_REACH, EYES_AT, FOLD_IN, FOLD_OUT, LOOK_UP, MOUTH, SMILE_WIDTH, SMILES, SPARKS, UNREAD } from './shapes'
+import { useColors, useThemeMode } from '@/theme'
+import { MASCOT_FACE } from '@/theme/constants'
+import { mascotAccent, mascotPalette } from '@/theme/mascot'
+import { useReduceMotion } from '@/shared/hooks/use-reduce-motion'
+import { BADGE, BODY, DOTS, EYE, EYE_REACH, EYES, EYES_AT, FILL, FOLD_IN, FOLD_OUT, HOLD, MARK, MASCOT_SIZE, MOUTH, SMILE_WIDTH, SMILES, SPARKS, STILL, UNREAD, MASCOT_UNITS } from './constants'
+import { DRIVERS, layersOf, newDrivers } from './layers'
+import MascotLayer from './mascot-layer'
+import { resolveMotion } from './motion'
+import type { MascotProps } from './types'
+import { useSettledState } from '@/shared/hooks/use-settled-state'
 
-type MascotProps = {
-  size?: number
-  state?: MascotState
-  color?: MascotColor
-  motion?: MascotMotion
-  unread?: boolean
-  accessibilityLabel?: string
-}
-
-type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>
-type Drivers = Record<keyof typeof HOLD, Animated.Value>
-
-const STILL: MascotMotion = { mode: 'still' }
-
-const FILL = { width: '100%', height: '100%' } as const
-
-const EASE: Record<CssEasing, (t: number) => number> = {
-  ease: Easing.bezier(0.25, 0.1, 0.25, 1),
-  'ease-in-out': Easing.bezier(0.42, 0, 0.58, 1),
-  'ease-out': Easing.bezier(0, 0, 0.58, 1),
-}
-
-const DRIVERS = Object.keys(HOLD) as (keyof Drivers)[]
-
-const newDrivers = (): Drivers => ({
-  body: new Animated.Value(HOLD.body),
-  blink: new Animated.Value(HOLD.blink),
-  dots: new Animated.Value(HOLD.dots),
-  look: new Animated.Value(HOLD.look),
-  spark: new Animated.Value(HOLD.spark),
-})
-
-const loop = (driver: Animated.Value, duration: number) =>
-  Animated.loop(Animated.timing(driver, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }))
-
-const once = (driver: Animated.Value, duration: number, delay = 0, easing = Easing.linear) =>
-  Animated.timing(driver, { toValue: 1, duration, delay, easing, useNativeDriver: true })
-
-const cycle = <T extends Record<string, number>>(driver: Animated.Value, track: Track<T>, start?: number) => {
-  const points = sampleCycle(track, EASE[track.easing], start)
-  const inputRange = points.map((p) => p.at)
-  return (pick: (value: T) => number | string) => driver.interpolate({ inputRange, outputRange: points.map((p) => pick(p.value)) as number[] })
-}
-
-const dotOpacity = (d: Drivers, index: number) => {
-  const points = dotCycle(index, EASE[DOT.easing])
-  return d.dots.interpolate({ inputRange: points.map((p) => p.at), outputRange: points.map((p) => p.value) })
-}
-
-const layersOf = (state: MascotState, moves: boolean, size: number, d: Drivers) => {
-  const unit = size / 100
-  const track = bodyTrackOf(state)
-  const up = EYES[state] === 'up'
-  if (!moves) {
-    return {
-      body: {} as AnimatedStyle,
-      eyes: { transform: [{ translateX: up ? LOOK_UP.x * unit : 0 }, { translateY: up ? LOOK_UP.y * unit : 0 }] } as AnimatedStyle,
-      dots: DOTS.xs.map(() => ({ opacity: HELD.dot }) as AnimatedStyle),
-      spark: null,
-      loops: [],
-      entry: [],
-    }
-  }
-  const body = track && cycle(d.body, track)
-  const spark = MARK[state] === 'sparks' ? cycle(d.spark, SPARK, 0) : null
-  const lift = (to: number) => d.look.interpolate({ inputRange: [0, 1], outputRange: [0, to * unit] })
-  return {
-    body: (body
-      ? {
-          transformOrigin: track.origin,
-          transform: [
-            { rotate: body((p) => `${p.rotate}deg`) },
-            { translateY: body((p) => poseTransform(p, size).translateY) },
-            { scaleY: body((p) => p.squash) },
-            { scale: body((p) => p.scale) },
-          ],
-        }
-      : {}) as AnimatedStyle,
-    eyes: {
-      transform: [
-        { translateX: up ? lift(LOOK_UP.x) : 0 },
-        { translateY: up ? lift(LOOK_UP.y) : 0 },
-        { scaleY: state === 'idle' ? cycle(d.blink, BLINK)((v) => v.lid) : HELD.lid },
-      ],
-    } as AnimatedStyle,
-    dots: MARK[state] === 'dots' ? DOTS.xs.map((_, i) => ({ opacity: dotOpacity(d, i) }) as AnimatedStyle) : [],
-    spark: spark && ({ opacity: spark((v) => v.opacity), transform: [{ scale: spark((v) => v.scale) }] } as AnimatedStyle),
-    loops: [
-      ...(track ? [loop(d.body, track.duration)] : []),
-      ...(state === 'idle' ? [loop(d.blink, BLINK.duration)] : []),
-      ...(MARK[state] === 'dots' ? [loop(d.dots, DOT.duration)] : []),
-    ],
-    entry: [...(up ? [once(d.look, LOOK_UP_MS, 0, EASE.ease)] : []), ...(spark ? [once(d.spark, SPARK.duration, SPARK_DELAY_MS)] : [])],
-  }
-}
-
-const useSettledState = (state: MascotState) => {
-  const [shown, setShown] = useState(state)
-  const wait = settleMs(shown, state)
-  useEffect(() => {
-    if (shown === state) return
-    const timer = setTimeout(() => setShown(state), wait)
-    return () => clearTimeout(timer)
-  }, [shown, state, wait])
-  return wait ? shown : state
-}
-
-type LayerProps = { x: number; y: number; reach: number; unit: number; style?: AnimatedStyle | null; children: ReactNode }
-
-const Layer = ({ x, y, reach, unit, style, children }: LayerProps) => {
-  const ratio = PixelRatio.get()
-  const px = unit * ratio
-  const left = Math.floor((x - reach) * px)
-  const top = Math.floor((y - reach) * px)
-  const width = Math.ceil((x + reach) * px) - left
-  const height = Math.ceil((y + reach) * px) - top
-  return (
-    <Animated.View style={[{ position: 'absolute', left: left / ratio, top: top / ratio, width: width / ratio, height: height / ratio }, style]}>
-      <Svg {...FILL} viewBox={`${left / px} ${top / px} ${width / px} ${height / px}`}>
-        {children}
-      </Svg>
-    </Animated.View>
-  )
-}
-
-const Mascot = ({ size = 36, state = 'idle', color = 'push', motion = STILL, unread = false, accessibilityLabel }: MascotProps) => {
+const Mascot = ({ size = MASCOT_SIZE, state = 'idle', color = 'push', motion = STILL, unread = false, accessibilityLabel }: MascotProps) => {
   const accent = mascotAccent(useColors())
   const pal = mascotPalette(color, useThemeMode())
   const shown = useSettledState(state)
@@ -188,7 +48,7 @@ const Mascot = ({ size = 36, state = 'idle', color = 'push', motion = STILL, unr
     }
   }, [layers, drivers, delayMs, resolved.mode])
 
-  const unit = size / 100
+  const unit = size / MASCOT_UNITS
   const eyes = EYES[shown]
   const mark = MARK[shown]
   const labelled = accessibilityLabel != null
@@ -215,7 +75,7 @@ const Mascot = ({ size = 36, state = 'idle', color = 'push', motion = STILL, unr
         {eyes === 'smile'
           ? null
           : EYES_AT.map((eye) => (
-              <Layer key={eye.x} x={eye.x} y={eye.y} reach={EYE_REACH} unit={unit} style={layers.eyes}>
+              <MascotLayer key={eye.x} x={eye.x} y={eye.y} reach={EYE_REACH} unit={unit} style={layers.eyes}>
                 <Ellipse cx={eye.x} cy={eye.y} rx={EYE.rx} ry={EYE.ry} transform={`rotate(${EYE.tilt} ${eye.x} ${eye.y})`} fill={MASCOT_FACE.eye} />
                 <Ellipse
                   cx={eye[eyes].x}
@@ -225,35 +85,35 @@ const Mascot = ({ size = 36, state = 'idle', color = 'push', motion = STILL, unr
                   transform={`rotate(${EYE.tilt} ${eye[eyes].x} ${eye[eyes].y})`}
                   fill={MASCOT_FACE.pupil}
                 />
-              </Layer>
+              </MascotLayer>
             ))}
         {mark === 'dots'
           ? DOTS.xs.map((x, i) => (
-              <Layer key={x} x={x} y={DOTS.y} reach={DOTS.r} unit={unit} style={layers.dots[i]}>
+              <MascotLayer key={x} x={x} y={DOTS.y} reach={DOTS.r} unit={unit} style={layers.dots[i]}>
                 <Circle cx={x} cy={DOTS.y} r={DOTS.r} fill={accent.thinkDot} />
-              </Layer>
+              </MascotLayer>
             ))
           : null}
         {mark === 'badge' ? (
-          <Layer x={BADGE.x} y={BADGE.y} reach={BADGE.r} unit={unit}>
+          <MascotLayer x={BADGE.x} y={BADGE.y} reach={BADGE.r} unit={unit}>
             <Circle cx={BADGE.x} cy={BADGE.y} r={BADGE.r} fill={accent.helpBadge} />
             <Path d={BADGE.bar} stroke={accent.helpMark} strokeWidth={BADGE.barWidth} strokeLinecap="round" />
             <Circle cx={BADGE.x} cy={BADGE.dotY} r={BADGE.dotR} fill={accent.helpMark} />
-          </Layer>
+          </MascotLayer>
         ) : null}
         {mark === 'sparks' && layers.spark
           ? SPARKS.map((s) => (
-              <Layer key={s.d} x={s.x} y={s.y} reach={s.reach} unit={unit} style={layers.spark}>
+              <MascotLayer key={s.d} x={s.x} y={s.y} reach={s.reach} unit={unit} style={layers.spark}>
                 <Path d={s.d} fill={accent.doneSpark} />
-              </Layer>
+              </MascotLayer>
             ))
           : null}
       </Animated.View>
       {unread ? (
-        <Layer x={UNREAD.x} y={UNREAD.y} reach={UNREAD.ring} unit={unit}>
+        <MascotLayer x={UNREAD.x} y={UNREAD.y} reach={UNREAD.ring} unit={unit}>
           <Circle cx={UNREAD.x} cy={UNREAD.y} r={UNREAD.ring} fill={accent.ring} />
           <Circle cx={UNREAD.x} cy={UNREAD.y} r={UNREAD.r} fill={accent.unread} />
-        </Layer>
+        </MascotLayer>
       ) : null}
     </View>
   )
@@ -263,7 +123,5 @@ const styles = StyleSheet.create(() => ({
   box: (size: number) => ({ width: size, height: size }),
   passThrough: { pointerEvents: 'none' },
 }))
-
-export type { MascotProps }
 
 export default Mascot

@@ -1,51 +1,52 @@
-import type { Bot, MascotState } from '../types'
-
-const SPOKEN = {
-  help: '확인 필요',
-  done: '완료, 안 읽음',
-  work: '작업 중',
-  think: '생각 중',
-  idle: '대기',
-} as const
-
-const MENU = [
-  { key: 'profile', label: 'Bot 프로필 보기', destructive: false },
-  { key: 'find', label: '채팅에서 찾기', destructive: false },
-  { key: 'read', label: '읽음으로 표시', destructive: false },
-  { key: 'mute', label: '알림 끄기', destructive: false },
-  { key: 'delete', label: '삭제', destructive: true },
-] as const
-
-const STAGGER_MS = 160
-
-export type HomeMenuKey = (typeof MENU)[number]['key']
-
-export type HomeMotion = { mode: 'still' } | { mode: 'frame3' } | { mode: 'animate'; delayMs: number }
+import type { MenuAction } from '@/shared/components'
+import { HOME_MENU, HOME_MENU_ICON, HOME_MENU_SYMBOL, MASCOT_SPOKEN, PUSH_MENU_KEYS, ROW_STAGGER_MS, UNMUTE_ICON, UNMUTE_LABEL, UNMUTE_SYMBOL, BOT_TEXT as T } from '../constants'
+import type { Bot, BotRow, BotSearch, SearchSectionLabels, HomeMenuKey, HomeMotion, HomeSearchItem } from '../types'
 
 export const splitHome = (bots: readonly Bot[]) => ({
   push: bots.find((bot) => bot.kind === 'push'),
   companies: bots.filter((bot) => bot.kind !== 'push'),
 })
 
-export const homeRowLabel = (row: { name: string; mascot: MascotState; line: string; time: string }) =>
-  [`${row.name} Bot`, SPOKEN[row.mascot], row.line, row.time].filter((part) => part !== '').join(', ')
+export const homeRowLabel = (row: Pick<BotRow, 'name' | 'mascot' | 'line' | 'time'>) =>
+  [`${row.name}${T.botSuffix}`, MASCOT_SPOKEN[row.mascot], row.line, row.time].filter((part) => part !== '').join(', ')
 
-export const heroLabel = (unread: boolean) => (unread ? 'Push Bot 대화 열기, 새 활동 있음' : 'Push Bot 대화 열기')
+export const heroLabel = (unread: boolean) => (unread ? T.heroUnread : T.hero)
 
-export const accountLabel = (name: string, plan: string | undefined) => (plan ? `계정 · ${name}, ${plan}` : `계정 · ${name}`)
+export const accountLabel = (name: string, plan: string | undefined) => (plan ? `${T.account}${name}, ${plan}` : `${T.account}${name}`)
 
-const PUSH_KEYS: readonly HomeMenuKey[] = ['find', 'read']
-
-const UNMUTE_LABEL = '알림 켜기'
+const PUSH_KEYS: readonly HomeMenuKey[] = PUSH_MENU_KEYS
 
 export const companyMenu = (kind: 'push' | 'company', muted: boolean) =>
-  MENU.filter((item) => kind === 'company' || PUSH_KEYS.includes(item.key)).map((item) =>
+  HOME_MENU.filter((item) => kind === 'company' || PUSH_KEYS.includes(item.key)).map((item) =>
     item.key === 'mute' && muted ? { ...item, label: UNMUTE_LABEL } : item,
   )
 
-export const rowMotion = (index: number, held: boolean): HomeMotion => (held ? { mode: 'frame3' } : { mode: 'animate', delayMs: index * STAGGER_MS })
+export const rowMotion = (index: number, held: boolean): HomeMotion => (held ? { mode: 'frame3' } : { mode: 'animate', delayMs: index * ROW_STAGGER_MS })
 
-export const searchSections = (botCount: number, messageCount: number): { bots?: string; messages?: string } => ({
-  ...(botCount > 0 ? { bots: `Bot ${botCount}` } : {}),
-  ...(messageCount > 0 ? { messages: `대화 ${messageCount}` } : {}),
+export const searchSections = (botCount: number, messageCount: number): SearchSectionLabels => ({
+  ...(botCount > 0 ? { bots: `${T.botPrefix}${botCount}` } : {}),
+  ...(messageCount > 0 ? { messages: `${T.conversations}${messageCount}` } : {}),
 })
+
+export const homeMenuActions = (bot: Bot, onMenu: (key: HomeMenuKey, bot: Bot) => void): MenuAction[] =>
+  companyMenu(bot.kind, bot.muted).map((item) => ({
+    key: item.key,
+    label: item.label,
+    destructive: item.destructive,
+    systemImage: item.key === 'mute' && bot.muted ? UNMUTE_SYMBOL : HOME_MENU_SYMBOL[item.key],
+    icon: item.key === 'mute' && bot.muted ? UNMUTE_ICON : HOME_MENU_ICON[item.key],
+    onPress: () => onMenu(item.key, bot),
+  }))
+
+export const messageHitA11y = (botName: string, snippet: string, when: string) => `${botName}${T.botSuffix}, ${snippet}, ${when}`
+
+export const homeSearchItems = (data: BotSearch | undefined, hint: boolean): HomeSearchItem[] => {
+  if (!data || hint) return []
+  const { bots: botTitle, messages: messageTitle } = searchSections(data.bots.length > 0 ? data.botTotal : 0, data.messages.length > 0 ? data.messageTotal : 0)
+  return [
+    ...(botTitle ? [{ kind: 'title' as const, key: 'title:bots', text: botTitle, gap: false }] : []),
+    ...data.bots.map(({ bot, line }): HomeSearchItem => ({ kind: 'bot', key: `bot:${bot.id}`, bot, line })),
+    ...(messageTitle ? [{ kind: 'title' as const, key: 'title:messages', text: messageTitle, gap: !!botTitle }] : []),
+    ...data.messages.map((message): HomeSearchItem => ({ kind: 'message', key: `message:${message.messageId}`, message })),
+  ]
+}

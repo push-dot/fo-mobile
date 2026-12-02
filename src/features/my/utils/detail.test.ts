@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dayBreaks, eventWhen, fitTen, hubProfile, nextEventFor, personLine, stageSteps } from './index'
+import { TEST_COPY } from '../__tests__/constants'
 
 const doc = (...nodes: unknown[]) => ({ type: 'doc', content: nodes })
 const h = (text: string) => ({ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text }] })
@@ -17,39 +18,39 @@ describe('my detail rules', () => {
     expect(fitTen(undefined)).toBe('')
   })
 
-  it('reads a Push 프로필 into profile sections the way push-be does', () => {
+  it('reads a Push profile into profile sections the way push-be does', () => {
     const profile = hubProfile(
       doc(
-        h('헤드라인'),
-        p('대규모 결제 트래픽을 견디는 서버를 만들어요'),
-        h('소개'),
-        p('결제 승인과 정산 서버를 4년째 만들고 있어요.'),
-        h('경력'),
+        h(TEST_COPY.headline),
+        p(TEST_COPY.headlineText),
+        h(TEST_COPY.intro),
+        p(TEST_COPY.introText),
+        h(TEST_COPY.career),
         list(
-          '모아페이 | 백엔드 엔지니어 | 2022-03-01 |  | 결제 승인 API를 다시 설계했어요.',
-          '하루랩스 | 서버 개발자 | 2021-01-01 | 2022-02-28',
+          TEST_COPY.moapayCareerLine,
+          TEST_COPY.harulabsCareerLine,
         ),
-        h('기술 스택'),
+        h(TEST_COPY.skillStack),
         p('Kotlin, Spring Boot · Kafka'),
-        h('프로젝트'),
-        p('정산 배치 개선'),
+        h(TEST_COPY.projects),
+        p(TEST_COPY.settlementBatch),
       ),
     )
     expect(profile).toEqual({
-      headline: '대규모 결제 트래픽을 견디는 서버를 만들어요',
-      intro: '결제 승인과 정산 서버를 4년째 만들고 있어요.',
+      headline: TEST_COPY.headlineText,
+      intro: TEST_COPY.introText,
       careers: [
-        { company: '모아페이', role: '백엔드 엔지니어', startedOn: '2022-03-01', endedOn: null, description: '결제 승인 API를 다시 설계했어요.' },
-        { company: '하루랩스', role: '서버 개발자', startedOn: '2021-01-01', endedOn: '2022-02-28', description: '' },
+        { company: TEST_COPY.moapay, role: TEST_COPY.backendEngineer, startedOn: '2022-03-01', endedOn: null, description: TEST_COPY.paymentApiRedesign },
+        { company: TEST_COPY.harulabs, role: TEST_COPY.serverDeveloper, startedOn: '2021-01-01', endedOn: '2022-02-28', description: '' },
       ],
       skills: ['Kotlin', 'Spring Boot', 'Kafka'],
     })
   })
 
-  it('treats a Push 프로필 without headings as an intro', () => {
-    expect(hubProfile(doc(p('첫 줄'), p('• 둘째 줄')))).toEqual({
+  it('treats a Push profile without headings as an intro', () => {
+    expect(hubProfile(doc(p(TEST_COPY.firstLine), p(TEST_COPY.secondLineBullet)))).toEqual({
       headline: '',
-      intro: '첫 줄\n둘째 줄',
+      intro: TEST_COPY.firstSecondLines,
       careers: [],
       skills: [],
     })
@@ -60,15 +61,15 @@ describe('my detail rules', () => {
     const at = (d: number, hh: number) => new Date(2026, 9, d, hh).toISOString()
     expect(
       dayBreaks([{ createdAt: at(20, 1) }, { createdAt: at(20, 9) }, { createdAt: at(21, 10) }]).map((m) => m.day),
-    ).toEqual(['10월 20일', null, '10월 21일'])
+    ).toEqual([TEST_COPY.oct20, null, TEST_COPY.oct21])
   })
 
   it('marks the application stages up to the current one with the applied date', () => {
     expect(stageSteps('INTERVIEW', new Date(2026, 9, 14, 10).toISOString())).toEqual([
-      { label: '지원', date: '10.14', state: 'done' },
-      { label: '서류 통과', date: null, state: 'done' },
-      { label: '면접', date: null, state: 'now' },
-      { label: '결과', date: null, state: 'todo' },
+      { label: TEST_COPY.stageApply, date: '10.14', state: 'done' },
+      { label: TEST_COPY.stageDocPass, date: null, state: 'done' },
+      { label: TEST_COPY.stageInterview, date: null, state: 'now' },
+      { label: TEST_COPY.stageResult, date: null, state: 'todo' },
     ])
     expect(stageSteps('APPLIED', null).map((s) => s.state)).toEqual(['now', 'todo', 'todo', 'todo'])
   })
@@ -83,13 +84,13 @@ describe('my detail rules', () => {
 
   it('names when the next event starts', () => {
     const now = new Date(2026, 9, 20, 9)
-    expect(eventWhen(new Date(2026, 9, 21, 15).toISOString(), now)).toBe('내일 오후 3:00')
-    expect(eventWhen(new Date(2026, 9, 20, 11, 30).toISOString(), now)).toBe('오늘 오전 11:30')
-    expect(eventWhen(new Date(2026, 9, 23, 14).toISOString(), now)).toBe('10월 23일 오후 2:00')
+    expect(eventWhen(new Date(2026, 9, 21, 15).toISOString(), now)).toBe(TEST_COPY.tomorrow3pm)
+    expect(eventWhen(new Date(2026, 9, 20, 11, 30).toISOString(), now)).toBe(TEST_COPY.today1130am)
+    expect(eventWhen(new Date(2026, 9, 23, 14).toISOString(), now)).toBe(TEST_COPY.oct23At2pm)
   })
 
   it('names an offer person by company and headline', () => {
-    expect(personLine({ companyName: '모아페이', headline: '결제 플랫폼팀 채용 담당' })).toBe('모아페이 · 결제 플랫폼팀 채용 담당')
+    expect(personLine({ companyName: TEST_COPY.moapay, headline: TEST_COPY.recruiterTitle })).toBe(TEST_COPY.moapayRecruiter)
     expect(personLine({ companyName: null, headline: '' })).toBe('')
     expect(personLine({})).toBe('')
   })

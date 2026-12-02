@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot, BotId } from '@/features/bots'
+import { READING_TEXT } from './constants'
 
+vi.mock('@/features/my', () => ({}))
+vi.mock('@/features/consent', async () => import('@/features/consent/utils/consent-error'))
 vi.mock('@/features/bots', async () => ({
   ...(await import('@/features/bots/utils/live-state')),
   useMarkBotRead: vi.fn(),
 }))
 
 const { botRow } = await import('@/features/bots/utils/live-state')
-vi.mock('@/shared/infrastructure', () => ({ api: {}, botApi: {}, http: {}, API_MOCK: false, hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
-vi.mock('@/shared/infrastructure/sources', () => ({ sourcesApi: {} }))
-vi.mock('../api/fetchers', () => ({ chatApi: {} }))
+vi.mock('@/shared/infrastructure', () => ({ api: {}, botApi: {}, http: {}, devOverrides: () => ({ chatTransport: () => undefined }), hapticImpactLight: vi.fn(), hapticNotify: vi.fn() }))
+vi.mock('@/features/sources', () => ({ sourcesApi: {} }))
 
 const { setReading, useReadingStore } = await import('../stores')
 
@@ -18,13 +20,13 @@ const bot = (id: string, unread: boolean): Bot =>
   ({
     id: id as BotId,
     kind: 'company',
-    name: '누리클라우드',
+    name: READING_TEXT.nuriCloud,
     color: 'teal',
     postingId: 'p1',
     muted: false,
     revision: 1,
     lastActivityAt: new Date(now.getTime() - 600_000),
-    lastMessage: { preview: '자기소개서 초안 v2를 만들었어요', fromBot: true },
+    lastMessage: { preview: READING_TEXT.coverLetterV2Made, fromBot: true },
     unread,
     activity: { phase: 'idle' },
     outcome: null,

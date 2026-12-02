@@ -1,4 +1,4 @@
-import type { Colors } from './tokens'
+import type { Colors } from './types'
 
 export const navigationColors = (
   colors: Pick<Colors, 'ac' | 'bg' | 'card' | 't1' | 'line' | 'red'>,

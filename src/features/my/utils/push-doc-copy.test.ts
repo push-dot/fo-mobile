@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { copyBody, copyTitle, copyVersionBody } from './push-doc-copy'
+import { copyBody, copyVersionBody } from '../api/schemas'
+import { copyTitle } from './push-doc-copy'
+import { TEST_COPY } from '../__tests__/constants'
+import { COPY_SUFFIX } from '../constants'
 
 describe('push doc copy', () => {
-  it('adds 사본 to the title and keeps it inside push-be 300 characters', () => {
-    expect(copyTitle('서버 개발자 이력서')).toBe('서버 개발자 이력서 사본')
-    const long = copyTitle('가'.repeat(400))
+  it('adds the copy suffix to the title and keeps it inside push-be 300 characters', () => {
+    expect(copyTitle(TEST_COPY.serverResume)).toBe(TEST_COPY.serverResumeCopy)
+    const long = copyTitle(TEST_COPY.ga.repeat(400))
     expect(Array.from(long)).toHaveLength(300)
-    expect(long.endsWith(' 사본')).toBe(true)
+    expect(long.endsWith(COPY_SUFFIX)).toBe(true)
   })
 
   it('copies posting, kind, template and language, with defaults push-be accepts', () => {
     expect(copyBody({ applicationId: 'a1', title: 'x', kind: 'HUB_PROFILE', template: 'MODERN', language: 'en' })).toEqual({
       applicationId: 'a1',
-      title: 'x 사본',
+      title: TEST_COPY.xCopy,
       kind: 'HUB_PROFILE',
       template: 'MODERN',
       language: 'en',

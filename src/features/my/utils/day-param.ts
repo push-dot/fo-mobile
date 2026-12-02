@@ -1,6 +1,8 @@
+import { DATE_PART_WIDTH } from '../constants'
+
 export const toDayParam = (d: Date) => {
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
+  const month = String(d.getMonth() + 1).padStart(DATE_PART_WIDTH, '0')
+  const day = String(d.getDate()).padStart(DATE_PART_WIDTH, '0')
   return `${d.getFullYear()}-${month}-${day}`
 }
 
@@ -14,3 +16,5 @@ export const fromDayParam = (s: string): Date | null => {
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
   return date
 }
+
+export const atHour = (day: Date, hour: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0)

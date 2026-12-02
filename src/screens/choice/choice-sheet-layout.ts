@@ -1,4 +1,3 @@
-import { spacing } from '@push/design-system'
-export { PM8, pm8SecondaryFill } from '@/shared/components/pm8'
+import { ROW_MARKED, ROW_PLAIN } from './constants'
 
-export const pm8Row = (marked: boolean) => (marked ? { minHeight: 52, gap: 14 } : { minHeight: 50, gap: spacing[3] })
+export const pm8Row = (marked: boolean) => (marked ? ROW_MARKED : ROW_PLAIN)

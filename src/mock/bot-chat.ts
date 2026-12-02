@@ -1,19 +1,17 @@
-import type { BotContract } from '@push/api-client'
-import { atOf, consentRequired, fixtureOf, nextId, notFound, type BotFixture, type MockCard, type MockMessage } from './bots'
+import type { A2uiAnswerContext, BotContract } from '@push/api-client'
+import { atOf, consentRequired, fixtureOf, nextId, notFound } from './bots'
+import { BOT_CHAT_COPY, BOT_STATUS_COPY } from './constants'
+import type { BotFixture, MockCard, MockFrame as Frame, MockMessage, MockTurnEvent as TurnEvent, MockUnstamped as Unstamped } from './types'
 import { PAGE_READ_TRIGGER, pageReadCard, pageReadFrames } from './bot-scripts/cards'
 import { storedCardSurface } from './bot-scripts/surfaces'
 import { PROFILE_CHANGE_HEADLINE } from './bot-scripts/runs'
-import { hasReferenceConsent } from './chat-state'
+import { hasReferenceConsent } from './consent-state'
 import { findMaterial } from './materials'
 import { readsMyFiles } from './me'
 import { postings } from './postings'
 import { mock } from './server'
 
-type TurnEvent = BotContract.TurnEvent
-type Unstamped = TurnEvent extends infer E ? (E extends unknown ? Omit<E, 'seq' | 'at'> : never) : never
-type Frame = BotContract.StreamEvent
-
-const REPLY = '정리했어요. 더 필요한 게 있으면 말해 주세요.'
+const REPLY = BOT_CHAT_COPY.reply
 const error = (status: number, code: string, message: string, details?: Record<string, unknown>) => ({ status, body: { error: { code, message, details } } })
 
 const cardEvent = (c: MockCard, now: Date): Unstamped => {
@@ -39,10 +37,10 @@ const turnsOf = (f: BotFixture, now: Date): BotContract.Turn[] => {
         else if (s.phase) events.push(stamp({ type: 'status', text: s.text, phase: s.phase, since }, job.at))
       }
     }
-    if (bot?.changeId) events.push(stamp({ type: 'tool', name: 'update_my_profile', state: 'ok', summary: '프로필 수정', result: { headline: PROFILE_CHANGE_HEADLINE, changeId: bot.changeId } }, bot.at))
+    if (bot?.changeId) events.push(stamp({ type: 'tool', name: 'update_my_profile', state: 'ok', summary: BOT_CHAT_COPY.profileEdit, result: { headline: PROFILE_CHANGE_HEADLINE, changeId: bot.changeId } }, bot.at))
     if (bot) events.push(stamp({ type: 'token', text: bot.text }, bot.at))
     for (const c of cards) {
-      const text = c.for === 'answer' ? '답을 기다리고 있어요' : '확인을 기다리고 있어요'
+      const text = c.for === 'answer' ? BOT_STATUS_COPY.waitingAnswer : BOT_STATUS_COPY.waitingConfirm
       events.push(stamp({ type: 'status', text, phase: 'waiting', since: atOf(c.at, now).toISOString(), for: c.for, cardId: c.id }, c.at))
       events.push(stamp(cardEvent(c, now), c.at))
     }
@@ -135,9 +133,9 @@ mock('POST', 'bots/:id/messages/stream', ({ params, body }) => {
   let seq = 0
   const stamp = { turn, at: now }
   const frames: Frame[] = [
-    { type: 'status', text: '대기 중', phase: 'queued', since: now, ahead: 0, seq: ++seq, ...stamp },
-    { type: 'status', text: '생각 중', phase: 'thinking', since: now, seq: ++seq, ...stamp },
-    { type: 'status', text: '요청을 살펴보는 중', phase: 'working', since: now, seq: ++seq, ...stamp },
+    { type: 'status', text: BOT_STATUS_COPY.queued, phase: 'queued', since: now, ahead: 0, seq: ++seq, ...stamp },
+    { type: 'status', text: BOT_STATUS_COPY.thinking, phase: 'thinking', since: now, seq: ++seq, ...stamp },
+    { type: 'status', text: BOT_STATUS_COPY.working, phase: 'working', since: now, seq: ++seq, ...stamp },
     { type: 'token', text: REPLY, seq: ++seq, ...stamp },
     { type: 'done', operation: null, seq: ++seq, ...stamp },
   ]
@@ -172,7 +170,7 @@ mock('POST', 'bots/:id/approvals/:approvalId', ({ params, body }) => {
   const f = fixtureOf(params.id!)
   if (!f) return notFound()
   if (!hasReferenceConsent()) return consentRequired()
-  const b = (body ?? {}) as { optionId?: string; optionIds?: string[] }
+  const b = (body ?? {}) as Partial<A2uiAnswerContext>
   const extra = Object.keys(b).find((k) => !ANSWER_FIELDS.includes(k))
   if (extra) return error(400, 'VALIDATION_ERROR', 'unknown field', { field: extra })
   const card = cardOf(f, params.approvalId!)

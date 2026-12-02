@@ -1,11 +1,4 @@
-import type { Weight } from './tokens'
-
-export const NATIVE_FONTS: Record<Weight, string> = {
-  '400': 'NotoSansKR-Regular',
-  '500': 'NotoSansKR-Medium',
-  '600': 'NotoSansKR-SemiBold',
-  '700': 'NotoSansKR-Bold',
-  '800': 'NotoSansKR-ExtraBold',
-}
+import { NATIVE_FONTS } from './constants'
+import type { Weight } from './types'
 
 export const fontFor = (weight: Weight) => ({ fontFamily: NATIVE_FONTS[weight] })

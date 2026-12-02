@@ -1,14 +1,17 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { useBots, type Bot } from '@/features/bots'
-import { PM8, PM8_MDET_HEAD, PM8_MDET_TITLE, Sheet, SheetScroll, Text, useSheetScrollMax } from '@/shared/components'
+import { useBots } from '@/features/bots'
+import { SHEET_LAYOUT, Sheet, SheetScroll, Text } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
+import { PM8_MDET_HEAD, PM8_MDET_TITLE, BOT_PICK_SHEET_LAYOUT } from '../constants'
 import BotPickRow from './bot-pick-row'
+import type { BotPickSheetProps } from '../types'
 
-const BotPickSheet = ({ title, subtitle, onPick }: { title: string; subtitle?: string; onPick: ((bot: Bot) => void) | null }) => {
+const BotPickSheet = ({ title, subtitle, onPick }: BotPickSheetProps) => {
   const bots = useBots().data ?? []
   const bound = useSheetScrollMax()
   return (
-    <Sheet gap={PM8.gap} topGap={PM8.topGap} bottomExtra={PM8.bottomExtra} slimAction onLayout={bound.onSheetLayout}>
+    <Sheet gap={SHEET_LAYOUT.gap} layout={{ topGap: SHEET_LAYOUT.topGap, bottomExtra: SHEET_LAYOUT.bottomExtra, slimAction: true }} onLayout={bound.onSheetLayout}>
       <View style={styles.head}>
         <Text v="h2" weight={PM8_MDET_TITLE.weight} accessibilityRole="header" style={styles.title}>
           {title}
@@ -30,7 +33,7 @@ const styles = StyleSheet.create((theme) => ({
   head: { ...PM8_MDET_HEAD, justifyContent: 'center', gap: theme.spacing[1], paddingHorizontal: theme.spacing[2] },
   title: { fontSize: PM8_MDET_TITLE.fontSize, lineHeight: PM8_MDET_TITLE.lineHeight },
   scroll: (maxHeight: number) => ({ maxHeight }),
-  list: { gap: 6 },
+  list: { gap: BOT_PICK_SHEET_LAYOUT.listGap },
 }))
 
 export default BotPickSheet

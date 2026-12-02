@@ -2,13 +2,8 @@ import { router } from 'expo-router'
 import { Platform, Pressable, View } from 'react-native'
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { StyleSheet } from 'react-native-unistyles'
-import { Icon3D, Text } from '../../../shared/components'
-import { type useShadow } from '../../../theme'
-import { SHORTCUTS } from '../constants'
-
-const androidIconShadow = ({ shadowOpacity, shadowRadius, shadowOffset }: ReturnType<typeof useShadow>['icon']) => ({
-  filter: [{ dropShadow: { offsetX: shadowOffset.width, offsetY: shadowOffset.height, standardDeviation: shadowRadius, color: `rgba(0,0,0,${shadowOpacity})` } }],
-})
+import { Icon3D, Text } from '@/shared/components'
+import { SHORTCUTS, SHORTCUT_LAYOUT } from '../constants'
 
 const Shortcut = ({ label, icon, glow, opacity, href }: (typeof SHORTCUTS)[number]) => {
   return (
@@ -30,23 +25,36 @@ const Shortcut = ({ label, icon, glow, opacity, href }: (typeof SHORTCUTS)[numbe
         {label}
       </Text>
       <View style={styles.icon}>
-        <Icon3D name={icon} size={52} />
+        <Icon3D name={icon} size={SHORTCUT_LAYOUT.icon3DSize} />
       </View>
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create((theme) => ({
-  card: { flex: 1, minHeight: 100, padding: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: theme.colors.bg2, transform: [{ scale: 1 }] },
-  pressed: { transform: [{ scale: 0.97 }] },
+  card: { flex: 1, minHeight: SHORTCUT_LAYOUT.cardMinHeight, padding: SHORTCUT_LAYOUT.cardPadding, borderRadius: SHORTCUT_LAYOUT.cardBorderRadius, overflow: 'hidden', backgroundColor: theme.colors.bg2, transform: [{ scale: 1 }] },
+  pressed: { transform: [{ scale: SHORTCUT_LAYOUT.pressedTransformScale }] },
   glow: { position: 'absolute', inset: 0 },
-  label: { lineHeight: theme.type.b2.lineHeight, paddingBottom: 40 },
+  label: { lineHeight: theme.type.b2.lineHeight, paddingBottom: SHORTCUT_LAYOUT.labelPaddingBottom },
   icon: {
     position: 'absolute',
-    right: 6,
-    bottom: 9,
+    right: SHORTCUT_LAYOUT.iconRight,
+    bottom: SHORTCUT_LAYOUT.iconBottom,
     transform: [{ rotate: '-8deg' }],
-    ...(Platform.OS === 'ios' ? theme.shadow.icon : androidIconShadow(theme.shadow.icon)),
+    ...(Platform.OS === 'ios'
+      ? theme.shadow.icon
+      : {
+          filter: [
+            {
+              dropShadow: {
+                offsetX: theme.shadow.icon.shadowOffset.width,
+                offsetY: theme.shadow.icon.shadowOffset.height,
+                standardDeviation: theme.shadow.icon.shadowRadius,
+                color: `rgba(0,0,0,${theme.shadow.icon.shadowOpacity})`,
+              },
+            },
+          ],
+        }),
   },
 }))
 

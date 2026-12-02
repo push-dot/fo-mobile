@@ -2,15 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const opened = { browser: [] as string[], system: [] as string[] }
 
-vi.mock('expo-clipboard', () => ({}))
-vi.mock('expo-document-picker', () => ({}))
-vi.mock('expo-haptics', () => ({}))
-vi.mock('expo-image-picker', () => ({}))
 vi.mock('expo-linking', () => ({}))
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: async (url: string) => void opened.browser.push(url) }))
-vi.mock('react-native', () => ({ Linking: { openURL: async (url: string) => void opened.system.push(url) }, Platform: { OS: 'ios' }, Share: {} }))
+vi.mock('react-native', () => ({ Linking: { openURL: async (url: string) => void opened.system.push(url) } }))
 
-const { openBrowser, openUrl } = await import('./platform')
+const { openBrowser, openUrl } = await import('./browser')
 
 describe('opening URLs from data', () => {
   beforeEach(() => {

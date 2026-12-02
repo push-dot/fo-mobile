@@ -1,13 +1,19 @@
+import { TEST_COPY } from './constants'
 import { MutationObserver, QueryClient } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
-import type { Material, MaterialKind, MaterialsPage } from '../types'
-import { deleteOptions, LISTS, type Pages } from '../utils/material-cache'
+import { describe, expect, it, vi } from 'vitest'
+import type { Material, MaterialKind, MaterialsPage, Pages } from '../types'
+import { deleteOptions } from '../api/hooks'
+import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
+
+const LISTS = QUERY_KEYS.materials.list
+
+vi.mock('../api/fetchers', () => ({}))
 
 const day = new Date(2026, 10, 2)
 const one: Record<MaterialKind, Material> = {
   file: { kind: 'file', id: 'f1', title: 'a.pdf', mimeType: 'application/pdf', bytes: 1, pages: 1, madeBy: { by: 'user' }, updatedAt: day },
-  document: { kind: 'document', id: 'd1', title: '기본 이력서', docKind: 'RESUME', madeBy: { by: 'user' }, updatedAt: day },
-  posting: { kind: 'posting', id: 'p1', title: '백엔드', company: '모아페이', deadline: null, closed: false, careerMin: null, careerMax: null, employmentType: null, location: null, bookmarkedAt: day },
+  document: { kind: 'document', id: 'd1', title: TEST_COPY.baseResume, docKind: 'RESUME', madeBy: { by: 'user' }, updatedAt: day },
+  posting: { kind: 'posting', id: 'p1', title: TEST_COPY.backend, company: TEST_COPY.moapay, deadline: null, closed: false, careerMin: null, careerMax: null, employmentType: null, location: null, bookmarkedAt: day },
   link: { kind: 'link', id: 'l1', title: 'gh', url: 'https://github.com/a', linkKind: 'github', addedAt: day, lastCheck: null },
 }
 

@@ -2,18 +2,18 @@ import { useContext, useEffect, useRef, useState, type ComponentProps, type RefO
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import { type as typography } from '../../../../theme'
-import { MARK_RADIUS, markRects, type MarkEdges, type Point, type TextLine } from '../../utils/find'
-import { FindDrawn, FindHighlight, FindPaint, type Host, type Paint } from './find-highlight'
+import { type as typography } from '@/theme'
+import { MARK_RADIUS } from '../../constants'
+import { markRects } from '../../utils/find'
+import type { FindEdges, Host, Paint, MarkEdges, TextLine, FindTextProps } from '../../types'
+import { FindDrawn, FindHighlight, FindPaint } from '../../hooks'
 
-type Edges = Partial<Record<'left' | 'right', Point>>
-
-const FindText = ({ itemId, current: lineCurrent, v = 'b2', style, onTextLayout, children, ...rest }: ComponentProps<typeof Text> & { itemId: string; current?: boolean }) => {
+const FindText = ({ itemId, current: lineCurrent, v = 'b2', style, onTextLayout, children, ...rest }: FindTextProps) => {
   const { query, currentId } = useContext(FindHighlight)
   const fontSize = StyleSheet.flatten(style)?.fontSize ?? typography[v].fontSize
   const latest = useRef<TextLine[]>([])
   const [lines, setLines] = useState<TextLine[]>([])
-  const [edges, setEdges] = useState<Record<string, Edges>>({})
+  const [edges, setEdges] = useState<Record<string, FindEdges>>({})
   const wrapper = useRef<Host>(null)
   const listed = useRef(new Map<string, Partial<Record<'left' | 'right', RefObject<Host | null>>>>())
   const active = query.trim() !== ''

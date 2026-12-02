@@ -1,3 +1,5 @@
 export { default as Section } from './section'
+export { default as SectionCard } from './section-card'
 export { default as SectionSkeleton } from './section-skeleton'
 export { default as Shortcut } from './shortcut'
+export { default as SplashGate } from './splash-gate'

@@ -1,26 +1,19 @@
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { cssShadow, spacing, useColors, useThemeMode } from '../../theme'
-import Glass, { useReduceTransparency } from './glass'
+import { cssShadow, useColors, useThemeMode } from '@/theme'
+import Glass from './glass'
 import SegmentThumb from './segment-thumb'
-import type { SegmentedControlProps } from './segmented-control.android'
-import { COMPACT_HEIGHT, COMPACT_WIDTH, SLIM_HEIGHT } from './segmented-control.compact'
+import { SEGMENT_INSET, SEGMENT_VARIANT } from './constants'
 import Text from './text'
-
-const INSET = spacing[1]
-
-const VARIANT = {
-  regular: { height: 44, width: undefined, group: 'tablist', item: 'tab', state: (on: boolean) => ({ selected: on }) },
-  slim: { height: SLIM_HEIGHT, width: undefined, group: 'tablist', item: 'tab', state: (on: boolean) => ({ selected: on }) },
-  compact: { height: COMPACT_HEIGHT, width: COMPACT_WIDTH, group: 'radiogroup', item: 'radio', state: (on: boolean) => ({ checked: on }) },
-} as const
+import type { SegmentedControlProps } from './types'
+import { useReduceTransparency } from '@/shared/hooks/use-reduce-motion'
 
 const SegmentedControl = <K extends string,>({ items, value, from, onChange, compact, slim }: SegmentedControlProps<K>) => {
   const c = useColors()
   const dark = useThemeMode() === 'dark'
   const plain = useReduceTransparency()
-  const variant = VARIANT[compact ? 'compact' : slim ? 'slim' : 'regular']
-  const segment = variant.height - 2 * INSET
+  const variant = SEGMENT_VARIANT[compact ? 'compact' : slim ? 'slim' : 'regular']
+  const segment = variant.height - 2 * SEGMENT_INSET
   return (
     <Glass
       interactive
@@ -32,7 +25,7 @@ const SegmentedControl = <K extends string,>({ items, value, from, onChange, com
           index={items.findIndex((it) => it.key === value)}
           from={from == null ? -1 : items.findIndex((it) => it.key === from)}
           count={items.length}
-          inset={INSET}
+          inset={SEGMENT_INSET}
           size={segment}
           style={styles.segmentOn(plain)}
         />
@@ -43,7 +36,7 @@ const SegmentedControl = <K extends string,>({ items, value, from, onChange, com
               key={it.key}
               accessibilityRole={variant.item}
               accessibilityState={variant.state(on)}
-              hitSlop={{ top: INSET, bottom: INSET }}
+              hitSlop={{ top: SEGMENT_INSET, bottom: SEGMENT_INSET }}
               onPress={() => onChange(it.key)}
               style={styles.segment(segment)}
             >
@@ -61,7 +54,7 @@ const SegmentedControl = <K extends string,>({ items, value, from, onChange, com
 const styles = StyleSheet.create((theme) => ({
   track: (height: number, width: number | undefined) => ({ height, width, borderRadius: height / 2 }),
   plain: { backgroundColor: theme.colors.fill },
-  row: { flex: 1, flexDirection: 'row', padding: INSET },
+  row: { flex: 1, flexDirection: 'row', padding: SEGMENT_INSET },
   segment: (size: number) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: size / 2 }),
   segmentOn: (plain: boolean) => ({
     backgroundColor: plain ? (theme.mode === 'dark' ? theme.colors.fill2 : theme.colors.bg) : theme.colors.fill,

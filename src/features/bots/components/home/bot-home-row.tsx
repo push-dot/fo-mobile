@@ -1,58 +1,29 @@
 import { Pressable, View } from 'react-native'
-import { ContextMenu, Highlight, Mascot, Text, type MenuAction } from '@/shared/components'
-import type { BotRow } from '../../types'
-import { rowMotion } from '../../utils/home-rows'
+import { StyleSheet } from 'react-native-unistyles'
+import { ContextMenu, Highlight, Mascot, Text } from '@/shared/components'
+import type { HomeChrome, BotHomeRowProps } from '../../types'
+import { rowMotion } from '../../utils'
 import BotHomePreview from './bot-home-preview'
-import type { HomeChrome } from './metrics'
+import { BOT_HOME_ROW_LAYOUT } from '../../constants'
 
-const BotHomeRow = ({
-  row,
-  chrome,
-  index,
-  held,
-  query,
-  actions,
-  onPress,
-}: {
-  row: BotRow
-  chrome: HomeChrome
-  index: number
-  held: boolean
-  query?: string
-  actions: MenuAction[]
-  onPress: () => void
-}) => {
-  const box = {
-    flexDirection: 'row' as const,
-    alignItems: chrome.rowAlign,
-    gap: chrome.rowGap,
-    paddingVertical: chrome.rowPadV,
-    paddingHorizontal: chrome.rowPadH,
-    minHeight: 76,
-  }
-  const mascot = { marginTop: chrome.mascotTop }
-  const body = { flex: 1, minWidth: 0, gap: 3 }
-  const top = { flexDirection: 'row' as const, alignItems: chrome.rowAlign, gap: chrome.nameGap }
-  const name = { flex: 1, fontSize: chrome.nameSize, lineHeight: chrome.nameLine }
-  const time = { fontSize: chrome.timeSize, lineHeight: chrome.timeLine }
-  const line = { fontSize: chrome.msgSize, lineHeight: chrome.msgLine }
+const BotHomeRow = ({ row, chrome, index, held, query, actions, onPress }: BotHomeRowProps) => {
   const q = query ?? ''
   const content = (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={box}>
-      <View style={mascot}>
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.box(chrome)}>
+      <View style={styles.mascot(chrome.mascotTop)}>
         <Mascot key={row.id} size={chrome.rowMascot} state={row.mascot} color={row.color} unread={row.unreadDot} motion={rowMotion(index, held)} />
       </View>
-      <View style={body}>
-        <View style={top}>
-          <Text allowFontScaling={chrome.noScale} weight="700" numberOfLines={chrome.nameLines} style={name}>
+      <View style={styles.body}>
+        <View style={styles.top(chrome)}>
+          <Text allowFontScaling={chrome.noScale} weight="700" numberOfLines={chrome.nameLines} style={styles.name(chrome)}>
             <Highlight text={row.name} q={q} />
           </Text>
-          <Text allowFontScaling={chrome.noScale} color="t3" style={time}>
+          <Text allowFontScaling={chrome.noScale} color="t3" style={styles.time(chrome)}>
             {row.time}
           </Text>
         </View>
         {row.line ? (
-          <Text allowFontScaling={chrome.noScale} color="t3" numberOfLines={chrome.msgLines} style={line}>
+          <Text allowFontScaling={chrome.noScale} color="t3" numberOfLines={chrome.msgLines} style={styles.line(chrome)}>
             <Highlight text={row.line} q={q} />
           </Text>
         ) : null}
@@ -72,5 +43,15 @@ const BotHomeRow = ({
     </ContextMenu>
   )
 }
+
+const styles = StyleSheet.create(() => ({
+  box: (c: HomeChrome) => ({ flexDirection: 'row', alignItems: c.rowAlign, gap: c.rowGap, paddingVertical: c.rowPadV, paddingHorizontal: c.rowPadH, minHeight: BOT_HOME_ROW_LAYOUT.boxMinHeight }),
+  mascot: (marginTop: number) => ({ marginTop }),
+  body: { flex: 1, minWidth: 0, gap: BOT_HOME_ROW_LAYOUT.bodyGap },
+  top: (c: HomeChrome) => ({ flexDirection: 'row', alignItems: c.rowAlign, gap: c.nameGap }),
+  name: (c: HomeChrome) => ({ flex: 1, fontSize: c.nameSize, lineHeight: c.nameLine }),
+  time: (c: HomeChrome) => ({ fontSize: c.timeSize, lineHeight: c.timeLine }),
+  line: (c: HomeChrome) => ({ fontSize: c.msgSize, lineHeight: c.msgLine }),
+}))
 
 export default BotHomeRow

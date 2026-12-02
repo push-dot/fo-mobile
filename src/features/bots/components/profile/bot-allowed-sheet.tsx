@@ -1,17 +1,18 @@
 import { useEffect } from 'react'
 import { View } from 'react-native'
-import { Button, Sheet, SheetScroll, Text, useSheetScrollMax } from '@/shared/components'
+import { Button, Sheet, SheetScroll, Text } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
 import { StyleSheet } from 'react-native-unistyles'
-import { spacing } from '../../../../theme'
+import { spacing } from '@/theme'
 import { useBotProfile, useRevokeAllowedSite } from '../../api/hooks'
-import type { BotAddress } from '../../types'
-import { ALLOWED_BODY, REVOKE_LABEL, allowedLine, allowedTitle } from './profile-rows'
+import type { BotAllowedSheetProps } from '../../types'
+import { ALLOWED_BODY, REVOKE_LABEL, ALLOWED_ROW_MIN, BOT_ALLOWED_SHEET_LAYOUT } from '../../constants'
+import { useBotErrorToast } from '../../hooks'
+import { allowedLine, allowedTitle } from '../../utils'
 
-const ROW_MIN = 64
-
-const BotAllowedSheet = ({ address, onClose }: { address: BotAddress; onClose: () => void }) => {
+const BotAllowedSheet = ({ address, onClose }: BotAllowedSheetProps) => {
   const profile = useBotProfile(address)
-  const revoke = useRevokeAllowedSite()
+  const revoke = useRevokeAllowedSite({ onError: useBotErrorToast() })
   const bound = useSheetScrollMax()
   const sites = profile.data?.allowedSites ?? []
   const bot = profile.data?.bot
@@ -29,10 +30,7 @@ const BotAllowedSheet = ({ address, onClose }: { address: BotAddress; onClose: (
       </Text>
       <SheetScroll style={styles.scroll(bound.maxHeight)} onLayout={bound.onScrollLayout}>
         {sites.map((site) => (
-          <View
-            key={site.id}
-            style={styles.row}
-          >
+          <View key={site.id} style={styles.row}>
             <View style={styles.site}>
               <Text v="b1" weight="600" numberOfLines={1}>
                 {site.host}
@@ -59,8 +57,8 @@ const BotAllowedSheet = ({ address, onClose }: { address: BotAddress; onClose: (
 const styles = StyleSheet.create((theme) => ({
   title: { paddingTop: theme.spacing[1] },
   scroll: (maxHeight: number | undefined) => ({ marginTop: theme.spacing[2], maxHeight }),
-  row: { minHeight: ROW_MIN, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], borderTopWidth: 1, borderTopColor: theme.colors.line },
-  site: { flex: 1, gap: 2 },
+  row: { minHeight: ALLOWED_ROW_MIN, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], borderTopWidth: 1, borderTopColor: theme.colors.line },
+  site: { flex: 1, gap: BOT_ALLOWED_SHEET_LAYOUT.siteGap },
 }))
 
 export default BotAllowedSheet

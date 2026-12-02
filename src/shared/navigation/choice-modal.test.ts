@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_COPY } from './__tests__/constants'
 
 const push = vi.fn()
 const dismiss = vi.fn()
@@ -12,8 +13,9 @@ describe('showChoiceModal', () => {
   })
 
   it('files the request and opens the sheet route', async () => {
-    const { showChoiceModal, useChoiceModal } = await import('./choice-modal')
-    const request = { title: '서류 가져오기', items: [{ label: '파일에서 고르기', onPress: vi.fn() }] }
+    const { showChoiceModal } = await import('./choice-modal')
+    const { useChoiceModal } = await import('./choice-store')
+    const request = { title: TEST_COPY.importDoc, items: [{ label: TEST_COPY.pickFile, onPress: vi.fn() }] }
     showChoiceModal(request)
     expect(useChoiceModal.getState().request).toBe(request)
     expect(push).toHaveBeenCalledWith('/choice')
@@ -21,7 +23,7 @@ describe('showChoiceModal', () => {
 
   it('blurs the focused field first, so no caret is left once the sheet is swiped away', async () => {
     const { showChoiceModal } = await import('./choice-modal')
-    showChoiceModal({ title: '이력서를 다 고쳤어요' })
+    showChoiceModal({ title: TEST_COPY.resumeDone })
     expect(dismiss).toHaveBeenCalledOnce()
     expect(dismiss.mock.invocationCallOrder[0]).toBeLessThan(push.mock.invocationCallOrder[0]!)
   })

@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Pressable } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
+import { DETAIL_LAYOUT } from '../../constants'
+import type { DetailProps } from '../../types'
 
-const Detail = ({ text }: { text: string }) => {
+const Detail = ({ text }: DetailProps) => {
   const [open, setOpen] = useState(false)
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)}>
@@ -15,7 +17,7 @@ const Detail = ({ text }: { text: string }) => {
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: 14, lineHeight: 20 },
+  text: { fontSize: DETAIL_LAYOUT.textFontSize, lineHeight: DETAIL_LAYOUT.textLineHeight },
 })
 
 export default Detail

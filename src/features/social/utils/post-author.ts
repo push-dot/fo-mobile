@@ -1,6 +1,6 @@
 import type { Profile, SocialAuthor } from '@push/api-client'
+import { givenName } from '@/shared/utils'
 import type { SocialAuthorView } from '../types'
-import { givenName } from './given-name'
 
 export const postAuthor = (author: SocialAuthor): SocialAuthorView =>
   author.employer && author.companyName

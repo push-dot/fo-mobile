@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createBotApi, createClient } from '@push/api-client'
-import { GATED_STEP } from '../../features/chat/constants'
-import { splitBotText } from '../../features/chat/utils/bot-text'
-import { STATUS_STEPS } from '../../features/chat/utils/status-line'
+import { GATED_STEP } from '../gated-step'
+import { splitBotText } from '@/features/chat/utils/bot-text'
+import { STATUS_STEPS } from '@/features/chat/constants'
 import { pick } from '../bot-scripts/runs'
 import { emptyBot, resetBots, seedThread } from '../bots'
-import { grantReference } from '../chat-state'
+import { grantReference } from '../consent-state'
 import { mockFetch } from '../index'
+import { TEST_COPY } from './constants'
 
 const api = createBotApi(createClient({ baseUrl: 'http://x/api/v1', getToken: () => 't', fetch: mockFetch, uuid: () => 'k' }))
 
@@ -19,9 +20,9 @@ const frames = (token: string) => pick(token, false)!.steps.map((step) => step.f
 
 describe('company-bot status board tokens', () => {
   it.each([
-    ['st-think', '생각 중'],
-    ['st-work', '공고 요건을 읽는 중'],
-    ['st-queue', '순서를 기다리는 중 · 앞에 작업 1개'],
+    ['st-think', TEST_COPY.thinking],
+    ['st-work', TEST_COPY.readingPosting],
+    ['st-queue', TEST_COPY.queueLine],
   ])('%s holds the status line %s until the tour stops it', (token, text) => {
     const [line, end] = pick(token, false)!.steps
     expect(line!.frame).toMatchObject({ type: 'status', text })
@@ -38,11 +39,11 @@ describe('company-bot status board tokens', () => {
   it('stops at a card that waits for an answer', () => {
     expect(frames('st-help').map((f) => f.type)).toEqual(['a2ui', 'done'])
     expect(frames('st-approve')[0]).toMatchObject({ type: 'a2ui', kind: 'approval', surfaceId: 'st-approve' })
-    expect(JSON.stringify(frames('st-approve')[0])).toContain('careers.moapay.co.kr를 열어도 될까요?')
+    expect(JSON.stringify(frames('st-approve')[0])).toContain(TEST_COPY.approveSite)
   })
 
   it('answers the Android alias in its capitalized form', () => {
-    expect(pick('St-think', false)!.steps[0]!.frame).toMatchObject({ text: '생각 중' })
+    expect(pick('St-think', false)!.steps[0]!.frame).toMatchObject({ text: TEST_COPY.thinking })
   })
 })
 
@@ -62,7 +63,7 @@ describe('bot:<id>:resume', () => {
     expect(page.page.nextCursor).not.toBeNull()
     expect((await api.bots.transcript('b-moa', { cursor: page.page.nextCursor! })).data).toEqual([])
     const offer = page.data[0]!.events.find((e) => e.type === 'a2ui' && e.kind === 'choice')
-    expect(JSON.stringify(offer)).toContain('"label":"이어서 작성하기","recommended":true')
+    expect(JSON.stringify(offer)).toContain(TEST_COPY.continueChoice)
     expect(JSON.stringify(offer)).toContain('"open":true')
     emptyBot('b-moa')
     expect((await api.bots.transcript('b-moa')).page.nextCursor).toBeNull()
@@ -75,8 +76,8 @@ describe('bot:<id>:thread and :done', () => {
   it('stores the finished chat with its sources and no card to answer', async () => {
     seedThread('b-moa', 'thread')
     const all = await turns()
-    expect(all.map((t) => t.user?.text ?? null)).toEqual([null, '좋아요. 첫 번째부터 고쳐 주세요'])
-    expect(all.at(-1)!.assistant?.sources.map((s) => s.title)).toEqual(['모아페이 채용 공고', '김서준_백엔드_이력서'])
+    expect(all.map((t) => t.user?.text ?? null)).toEqual([null, TEST_COPY.firstFix])
+    expect(all.at(-1)!.assistant?.sources.map((s) => s.title)).toEqual([TEST_COPY.postingSource, TEST_COPY.resumeSource])
     expect((await api.bots.get('b-moa')).activity).toBeNull()
   })
 
@@ -91,23 +92,23 @@ describe('bot:<id>:thread and :done', () => {
     seedThread('b-moa', 'done')
     const all = await turns()
     expect(all).toHaveLength(1)
-    expect(all[0]!.user?.text).toBe('모아페이 공고에 맞춰 경력 섹션을 고쳐 주세요')
+    expect(all[0]!.user?.text).toBe(TEST_COPY.designAsk)
   })
 
   it('answers ChatBotStatusDone with the board text: a paragraph and two items', async () => {
     seedThread('b-moa', 'done')
     const text = (await turns())[0]!.assistant!.text
-    expect(splitBotText(text).map((b) => (b.kind === 'paragraph' ? b.text.slice(0, 8) : b.kind === 'table' ? b.rows.length : b.kind === 'link' || b.kind === 'heading' || b.kind === 'sub' ? 0 : b.items.length))).toEqual(['경력 섹션 3줄', 2])
+    expect(splitBotText(text).map((b) => (b.kind === 'paragraph' ? b.text.slice(0, 8) : b.kind === 'table' ? b.rows.length : b.kind === 'link' || b.kind === 'heading' || b.kind === 'sub' ? 0 : b.items.length))).toEqual([TEST_COPY.answerStart, 2])
   })
 })
 
 describe('bot:<id>:sent (BotPickSent)', () => {
-  it('stores one answer with a paragraph, a two-line list and the 출처 row', async () => {
+  it('stores one answer with a paragraph, a two-line list and the sources row', async () => {
     seedThread('b-moa', 'sent')
     const all = (await api.bots.transcript('b-moa')).data
     expect(all).toHaveLength(1)
     expect(all[0]!.user).toBeNull()
     expect(splitBotText(all[0]!.assistant!.text).map((b) => b.kind)).toEqual(['paragraph', 'list'])
-    expect(all[0]!.assistant!.sources.map((s) => s.title)).toEqual(['모아페이 채용 공고', '김서준_백엔드_이력서'])
+    expect(all[0]!.assistant!.sources.map((s) => s.title)).toEqual([TEST_COPY.postingSource, TEST_COPY.resumeSource])
   })
 })

@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { useXlBoardText, XL_CHAT_TRACKING } from '@/shared/components/xl-chrome'
-import { spacing } from '../../../../theme'
-import type { ChatItem } from '../../types'
+import { useXlBoardText } from '@/shared/hooks/use-xl-chrome'
+import { BUBBLE_CHROME, XL_CHAT_TRACKING, USER_LAYOUT } from '../../constants'
+import { userBubbleMax } from '../../utils/bubble'
+import type { UserBubbleProps } from '../../types'
 import UserBubbleView from '../bubbles'
 import FindText from '../header/find-text'
 import Marked from '../header/marked'
 import Appear from '../motion'
 
-export const useBubbleMax = (chrome: number) => (useWindowDimensions().width - spacing[5] * 2) * 0.82 + chrome
-
-const UserBubble = ({ item }: { item: Extract<ChatItem, { type: 'user' }> }) => {
-  const maxWidth = useBubbleMax(30)
+const UserBubble = ({ item }: UserBubbleProps) => {
+  const maxWidth = userBubbleMax(useWindowDimensions().width, BUBBLE_CHROME.user)
   const xl = useXlBoardText()
   const [wrapped, setWrapped] = useState(false)
   return (
@@ -28,8 +27,8 @@ const UserBubble = ({ item }: { item: Extract<ChatItem, { type: 'user' }> }) => 
 
 const styles = StyleSheet.create({
   bubble: (maxWidth: number) => ({ alignSelf: 'flex-end', maxWidth }),
-  text: { lineHeight: 23 },
-  textXl: { fontSize: 21, lineHeight: 30, letterSpacing: XL_CHAT_TRACKING },
+  text: { lineHeight: USER_LAYOUT.textLineHeight },
+  textXl: { fontSize: USER_LAYOUT.textXlFontSize, lineHeight: USER_LAYOUT.textXlLineHeight, letterSpacing: XL_CHAT_TRACKING },
 })
 
 export default UserBubble

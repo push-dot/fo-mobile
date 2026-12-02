@@ -1,42 +1,33 @@
 import { atDocumentRevision, jobQuery, type DataEnvelope, type ListEnvelope, type MyPostsSort, type Posting } from '@push/api-client'
-import { api, deleteAccount, http, API_MOCK, signOut } from '../../../shared/infrastructure'
-import { sourcesApi } from '../../../shared/infrastructure/sources'
-import type { ApplicationDetail, CalendarEvent, DocVersion, HubDocument, MySource, ResumeDraft } from '../types'
-import { copyBody, copyVersionBody, profileConvertBody, setBaseProfilePath, toResumeDraft } from '../utils'
+import { api, http } from '@/shared/infrastructure'
+import { sourcesApi } from '@/features/sources'
+import { AVATAR_FILE_NAME, AVATAR_FORM_FIELD, AVATAR_MIME, FIRST_PAGE, LIST_LIMIT, LONG_LIST_LIMIT } from '../constants'
+import type { ApplicationDetail, OfferBox, AvatarFile, CalendarEvent, CalendarStatus, DocumentIdResult, DocVersion, HubDocument, MemoryEdit, MySource, ProfileConversion } from '../types'
+import { copyBody, copyVersionBody } from './schemas'
 
 const c = http
 
-export const myApi = {
-  renameSource: (id: string, fileName: string) => c.patch<DataEnvelope<MySource>>(`sources/${id}`, { body: { fileName } }),
-  sources: sourcesApi.list,
-  upload: sourcesApi.upload,
-  remove: sourcesApi.remove,
-  archive: (id: string) => atDocumentRevision(api.documents, id, (revision) => api.documents.archive(id, revision)),
-  restore: (id: string) => atDocumentRevision(api.documents, id, (revision) => api.documents.restore(id, revision)),
-  resumeDraft: async (sourceId: string): Promise<ResumeDraft> =>
-    API_MOCK
-      ? (await c.get<DataEnvelope<ResumeDraft>>(`sources/${sourceId}/profile-draft`)).data
-      : toResumeDraft(await api.sources.profileDraft(sourceId)),
-  googleConnected: () =>
-    c
-      .get<DataEnvelope<{ calendarStatus: string }>>('integrations/google')
-      .then((r) => r.data.calendarStatus === 'CONNECTED', () => false),
-  addEvent: async (body: Pick<CalendarEvent, 'type' | 'title' | 'startsAt'>) => {
-    const endsAt = new Date(Date.parse(body.startsAt) + 3_600_000).toISOString()
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-    return (await c.post<DataEnvelope<CalendarEvent>>('calendar/events', { body: { ...body, endsAt, timeZone } })).data
-  },
-}
+export const renameSource = (id: string, fileName: string) => c.patch<DataEnvelope<MySource>>(`sources/${id}`, { body: { fileName } })
 
-const FIRST = { limit: 50 }
+export const removeSource = sourcesApi.remove
+
+export const archiveSourceDocument = (id: string) => atDocumentRevision(api.documents, id, (revision) => api.documents.archive(id, revision))
+
+export const restoreSourceDocument = (id: string) => atDocumentRevision(api.documents, id, (revision) => api.documents.restore(id, revision))
+
+export const fetchProfileDraft = (sourceId: string) => api.sources.profileDraft(sourceId)
+
+export const fetchGoogleCalendarStatus = async () => (await c.get<DataEnvelope<CalendarStatus>>('integrations/google')).data.calendarStatus
+
+export const createEvent = async (body: object) => (await c.post<DataEnvelope<CalendarEvent>>('calendar/events', { body })).data
 
 export const ingestJobQuery = (jobId: string | undefined) => jobQuery(api.jobs, jobId)
 
-export const fetchUnreadOffers = () => api.me.offers('received', { limit: 50 })
+export const fetchUnreadOffers = () => api.me.offers('received', { limit: LIST_LIMIT })
 
-export const fetchOffers = (box: 'received' | 'sent') => api.me.offers(box, { limit: 50 })
+export const fetchOffers = (box: OfferBox) => api.me.offers(box, { limit: LIST_LIMIT })
 
-export const fetchArchivedOffers = (box: 'received' | 'sent') => api.me.offers(box, { limit: 50, archived: 1 })
+export const fetchArchivedOffers = (box: OfferBox) => api.me.offers(box, { limit: LIST_LIMIT, archived: 1 })
 
 export const fetchMyProfile = api.me.profile
 
@@ -44,41 +35,29 @@ export const fetchAuthMe = api.auth.me
 
 export const fetchSettings = api.me.settings
 
-export const fetchConsents = () => api.me.consents()
-
-export const updateReferenceConsent = (referenceData: boolean) => api.me.updateConsents(referenceData)
-
-export const updateMarketingConsent = (marketing: boolean) => api.me.updateMarketing(marketing)
-
 export const updateSettings = api.me.updateSettings
 
 export const fetchMemories = () => api.me.memories()
 
-export const updateMemory = ({ id, text }: { id: string; text: string }) => api.me.updateMemory(id, text)
+export const updateMemory = ({ id, text }: MemoryEdit) => api.me.updateMemory(id, text)
 
 export const removeMemory = (id: string) => api.me.removeMemory(id)
 
 export const clearMemories = () => api.me.clearMemories()
 
-export const grantReferenceAccess = async () => {
-  const consents = await updateReferenceConsent(true)
-  await updateSettings({ allowAiReadMyFiles: true })
-  return consents
-}
+export const fetchBookmarkList = () => api.me.bookmarks({ limit: LONG_LIST_LIMIT })
 
-export const fetchBookmarkList = () => api.me.bookmarks({ limit: 100 })
-
-export const fetchLinks = () => api.me.links(undefined, { limit: 100 })
+export const fetchLinks = () => api.me.links(undefined, { limit: LONG_LIST_LIMIT })
 
 export const addLink = api.me.addLink
 
-export const fetchMyApplications = () => api.applications.list(FIRST)
+export const fetchMyApplications = () => api.applications.list(FIRST_PAGE)
 
-export const fetchAppliedApplications = () => api.applications.list({ ...FIRST, applied: true })
+export const fetchAppliedApplications = () => api.applications.list({ ...FIRST_PAGE, applied: true })
 
 export const fetchApplication = async (id: string) => (await c.get<DataEnvelope<ApplicationDetail>>(`applications/${id}`)).data
 
-export const fetchMyBookmarks = () => api.me.bookmarks(FIRST)
+export const fetchMyBookmarks = () => api.me.bookmarks(FIRST_PAGE)
 
 export const unbookmarkPosting = (p: Posting) => api.postings.unbookmark(p.id)
 
@@ -86,15 +65,15 @@ export const followProfile = (id: string) => api.profiles.follow(id)
 
 export const unfollowProfile = (id: string) => api.profiles.unfollow(id)
 
-export const fetchFollows = () => api.me.follows(FIRST)
+export const fetchFollows = () => api.me.follows(FIRST_PAGE)
 
-export const fetchFollowers = () => api.me.followers(FIRST)
+export const fetchFollowers = () => api.me.followers(FIRST_PAGE)
 
-export const fetchMyPosts = (sort: MyPostsSort = 'latest') => api.me.posts({ ...FIRST, sort })
+export const fetchMyPosts = (sort: MyPostsSort = 'latest') => api.me.posts({ ...FIRST_PAGE, sort })
 
-export const fetchCommentedPosts = (sort: MyPostsSort = 'latest') => api.me.commentedPosts({ ...FIRST, sort })
+export const fetchCommentedPosts = (sort: MyPostsSort = 'latest') => api.me.commentedPosts({ ...FIRST_PAGE, sort })
 
-export const fetchSavedPosts = (sort: MyPostsSort = 'latest') => api.me.savedPosts({ ...FIRST, sort })
+export const fetchSavedPosts = (sort: MyPostsSort = 'latest') => api.me.savedPosts({ ...FIRST_PAGE, sort })
 
 export const fetchSource = (id: string) => api.sources.get(id)
 
@@ -118,23 +97,20 @@ export const reportOffer = (id: string, reason?: string) => api.me.reportOffer(i
 
 export const blockUser = (userId: string) => api.me.blockUser(userId)
 
-export const fetchBlocked = () => api.me.blocks({ limit: 100 })
+export const fetchBlocked = () => api.me.blocks({ limit: LONG_LIST_LIMIT })
 
 export const unblockUser = (userId: string) => api.me.unblockUser(userId)
 
 export const fetchPosting = (id: string) => api.postings.get(id)
 
 export const fetchEvents = (from: string, to: string) =>
-  c.get<ListEnvelope<CalendarEvent>>('calendar/events', { query: { from, to, limit: 100 } })
+  c.get<ListEnvelope<CalendarEvent>>('calendar/events', { query: { from, to, limit: LONG_LIST_LIMIT } })
 
-export const fetchOfferMessages = (offerId: string) => api.me.offerMessages(offerId, { limit: 100 })
+export const fetchOfferMessages = (offerId: string) => api.me.offerMessages(offerId, { limit: LONG_LIST_LIMIT })
 
 export const sendOfferMessage = (offerId: string, body: string) => api.me.sendOfferMessage(offerId, body)
 
-export const fetchDocuments = async () => {
-  const r = await c.get<ListEnvelope<HubDocument>>('documents', { query: { limit: 50 } })
-  return { ...r, data: r.data.filter((d) => d.status !== 'ARCHIVED') }
-}
+export const fetchDocuments = () => c.get<ListEnvelope<HubDocument>>('documents', { query: { limit: LIST_LIMIT } })
 
 export const fetchDocument = (id: string) => c.get<DataEnvelope<HubDocument>>(`documents/${id}`)
 
@@ -147,39 +123,25 @@ export const archiveDocument = (id: string, expectedRevision: number) =>
 export const fetchDocumentVersions = (id: string) =>
   c.get<ListEnvelope<DocVersion>>(`documents/${id}/versions`, { query: { limit: 1 } })
 
-export const duplicateDocument = async (id: string) => {
-  const source = (await fetchDocument(id)).data
-  const version = (await fetchDocumentVersions(id)).data[0]
-  const made = (await c.post<DataEnvelope<HubDocument>>('documents', { body: copyBody(source) })).data
-  if (!version?.content) return made
-  try {
-    await c.post(`documents/${made.id}/versions`, { body: copyVersionBody(made.revision, version) })
-  } catch (error) {
-    await archiveDocument(made.id, made.revision).catch(() => undefined)
-    throw error
-  }
-  return made
-}
+export const createDocument = async (body: object) => (await c.post<DataEnvelope<HubDocument>>('documents', { body })).data
 
-export const convertDocumentProfile = async (id: string) =>
-  (await c.post<DataEnvelope<{ documentId: string; jobId?: string }>>(`documents/${id}/profile`, { body: profileConvertBody() })).data
+export const createDocumentVersion = (id: string, body: object) => c.post(`documents/${id}/versions`, { body })
+
+export const convertDocumentProfile = async (id: string, body: object) =>
+  (await c.post<DataEnvelope<ProfileConversion>>(`documents/${id}/profile`, { body })).data
 
 export const setDocumentBaseProfile = async (id: string) =>
-  (await c.post<DataEnvelope<{ documentId: string }>>(setBaseProfilePath(id), { body: {} })).data
+  (await c.post<DataEnvelope<DocumentIdResult>>(`documents/${id}/base-profile`, { body: {} })).data
 
-export const uploadAvatarImage = async (file: { uri: string; fileName?: string | null; mimeType?: string | null }) => {
+export const uploadAvatarImage = async (file: AvatarFile) => {
   const form = new FormData()
-  form.append('file', {
+  form.append(AVATAR_FORM_FIELD, {
     uri: file.uri,
-    name: file.fileName ?? 'avatar.jpg',
-    type: file.mimeType ?? 'image/jpeg',
+    name: file.fileName ?? AVATAR_FILE_NAME,
+    type: file.mimeType ?? AVATAR_MIME,
   } as unknown as Blob)
   return api.uploads.image(form)
 }
-
-export const signOutSession = () => signOut()
-
-export const deleteAccountSession = () => deleteAccount()
 
 export const fetchCompanyVerification = () => api.me.companyVerification()
 
@@ -190,3 +152,18 @@ export const verifyCompanyMail = (email: string, code: string) => api.me.verifyC
 export const removeCompanyVerification = () => api.me.removeCompanyVerification()
 
 export const setCompanyBadge = (showBadge: boolean) => api.me.setCompanyBadge(showBadge)
+
+export const duplicateDocument = async (id: string) => {
+  const source = (await fetchDocument(id)).data
+  const version = (await fetchDocumentVersions(id)).data[0]
+  const made = await createDocument(copyBody(source))
+  if (!version?.content) return made
+  try {
+    await createDocumentVersion(made.id, copyVersionBody(made.revision, version))
+  } catch (error) {
+    await archiveDocument(made.id, made.revision).catch(() => undefined)
+    throw error
+  }
+  return made
+}
+

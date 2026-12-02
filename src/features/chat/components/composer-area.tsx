@@ -1,27 +1,16 @@
 import { router } from 'expo-router'
-import { useRef, type ReactNode } from 'react'
+import { useRef } from 'react'
 import { View, type TextInputInstance } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { materialPickerPath as botMaterialPath, type BotId } from '@/features/bots'
-import type { PickedFile } from '@/features/my'
+import { materialPickerPath } from '@/shared/navigation/routes'
 import Composer from './composer-body'
-import { insertMention, mentionQuery, type MentionItem } from '../utils/mentions'
+import { insertMention, mentionQuery, startMention } from '../utils/mentions'
 import MentionPopover from './mention-popover'
-import { LOCAL_DRAFT, clearDraft, detachDraft, setDraftText, useDraftStore } from '../stores'
-import { materialPickerPath } from '../utils/sheet-routes'
+import { LOCAL_DRAFT } from '../constants'
+import { clearDraft, detachDraft, setDraftText, useDraftStore } from '../stores'
+import type { MentionItem, ComposerAreaProps } from '../types'
 
-type Props = {
-  botId?: string
-  placeholder: string
-  onSend: (text: string, attachment?: PickedFile | string) => void
-  working?: boolean
-  onStop?: () => void
-  above?: ReactNode
-  inputRef?: React.RefObject<TextInputInstance | null>
-  disabled?: boolean
-}
-
-const ComposerArea = ({ botId, placeholder, onSend, working, onStop, above, inputRef, disabled }: Props) => {
+const ComposerArea = ({ botId, placeholder, onSend, working, onStop, above, inputRef, disabled }: ComposerAreaProps) => {
   const id = botId ?? LOCAL_DRAFT
   const draft = useDraftStore((s) => s.byBot[id])
   const text = draft?.text ?? ''
@@ -51,8 +40,8 @@ const ComposerArea = ({ botId, placeholder, onSend, working, onStop, above, inpu
         placeholder={placeholder}
         working={working}
         onStop={onStop}
-        onAttach={() => router.push(botId ? botMaterialPath(botId as BotId) : materialPickerPath())}
-        onMention={() => (change(text && !/\s$/.test(text) ? `${text} @` : `${text}@`), ref.current?.focus())}
+        onAttach={() => router.push(materialPickerPath(botId))}
+        onMention={() => (change(startMention(text)), ref.current?.focus())}
         attachment={draft?.file?.name ?? draft?.chip}
         onClearAttachment={() => detachDraft(id)}
         disabled={disabled}

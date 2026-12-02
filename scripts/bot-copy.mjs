@@ -35,11 +35,7 @@ const filesUnder = (dir) =>
     entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)],
   )
 
-// These files match 봇 in server bot names, they do not show it as copy.
-const KEEP = ['src/features/chat/utils/usage.ts']
-
-const sources = (app = APP) =>
-  ROOTS.flatMap((root) => filesUnder(join(app, root))).filter((file) => !KEEP.includes(relative(app, file)))
+const sources = (app = APP) => ROOTS.flatMap((root) => filesUnder(join(app, root)))
 
 /** Lines that still say 에이전트 or 봇, as `path:line: text`. */
 export const leftovers = (app = APP) =>

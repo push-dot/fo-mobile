@@ -1,2 +1,3 @@
 export * from './auth-flow'
-export * from './soft-pad'
+export * from './legal'
+export * from './terms'

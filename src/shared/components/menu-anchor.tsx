@@ -3,18 +3,15 @@ import { Fragment } from 'react'
 import { fillMaxSize, selectable } from '@expo/ui/jetpack-compose/modifiers'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { radius, useColors } from '../../theme'
+import { radius, useColors } from '@/theme'
+import { COMPOSE_BOLD, MENU_ICON } from './constants'
 import Icon from './icon'
-import { menuSections, type MenuAction, type MenuSection } from './menu-action'
+import { menuSections } from './menu-action'
 import NativeHost from './native-host'
 import Text from './text'
+import type { MenuAnchorProps } from './types'
 
-const ICON_SIZE = 20
-const CHECK_SIZE = 18
-
-type Props = { actions: MenuAction[] | MenuSection[]; open: boolean; onClose: () => void; children: React.ReactElement }
-
-const MenuAnchor = ({ actions, open, onClose, children }: Props) => {
+const MenuAnchor = ({ actions, open, onClose, children }: MenuAnchorProps) => {
   const c = useColors()
   const sections = menuSections(actions)
   return (
@@ -31,13 +28,7 @@ const MenuAnchor = ({ actions, open, onClose, children }: Props) => {
                 {si > 0 ? <HorizontalDivider color={c.line} /> : null}
                 {s.title ? (
                   <RNHostView matchContents>
-                    <Text
-                      v="c2"
-                      weight="700"
-                      color="t3"
-                      accessibilityRole="header"
-                      style={styles.title}
-                    >
+                    <Text v="c2" weight="700" color="t3" accessibilityRole="header" style={styles.title}>
                       {s.title}
                     </Text>
                   </RNHostView>
@@ -58,9 +49,9 @@ const MenuAnchor = ({ actions, open, onClose, children }: Props) => {
                           <DropdownMenuItem.LeadingIcon>
                             <RNHostView matchContents>
                               {a.icon ? (
-                                <Icon name={a.icon} size={ICON_SIZE} color={ink} />
+                                <Icon name={a.icon} size={MENU_ICON.icon} color={ink} />
                               ) : a.selected ? (
-                                <Icon name="check" size={CHECK_SIZE} color="t1" />
+                                <Icon name="check" size={MENU_ICON.check} color="t1" />
                               ) : (
                                 <View style={styles.checkSpace} />
                               )}
@@ -68,12 +59,12 @@ const MenuAnchor = ({ actions, open, onClose, children }: Props) => {
                           </DropdownMenuItem.LeadingIcon>
                         ) : null}
                         <DropdownMenuItem.Text>
-                          <ComposeText style={trailing && a.selected ? { fontWeight: 'bold' } : undefined}>{a.label}</ComposeText>
+                          <ComposeText style={trailing && a.selected ? COMPOSE_BOLD : undefined}>{a.label}</ComposeText>
                         </DropdownMenuItem.Text>
                         {trailing && a.selected ? (
                           <DropdownMenuItem.TrailingIcon>
                             <RNHostView matchContents>
-                              <Icon name="check" size={CHECK_SIZE} color="acText" />
+                              <Icon name="check" size={MENU_ICON.check} color="acText" />
                             </RNHostView>
                           </DropdownMenuItem.TrailingIcon>
                         ) : null}
@@ -92,7 +83,7 @@ const MenuAnchor = ({ actions, open, onClose, children }: Props) => {
 
 const styles = StyleSheet.create((theme) => ({
   title: { paddingHorizontal: theme.spacing[3], paddingTop: theme.spacing[2], paddingBottom: theme.spacing[1] },
-  checkSpace: { width: CHECK_SIZE, height: CHECK_SIZE },
+  checkSpace: { width: MENU_ICON.check, height: MENU_ICON.check },
 }))
 
 export default MenuAnchor

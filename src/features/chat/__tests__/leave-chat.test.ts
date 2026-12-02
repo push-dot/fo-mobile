@@ -1,8 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { leaveChat } from '../utils/leave-chat'
 
 const router = vi.hoisted(() => ({ canGoBack: vi.fn(), back: vi.fn(), replace: vi.fn() }))
-vi.mock('expo-router', () => ({ router }))
+vi.mock('expo-router', () => ({ router, useLocalSearchParams: vi.fn() }))
+vi.mock('react-native', () => ({ Alert: {}, Keyboard: {}, Platform: {} }))
+vi.mock('@/features/billing', () => ({}))
+vi.mock('@/features/bots', () => ({}))
+vi.mock('@/features/my', () => ({}))
+vi.mock('@/features/auth', () => ({}))
+vi.mock('@/features/consent', () => ({}))
+vi.mock('@/shared/components', () => ({}))
+vi.mock('@/shared/infrastructure', () => ({}))
+vi.mock('@/shared/navigation', () => ({}))
+vi.mock('../api/hooks', () => ({}))
+vi.mock('../api/fetchers', () => ({}))
+vi.mock('../stores', () => ({}))
+
+const hooks = await import('../hooks')
+const leaveChat = hooks.useLeaveChat()
 
 describe('leaveChat', () => {
   beforeEach(() => vi.clearAllMocks())

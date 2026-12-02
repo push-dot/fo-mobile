@@ -1,7 +1,3 @@
-import { spacing } from '../../../theme/tokens'
+import { THREAD_GAPS } from '../constants'
 
-export const BUBBLE_GAP = 18
-const KEYBOARD_GAP = spacing[2]
-const THREAD_GAP = spacing[4]
-
-export const threadBottomGap = (keyboard: number) => (keyboard ? KEYBOARD_GAP : THREAD_GAP)
+export const threadBottomGap = (keyboard: number) => (keyboard ? THREAD_GAPS.keyboard : THREAD_GAPS.idle)

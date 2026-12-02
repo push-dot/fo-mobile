@@ -1,7 +1,5 @@
-import type { BotContract } from '@push/api-client'
 import { BOT_COLORS } from '../constants'
-import type { BotColor, BotId, BotRef } from '../types'
-
+import type { BotColor } from '../types'
 
 export const dateOf = (iso: string): Date | null => {
   const d = new Date(iso)
@@ -15,10 +13,3 @@ export const dayOf = (value: string | null): Date | null => {
 }
 
 export const colorOf = (color: BotColor | null): BotColor => (color !== null && (BOT_COLORS as readonly string[]).includes(color) ? color : 'gray')
-
-export const toBotRef = (ref: BotContract.BotRef): BotRef => ({
-  id: ref.id as BotId,
-  kind: ref.kind,
-  name: ref.displayName,
-  color: ref.kind === 'push' ? null : colorOf(ref.color),
-})

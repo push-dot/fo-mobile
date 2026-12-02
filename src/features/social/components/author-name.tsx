@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Badge, Text, VerifiedBadge } from '../../../shared/components'
-import { COMPANY_BADGE } from '../constants'
-import type { SocialAuthorView } from '../types'
+import { Badge, Text } from '@/shared/components'
+import { VerifiedBadge } from '@/features/verification'
+import { COMPANY_BADGE, AUTHOR_NAME_LAYOUT } from '../constants'
+import type { AuthorNameProps } from '../types'
 
-const AuthorName = ({ author, v, children }: { author: SocialAuthorView; v: 'b2' | 'c1'; children?: ReactNode }) => {
+const AuthorName = ({ author, v, children }: AuthorNameProps) => {
   return (
     <View style={styles.row}>
       <Text v={v} weight="700" numberOfLines={1} style={styles.name}>
@@ -19,7 +19,7 @@ const AuthorName = ({ author, v, children }: { author: SocialAuthorView; v: 'b2'
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: AUTHOR_NAME_LAYOUT.rowGap },
   name: { flexShrink: 1 },
 })
 

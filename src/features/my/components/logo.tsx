@@ -2,13 +2,13 @@ import { brandColor } from '@push/shared'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import { onAccent } from '../../../theme'
+import { onAccent } from '@/theme'
+import { LOGO_RADIUS, LOGO_LAYOUT } from '../constants'
+import type { LogoProps } from '../types'
 
-const LOGO_RADIUS: Record<number, number> = { 44: 14, 48: 15, 56: 16 }
-
-const Logo = ({ name, size = 48, mono }: { name: string; size?: number; mono?: boolean }) => (
+const Logo = ({ name, size = LOGO_LAYOUT.defaultSize, mono }: LogoProps) => (
   <View style={styles.box(size, mono ? undefined : brandColor(name))}>
-    <Text v={size >= 56 ? 'h2' : 'h3'} weight="800" style={mono ? styles.initialMono : styles.initial}>
+    <Text v={size >= LOGO_LAYOUT.textV ? 'h2' : 'h3'} weight="800" style={mono ? styles.initialMono : styles.initial}>
       {[...name][0]}
     </Text>
   </View>

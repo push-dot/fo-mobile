@@ -1,31 +1,20 @@
-import { router } from 'expo-router'
 import { Platform } from 'react-native'
-import { useState } from 'react'
-import { HubFilterSheet, profileQuery, useHubFilterStore, useProfileCount } from '@/features/hub'
-import { IOS_FILTER_ACTION_GAP, Sheet, SHEET_ACTION_GAP, useSheetScrollMax } from '@/shared/components'
+import { HubFilterSheet, useHubFilterDraft } from '@/features/hub'
+import { IOS_SHEET_ACTION_GAP, Sheet, SHEET_ACTION_GAP } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
 
 const HubFilterSheetScreen = () => {
-  const category = useHubFilterStore((s) => s.category)
-  const setSheet = useHubFilterStore((s) => s.setSheet)
-  const [draft, setDraft] = useState(() => useHubFilterStore.getState().sheet)
-  const total = useProfileCount([category, draft], profileQuery(category, draft), true)
-  const sent = useProfileCount(['offers'], { explore: 'offers' }, true)
+  const filter = useHubFilterDraft()
   const bound = useSheetScrollMax()
+  const ios = Platform.OS === 'ios'
   return (
     <Sheet
-      gap={Platform.OS === 'ios' ? 0 : undefined}
-      slimAction={Platform.OS === 'ios'}
-      actionGap={Platform.OS === 'ios' ? IOS_FILTER_ACTION_GAP : SHEET_ACTION_GAP.filter}
+      gap={ios ? 0 : undefined}
+      layout={{ slimAction: ios, actionGap: ios ? IOS_SHEET_ACTION_GAP : SHEET_ACTION_GAP }}
       onLayout={bound.onSheetLayout}
-      action={{
-        label: total === undefined ? '프로필 보기' : `프로필 ${total}개 보기`,
-        onPress: () => {
-          setSheet(draft)
-          router.back()
-        },
-      }}
+      action={{ label: filter.label, onPress: filter.apply }}
     >
-      <HubFilterSheet draft={draft} sent={sent} onChange={setDraft} scroll={{ maxHeight: bound.maxHeight, onLayout: bound.onScrollLayout }} />
+      <HubFilterSheet draft={filter.draft} sent={filter.sent} onChange={filter.setDraft} scroll={{ maxHeight: bound.maxHeight, onLayout: bound.onScrollLayout }} />
     </Sheet>
   )
 }

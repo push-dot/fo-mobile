@@ -1,16 +1,25 @@
-import { router, type Href } from 'expo-router'
+import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
-import type { Profile } from '@push/api-client'
-import { Badge, Icon, Text, VerifiedBadge } from '../../../shared/components'
 import { StyleSheet } from 'react-native-unistyles'
-import { prefetchProfile } from '../api/hooks'
-import { careerLine, statusLabel } from '../utils'
-import Avatar from './avatar'
+import { VerifiedBadge } from '@/features/verification'
+import { Avatar, Badge, Icon, Text } from '@/shared/components'
+import { givenName } from '@/shared/utils'
+import { profilePath } from '@/shared/navigation/routes'
+import { usePrefetchProfile } from '../api/hooks'
+import { PROFILE_AVATAR, PROFILE_ROW_LAYOUT } from '../constants'
+import { careerLine, statusLabel } from '../utils/filters'
+import type { ProfileRowProps } from '../types'
 
-const ProfileRow = ({ p }: { p: Profile }) => {
+const ProfileRow = ({ p }: ProfileRowProps) => {
+  const prefetchProfile = usePrefetchProfile()
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/profiles/${p.userId}` as Href)} onPressIn={() => prefetchProfile(p.userId)} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-      <Avatar name={p.displayName} url={p.avatarUrl} size={52} />
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(profilePath(p.userId))}
+      onPressIn={() => prefetchProfile(p.userId)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <Avatar initial={givenName(p.displayName)} url={p.avatarUrl} size={PROFILE_AVATAR} />
       <View style={styles.body}>
         <View style={styles.nameRow}>
           <Text v="b1" weight="700" numberOfLines={1} style={styles.name}>
@@ -30,18 +39,24 @@ const ProfileRow = ({ p }: { p: Profile }) => {
           </View>
         ) : null}
       </View>
-      <Icon name="chev" size={18} color="t1" />
+      <Icon name="chev" size={PROFILE_ROW_LAYOUT.chevIconSize} color="t1" />
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create((theme) => ({
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: theme.spacing[5], paddingVertical: 14 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: PROFILE_ROW_LAYOUT.rowGap,
+    paddingHorizontal: theme.spacing[5],
+    paddingVertical: PROFILE_ROW_LAYOUT.rowPaddingVertical,
+  },
   rowPressed: { backgroundColor: theme.colors.fill },
   body: { flex: 1, minWidth: 0, gap: theme.spacing[1] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] },
   name: { flexShrink: 1 },
-  company: { flexDirection: 'row', marginTop: 2 },
+  company: { flexDirection: 'row', marginTop: PROFILE_ROW_LAYOUT.companyMarginTop },
 }))
 
 export default ProfileRow

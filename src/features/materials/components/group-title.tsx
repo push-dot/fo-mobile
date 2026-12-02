@@ -1,8 +1,10 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
+import type { GroupTitleProps } from '../types'
+import { GROUP_TITLE_LAYOUT } from '../constants'
 
-const GroupTitle = ({ label, count }: { label: string; count?: number }) => {
+const GroupTitle = ({ label, count }: GroupTitleProps) => {
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={count === undefined ? label : `${label} ${count}`} style={styles.group}>
       <Text v="c1" weight="700" color="t3">
@@ -18,7 +20,7 @@ const GroupTitle = ({ label, count }: { label: string; count?: number }) => {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  group: { flexDirection: 'row', gap: 6, paddingTop: 18, paddingBottom: 6, paddingHorizontal: theme.spacing[5] },
+  group: { flexDirection: 'row', gap: GROUP_TITLE_LAYOUT.groupGap, paddingTop: GROUP_TITLE_LAYOUT.groupPaddingTop, paddingBottom: GROUP_TITLE_LAYOUT.groupPaddingBottom, paddingHorizontal: theme.spacing[5] },
 }))
 
 export default GroupTitle

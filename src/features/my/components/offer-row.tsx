@@ -1,28 +1,24 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { Offer } from '@push/api-client'
 import { Badge, Text, WordClampText } from '@/shared/components'
-import { counterpart, OFFER_ARCHIVED_BADGE, offerBadge, personLine, timeAgo } from '../utils'
+import { timeAgo } from '@/shared/utils'
+import { OFFER_ARCHIVED_BADGE, OFFER_ROW_COPY, OFFER_ROW_LAYOUT } from '../constants'
+import type { OfferRowProps } from '../types'
+import { counterpart, offerBadge, offerRowPath, personLine } from '../utils'
 import Avatar from './avatar'
 import Logo from './logo'
 import Row from './row'
 
-type Box = 'received' | 'sent'
-
-const OfferRow = ({ o, box, archived }: { o: Offer; box: Box; archived?: boolean }) => {
+const OfferRow = ({ o, box, archived }: OfferRowProps) => {
   const who = counterpart(o, box)
   const unread = !archived && box === 'received' && !o.readAt
-  const badge = archived
-    ? { label: OFFER_ARCHIVED_BADGE, solid: false }
-    : offerBadge(o, box)
+  const badge = archived ? { label: OFFER_ARCHIVED_BADGE, solid: false } : offerBadge(o, box)
   return (
     <Row
       top
-      label={`${who.displayName}, ${badge.label}${unread ? ', 안 읽음' : ''}`}
-      onPress={() =>
-        router.push(`/offers/${o.id}${o.status === 'ACCEPTED' ? '/messages' : ''}?box=${box}`)
-      }
+      label={`${who.displayName}, ${badge.label}${unread ? `, ${OFFER_ROW_COPY.unread}` : ''}`}
+      onPress={() => router.push(offerRowPath(o, box))}
     >
       {who.kind === 'COMPANY' ? (
         <Logo name={who.companyName ?? who.displayName} mono />
@@ -36,7 +32,7 @@ const OfferRow = ({ o, box, archived }: { o: Offer; box: Box; archived?: boolean
           </Text>
           <Badge label={badge.label} solid={badge.solid} />
           <Text v="c2" color="t3" style={styles.time}>
-            {timeAgo(o.createdAt)}
+            {timeAgo(o.createdAt, new Date())}
           </Text>
         </View>
         {personLine(who) ? (
@@ -44,7 +40,7 @@ const OfferRow = ({ o, box, archived }: { o: Offer; box: Box; archived?: boolean
             {personLine(who)}
           </Text>
         ) : null}
-        <WordClampText ellipsis="line" v="b2" weight={unread ? '600' : '400'} color={unread ? 't1' : 't2'} lines={2}>
+        <WordClampText ellipsis="line" v="b2" weight={unread ? '600' : '400'} color={unread ? 't1' : 't2'} lines={OFFER_ROW_LAYOUT.wordClampTextLines}>
           {o.message}
         </WordClampText>
       </View>
@@ -60,7 +56,7 @@ const styles = StyleSheet.create((theme) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] },
   name: { flexShrink: 1 },
   time: { marginLeft: 'auto' },
-  dot: { width: 8, height: 8, borderRadius: theme.radius.pill, backgroundColor: theme.colors.ac },
+  dot: { width: OFFER_ROW_LAYOUT.dotWidth, height: OFFER_ROW_LAYOUT.dotHeight, borderRadius: theme.radius.pill, backgroundColor: theme.colors.ac },
 }))
 
 export default OfferRow

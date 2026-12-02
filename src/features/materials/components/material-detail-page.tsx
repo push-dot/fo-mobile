@@ -1,37 +1,22 @@
-import { router } from 'expo-router'
 import { Platform, View } from 'react-native'
-import { Button, PM8, PM8_MDET_HEAD, PM8_SLIM_ACTION, pm8SecondaryFill, Sheet, SheetScroll, Spinner, Text, useSheetScrollMax } from '@/shared/components'
-import { openUrl } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
+import { Button, SHEET_LAYOUT, SHEET_SLIM_ACTION, sheetSecondaryFill, Sheet, SheetScroll, Spinner, Text } from '@/shared/components'
+import { useSheetScrollMax } from '@/shared/hooks/use-sheet-scroll-max'
 import { useThemeMode } from '@/theme'
 import { useMaterialDetail } from '../api/hooks'
-import { LOAD_ERROR, OPEN_LABEL, SEND_LABEL } from '../constants'
-import type { Material, MaterialKind } from '../types'
-import { detailFacts, detailTitle, sendContextOf } from '../utils/material-view'
+import { LOAD_ERROR, OPEN_LABEL, PM8_MDET_HEAD, SEND_LABEL } from '../constants'
+import { useOpenMaterial, useSendFromDetail } from '../hooks'
+import type { MaterialDetailPageProps } from '../types'
+import { detailFacts, detailTitle } from '../utils/material-view'
 import MaterialFacts from './material-facts'
-import { useInMaterialsModal } from './in-materials-modal'
-import { sendMaterial } from './send-material'
 
-const SLIM = { flex: 1, ...PM8_SLIM_ACTION } as const
-
-const KINDS: readonly MaterialKind[] = ['file', 'document', 'posting', 'link']
-export const isMaterialKind = (value: string | undefined): value is MaterialKind =>
-  KINDS.includes(value as MaterialKind)
-
-const open = (m: Material, inModal: boolean) => {
-  if (m.kind === 'link') return void openUrl(m.url)
-  router.dismiss(inModal ? 2 : 1)
-  if (m.kind === 'posting') router.push(`/postings/${m.id}`)
-  else if (m.kind === 'document') router.push(`/docs/push/${m.id}`)
-  else router.push(`/docs/${m.id}`)
-}
-
-const MaterialDetailPage = ({ kind, id, forBot }: { kind: MaterialKind; id: string; forBot?: string }) => {
+const MaterialDetailPage = ({ kind, id, forBot }: MaterialDetailPageProps) => {
   const detail = useMaterialDetail(kind, id)
   const now = new Date()
   const bound = useSheetScrollMax()
-  const inModal = useInMaterialsModal()
-  const secondaryFill = pm8SecondaryFill(Platform.OS === 'ios', useThemeMode() === 'dark')
+  const open = useOpenMaterial()
+  const send = useSendFromDetail(forBot)
+  const secondaryFill = sheetSecondaryFill(Platform.OS === 'ios', useThemeMode() === 'dark')
 
   const m = detail.data?.material
   if (!m) {
@@ -53,14 +38,8 @@ const MaterialDetailPage = ({ kind, id, forBot }: { kind: MaterialKind; id: stri
     )
   }
 
-  const context = sendContextOf(forBot)
-  const send = () => {
-    if (context.from === 'home') router.back()
-    sendMaterial(context, m)
-  }
-
   return (
-    <Sheet gap={PM8.gap} topGap={PM8.topGap} bottomExtra={PM8.bottomExtra} slimAction onLayout={bound.onSheetLayout}>
+    <Sheet gap={SHEET_LAYOUT.gap} layout={{ topGap: SHEET_LAYOUT.topGap, bottomExtra: SHEET_LAYOUT.bottomExtra, slimAction: true }} onLayout={bound.onSheetLayout}>
       <View style={styles.head}>
         <Text v="h3" weight="600" accessibilityRole="header" style={styles.title}>
           {detailTitle(m)}
@@ -70,8 +49,8 @@ const MaterialDetailPage = ({ kind, id, forBot }: { kind: MaterialKind; id: stri
         <MaterialFacts facts={detailFacts(m, detail.data?.usedBy ?? [], now)} />
       </SheetScroll>
       <View style={styles.buttons}>
-        <Button label={OPEN_LABEL[m.kind]} variant="secondary" onPress={() => open(m, inModal)} style={[SLIM, secondaryFill ? styles.fill(secondaryFill) : null]} />
-        <Button label={SEND_LABEL} onPress={send} style={SLIM} />
+        <Button label={OPEN_LABEL[m.kind]} variant="secondary" onPress={() => open(m)} style={[styles.slim, secondaryFill ? styles.fill(secondaryFill) : null]} />
+        <Button label={SEND_LABEL} onPress={() => send(m)} style={styles.slim} />
       </View>
     </Sheet>
   )
@@ -83,7 +62,8 @@ const styles = StyleSheet.create((theme) => ({
   head: { minHeight: PM8_MDET_HEAD.minHeight, justifyContent: 'center' },
   title: { textAlign: 'center' },
   scroll: (maxHeight: number) => ({ maxHeight }),
-  buttons: { flexDirection: 'row', gap: theme.spacing[2], marginTop: PM8.buttonsTop },
+  buttons: { flexDirection: 'row', gap: theme.spacing[2], marginTop: SHEET_LAYOUT.buttonsTop },
+  slim: { flex: 1, ...SHEET_SLIM_ACTION },
   fill: (backgroundColor: string) => ({ backgroundColor }),
 }))
 

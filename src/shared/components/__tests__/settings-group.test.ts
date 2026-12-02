@@ -1,10 +1,11 @@
 import { createElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { findAll } from './native-stubs'
+import { TEST_COPY } from './constants'
 
 vi.mock('react-native', () => ({ View: 'View' }))
-vi.mock('../../../theme', async () => {
-  const tokens = await import('../../../theme/tokens')
+vi.mock('@/theme', async () => {
+  const tokens = await import('@/theme/tokens')
   return { radius: tokens.radius, spacing: tokens.spacing, useColors: () => ({ bg2: '#bg2', line: '#line' }) }
 })
 vi.mock('../text', () => ({ default: 'Text' }))
@@ -22,7 +23,7 @@ describe('SettingsGroup', () => {
   })
 
   it('sets the note at the 17pt board line height', () => {
-    const tree = SettingsGroup({ note: '메모', children: row('a') })
+    const tree = SettingsGroup({ note: TEST_COPY.memo, children: row('a') })
     expect(findAll(tree, 'Text')[0]?.props.style).toMatchObject({ lineHeight: 17 })
   })
 })

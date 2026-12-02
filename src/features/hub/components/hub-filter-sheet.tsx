@@ -1,64 +1,53 @@
-import { Platform, Pressable, View, type LayoutChangeEvent } from 'react-native'
-import { Chip, FilterSheetNav, SheetScroll, Text } from '../../../shared/components'
+import { Platform, Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { hitSlopTo, type } from '../../../theme'
-import { CAREER_STATUSES } from '../constants'
-import { EMPTY_SHEET, TENURE_CHIPS, tenureChipOn, toggle, toggleTenureChip, type Explore, type SheetFilters } from '../utils'
-import HubFilterGroup from './hub-filter-group'
+import { Chip, FilterGroup, FilterSheetNav, SheetScroll, Text } from '@/shared/components'
+import { toggle } from '@/shared/utils'
+import { CAREER_STATUSES, EMPTY_SHEET, EXPLORE_CHIPS, FILTER_GROUPS, FILTER_LABEL, RESET_HIT, RESET_LABEL, TENURE_CHIPS, HUB_FILTER_SHEET_LAYOUT } from '../constants'
+import type { HubFilterSheetProps } from '../types'
+import { exploreLabel, tenureChipOn, toggleExplore, toggleTenureChip } from '../utils/filters'
 
-type Props = {
-  draft: SheetFilters
-  sent: number | undefined
-  onChange: (sheet: SheetFilters) => void
-  scroll: { maxHeight: number; onLayout: (e: LayoutChangeEvent) => void }
-}
-
-const exploreChip = (draft: SheetFilters, key: Explore, label: string, onChange: (sheet: SheetFilters) => void) => (
-  <Chip sheet key={key} label={label} check on={draft.explore === key} onPress={() => onChange({ ...draft, explore: draft.explore === key ? null : key })} />
-)
-
-const HubFilterSheet = ({ draft, sent, onChange, scroll }: Props) => {
+const HubFilterSheet = ({ draft, sent, onChange, scroll }: HubFilterSheetProps) => {
   const ios = Platform.OS === 'ios'
   const reset = () => onChange(EMPTY_SHEET)
   return (
     <View style={ios ? styles.tight : styles.gap}>
       {ios ? (
-        <FilterSheetNav title="필터" onReset={reset} />
+        <FilterSheetNav title={FILTER_LABEL} onReset={reset} />
       ) : (
         <View style={styles.header}>
           <Text v="h2" accessibilityRole="header">
-            필터
+            {FILTER_LABEL}
           </Text>
-          <Pressable accessibilityRole="button" onPress={reset} hitSlop={{ ...hitSlopTo(type.c1.lineHeight), left: 12, right: 12 }}>
+          <Pressable accessibilityRole="button" onPress={reset} hitSlop={RESET_HIT}>
             <Text v="c1" color="ac">
-              초기화
+              {RESET_LABEL}
             </Text>
           </Pressable>
         </View>
       )}
       <SheetScroll style={styles.scroll(scroll.maxHeight)} onLayout={scroll.onLayout} contentContainerStyle={ios ? styles.tight : styles.gap}>
-        <HubFilterGroup title="재직 기간">
+        <FilterGroup caption title={FILTER_GROUPS.tenure}>
           {TENURE_CHIPS.map((t) => (
             <Chip sheet key={t.label} label={t.label} check on={tenureChipOn(draft.tenure, t)} onPress={() => onChange({ ...draft, tenure: toggleTenureChip(draft.tenure, t) })} />
           ))}
-        </HubFilterGroup>
-        <HubFilterGroup title="커리어 상태">
+        </FilterGroup>
+        <FilterGroup caption title={FILTER_GROUPS.status}>
           {CAREER_STATUSES.map((s) => (
             <Chip sheet key={s.key} label={s.label} check on={draft.status.includes(s.key)} onPress={() => onChange({ ...draft, status: toggle(draft.status, s.key) })} />
           ))}
-        </HubFilterGroup>
-        <HubFilterGroup title="탐색">
-          {exploreChip(draft, 'recommended', '추천', onChange)}
-          {exploreChip(draft, 'received', '제안', onChange)}
-          {exploreChip(draft, 'offers', `보낸 제안${sent === undefined ? '' : ` ${sent}`}`, onChange)}
-        </HubFilterGroup>
+        </FilterGroup>
+        <FilterGroup caption title={FILTER_GROUPS.explore}>
+          {EXPLORE_CHIPS.map((x) => (
+            <Chip sheet key={x.key} label={exploreLabel(x.key, x.label, sent)} check on={draft.explore === x.key} onPress={() => onChange(toggleExplore(draft, x.key))} />
+          ))}
+        </FilterGroup>
       </SheetScroll>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  gap: { gap: 14 },
+  gap: { gap: HUB_FILTER_SHEET_LAYOUT.gapGap },
   tight: { gap: 0 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scroll: (maxHeight: number) => ({ maxHeight }),

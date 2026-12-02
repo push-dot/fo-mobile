@@ -1,3 +1,5 @@
 import { lazyTab } from '@/shared/navigation'
 
-export default lazyTab(() => import('@/screens/social/social-screen'))
+const SocialTab = lazyTab(() => import('@/screens/social/social-screen'))
+
+export default SocialTab

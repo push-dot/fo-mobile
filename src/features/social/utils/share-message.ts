@@ -1,6 +1,7 @@
-import { WEB_BASE_URL } from '../../../shared/infrastructure/config'
 import type { Post } from '@push/api-client'
+import { postPath } from '@/shared/navigation/routes'
 
-export const postUrl = (id: string) => `${WEB_BASE_URL}/posts/${id}`
+export const postUrl = (webBaseUrl: string, id: string) => `${webBaseUrl}${postPath(id)}`
 
-export const postShareMessage = (id: string, post?: Pick<Post, 'title'>) => `${post ? `${post.title}\n` : ''}${postUrl(id)}`
+export const postShareMessage = (webBaseUrl: string, id: string, post?: Pick<Post, 'title'>) =>
+  `${post ? `${post.title}\n` : ''}${postUrl(webBaseUrl, id)}`

@@ -1,8 +1,6 @@
-import type { MascotColor } from '../../../theme/mascot'
 import { lineFromWorking } from '../utils/status-line'
 import StatusLine from './status-line'
-
-type StatusRowProps = { verbs: string[]; startedAt: number; color?: MascotColor }
+import type { StatusRowProps } from '../types'
 
 const StatusRow = ({ verbs, startedAt, color }: StatusRowProps) => <StatusLine line={lineFromWorking(verbs, new Date(startedAt))} color={color} />
 

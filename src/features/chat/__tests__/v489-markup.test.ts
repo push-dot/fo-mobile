@@ -12,7 +12,7 @@ describe('v489 boards', () => {
   })
 
   it('draws the choice rows through pm8Row and the review card 4 under its header (.pm-b)', () => {
-    expect(read('../../../screens/choice/choice-sheet-screen.tsx')).toContain('...pm8Row(mark)')
-    expect(read('../../../screens/chat/review-screen.tsx')).toMatch(/marginHorizontal: theme\.spacing\[4\],\s+marginTop: theme\.spacing\[1\],\s+paddingTop: theme\.spacing\[5\]/)
+    expect(read('../../../screens/choice/choice-row.tsx')).toContain('...pm8Row(mark)')
+    expect(read('../components/review/review-sheet.tsx')).toMatch(/marginHorizontal: theme\.spacing\[4\],\s+marginTop: theme\.spacing\[1\],\s+paddingTop: theme\.spacing\[5\]/)
   })
 })

@@ -1,18 +1,13 @@
-import type { ComponentProps, ReactNode } from 'react'
 import { Platform, View } from 'react-native'
-import type { NativeStackHeaderItem } from 'expo-router'
 import { useHeaderHeight } from 'expo-router/react-navigation'
 import { StyleSheet } from 'react-native-unistyles'
-import { spacing } from '../../theme'
-import GlassButton, { type GlassAction } from './glass-button'
+import { spacing } from '@/theme'
+import GlassButton from './glass-button'
 import NativeTopBar from './native-top-bar'
 import TopBar from './top-bar'
+import type { ScreenBarProps } from './types'
 
-type ScreenBarScroll = {
-  topInset: number
-}
-
-const ScreenBar = ({ bar: { actions, items, ...bar }, children }: { bar: ComponentProps<typeof TopBar> & { actions?: GlassAction[]; items?: NativeStackHeaderItem[] }; children: (scroll: ScreenBarScroll) => ReactNode }) => {
+const ScreenBar = ({ bar: { actions, items, ...bar }, children }: ScreenBarProps) => {
   const header = useHeaderHeight()
   if (Platform.OS !== 'ios')
     return (
@@ -32,7 +27,5 @@ const ScreenBar = ({ bar: { actions, items, ...bar }, children }: { bar: Compone
 const styles = StyleSheet.create({
   screen: { flex: 1 },
 })
-
-export type { ScreenBarScroll }
 
 export default ScreenBar

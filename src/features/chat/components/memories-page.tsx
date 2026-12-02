@@ -1,42 +1,15 @@
-import type { UserMemory } from '@push/api-client'
-import { router } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { askConfirm, Button, GlassButton, SettingsGroup, StatusNote, Text, TextField } from '@/shared/components'
-import { useClearMemories, useMemories, useRemoveMemory, useUpdateMemory } from '@/features/my'
-import { ago } from '../utils/ago'
-import { MEMORIES_COPY, MEMORY_MAX, memoryDraft } from '../utils/memories'
+import { Button, SettingsGroup, StatusNote } from '@/shared/components'
+import { askConfirm } from '@/shared/dialogs/alert'
+import { useClearMemories, useMemories } from '@/features/my'
+import { MEMORIES_COPY } from '../constants'
+import BackButton from './back-button'
+import MemoryEditor from './memories/memory-editor'
+import MemoryRow from './memories/memory-row'
 import Note from './note'
 import PageModal from './page-modal'
-
-const back = [{ icon: 'back', label: '뒤로', onPress: () => router.back() }] as const
-
-const MemoryEditor = ({ memory, onDone }: { memory: UserMemory; onDone: () => void }) => {
-  const [text, setText] = useState(memory.text)
-  const update = useUpdateMemory()
-  const remove = useRemoveMemory()
-  const next = memoryDraft(text, memory.text)
-  const save = () => {
-    if (!next) return
-    update.mutate({ id: memory.id, text: next })
-    onDone()
-  }
-  const drop = () => {
-    remove.mutate(memory.id)
-    onDone()
-  }
-  return (
-    <View style={styles.editor}>
-      <TextField value={text} onChangeText={setText} multiline max={MEMORY_MAX} autoFocus accessibilityLabel={MEMORIES_COPY.title} />
-      <View style={styles.actions}>
-        <Button label={MEMORIES_COPY.remove} size="sm" variant="secondary" onPress={drop} style={styles.remove} />
-        <Button label={MEMORIES_COPY.cancel} size="sm" variant="secondary" onPress={onDone} />
-        <Button label={MEMORIES_COPY.save} size="sm" onPress={save} disabled={!next} />
-      </View>
-    </View>
-  )
-}
 
 const MemoriesPage = () => {
   const { data, isPending, refetch } = useMemories()
@@ -54,7 +27,7 @@ const MemoriesPage = () => {
       },
     })
   return (
-    <PageModal title={MEMORIES_COPY.title} tight left={<GlassButton actions={[...back]} />}>
+    <PageModal title={MEMORIES_COPY.title} tight left={<BackButton />}>
       {isPending ? (
         <ActivityIndicator style={styles.spinner} />
       ) : !data ? (
@@ -63,19 +36,14 @@ const MemoriesPage = () => {
         <StatusNote lines={[MEMORIES_COPY.emptyTitle, MEMORIES_COPY.emptyBody]} anchored />
       ) : (
         <>
-          <Note style={styles.intro}>{MEMORIES_COPY.intro}</Note>
+          <Note spaced>{MEMORIES_COPY.intro}</Note>
           <View style={styles.group}>
             <SettingsGroup note={MEMORIES_COPY.editHint}>
               {data.map((m) =>
                 editing === m.id ? (
                   <MemoryEditor key={m.id} memory={m} onDone={() => setEditing(null)} />
                 ) : (
-                  <Pressable key={m.id} accessibilityRole="button" accessibilityHint={MEMORIES_COPY.editHint} onPress={() => setEditing(m.id)} style={styles.row}>
-                    <Text v="b1">{m.text}</Text>
-                    <Text v="c1" color="t3">
-                      {ago(m.updatedAt)}
-                    </Text>
-                  </Pressable>
+                  <MemoryRow key={m.id} memory={m} onPress={() => setEditing(m.id)} />
                 ),
               )}
             </SettingsGroup>
@@ -91,12 +59,7 @@ const MemoriesPage = () => {
 
 const styles = StyleSheet.create((theme) => ({
   spinner: { marginTop: theme.spacing[6] },
-  intro: { paddingTop: theme.spacing[2], paddingBottom: theme.spacing[3] },
   group: { paddingHorizontal: theme.spacing[5] },
-  row: { minHeight: 56, paddingVertical: theme.spacing[3], gap: theme.spacing[1], justifyContent: 'center' },
-  editor: { paddingVertical: theme.spacing[3], gap: theme.spacing[2] },
-  actions: { flexDirection: 'row', gap: theme.spacing[2] },
-  remove: { marginRight: 'auto' },
   action: { paddingHorizontal: theme.spacing[5], paddingTop: theme.spacing[4] },
 }))
 

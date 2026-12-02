@@ -1,29 +1,16 @@
 import { Redirect, router } from 'expo-router'
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native'
 import { monthDay } from '@push/shared'
-import {
-  Avatar,
-  clock,
-  counterpart,
-  Logo,
-  OFFER_DECLINE,
-  OFFER_MENU_COPY,
-  OfferPostingCard,
-  offerBadge,
-  personLine,
-  RETRY_LABEL,
-  useOffer,
-  useOfferDecision,
-  useOfferMenu,
-  useViewerBox,
-} from '@/features/my'
-import { openPostingBot } from '@/features/bots'
+import { Avatar, clock, counterpart, Logo, OFFER_AVATAR, OFFER_DECLINE, OFFER_DETAIL_COPY, OFFER_FAILED, offerDeclineBody, offerMessagesPath, offerOpensThread, offerPendingReply, offerReplyPath, OfferPostingCard, offerBadge, personLine, RETRY_LABEL, useOffer, useOfferDecision, useOfferMenu, useViewerBox } from '@/features/my'
+import { useOpenPostingBot } from '@/features/bots'
 import { CtaBar, Badge, Button, Chip, Icon, Skeleton, StatusNote, Text, HeaderSpacer, NativeTopBar } from '@/shared/components'
 import { StyleSheet } from 'react-native-unistyles'
+import { profilePath } from '@/shared/navigation/routes'
+import type { OfferDetailScreenProps } from './types'
+import { OFFER_DETAIL_SCREEN_LAYOUT, ACTION_ICON } from './constants'
 
-type Box = 'received' | 'sent'
-
-const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: Box }) => {
+const OfferDetailScreen = ({ id, box: hint = 'received' }: OfferDetailScreenProps) => {
+  const openPostingBot = useOpenPostingBot()
   const { data: o, isLoading, isError, refetch } = useOffer(id)
   const box = useViewerBox(o, hint)
   const { decline } = useOfferDecision(id, '', () => undefined)
@@ -36,12 +23,12 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
         {isLoading ? (
           <View style={styles.loading}>
             <HeaderSpacer />
-            <Skeleton width="60%" height={24} />
-            <Skeleton width="100%" height={96} />
+            <Skeleton width="60%" height={OFFER_DETAIL_SCREEN_LAYOUT.skeletonHeight} />
+            <Skeleton width="100%" height={OFFER_DETAIL_SCREEN_LAYOUT.skeletonHeight2} />
           </View>
         ) : isError ? (
           <StatusNote
-            lines={[OFFER_MENU_COPY.failed]}
+            lines={[OFFER_FAILED]}
             action={{ label: RETRY_LABEL, onPress: () => void refetch() }}
             anchored
           />
@@ -50,18 +37,18 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
     )
   }
 
-  if (o.status === 'ACCEPTED') return <Redirect href={`/offers/${o.id}/messages?box=${box}`} />
+  if (offerOpensThread(o)) return <Redirect href={offerMessagesPath(o.id, box)} />
 
   const who = counterpart(o, box)
   const badge = offerBadge(o, box)
-  const pending = box === 'received' && (o.status === 'SENT' || o.status === 'READ')
+  const pending = offerPendingReply(o, box)
   const p = o.posting
 
   return (
     <View style={styles.root}>
       <NativeTopBar
         onBack={() => router.back()}
-        actions={menu ? [{ icon: 'more', label: '더 보기', menu }] : undefined}
+        actions={menu ? [{ icon: ACTION_ICON.more, label: OFFER_DETAIL_COPY.more, menu }] : undefined}
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -70,9 +57,9 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
       >
         <View style={styles.head}>
           {who.kind === 'COMPANY' ? (
-            <Logo name={who.companyName ?? who.displayName} size={56} mono />
+            <Logo name={who.companyName ?? who.displayName} size={OFFER_AVATAR} mono />
           ) : (
-            <Avatar name={who.displayName} url={who.avatarUrl} size={56} />
+            <Avatar name={who.displayName} url={who.avatarUrl} size={OFFER_AVATAR} />
           )}
           <View style={styles.headText}>
             <View style={styles.nameRow}>
@@ -89,7 +76,7 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
           </View>
         </View>
         <View style={styles.profileChip}>
-          <Chip label="허브 프로필 보기" icon="user" chevron onPress={() => router.push(`/profiles/${who.id}`)} />
+          <Chip label={OFFER_DETAIL_COPY.hubProfile} icon="user" trail="chev" onPress={() => router.push(profilePath(who.id))} />
         </View>
         <View style={styles.message}>
           <Text v="b1" style={styles.messageText}>
@@ -97,7 +84,7 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
           </Text>
         </View>
         <Text v="c1" color="t3" style={styles.meta}>
-          {monthDay(o.createdAt)} {clock(o.createdAt)} · {box === 'received' ? '받음' : '보냄'}
+          {monthDay(o.createdAt)} {clock(o.createdAt)} · {box === 'received' ? OFFER_DETAIL_COPY.received : OFFER_DETAIL_COPY.sent}
         </Text>
 
         {p ? <OfferPostingCard posting={p} /> : null}
@@ -109,9 +96,9 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
             style={styles.bot}
           >
             <Text v="b2" weight="700" style={styles.flex}>
-              Bot한테 이 공고 보내기
+              {OFFER_DETAIL_COPY.sendToBot}
             </Text>
-            <Icon name="chev" size={18} color="t3" />
+            <Icon name="chev" size={OFFER_DETAIL_SCREEN_LAYOUT.chevIconSize} color="t3" />
           </Pressable>
         ) : null}
       </ScrollView>
@@ -119,18 +106,18 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
       {pending ? (
         <CtaBar>
           <Button
-            label="거절"
+            label={OFFER_DECLINE}
             variant="secondary"
             disabled={decline.isPending}
             style={styles.decline}
             onPress={() =>
-              Alert.alert('이 제안을 거절할까요?', `${o.sender.displayName} 님에게 이번 제안은 정중히 거절한다고 전해요.`, [
-                { text: '취소', style: 'cancel' },
+              Alert.alert(OFFER_DETAIL_COPY.declineTitle, offerDeclineBody(o.sender.displayName), [
+                { text: OFFER_DETAIL_COPY.cancel, style: 'cancel' },
                 { text: OFFER_DECLINE, style: 'destructive', onPress: () => decline.mutate() },
               ])
             }
           />
-          <Button label="수락하고 답장하기" onPress={() => router.push(`/offers/${o.id}/reply`)} style={styles.flex} />
+          <Button label={OFFER_DETAIL_COPY.acceptReply} onPress={() => router.push(offerReplyPath(o.id))} style={styles.flex} />
         </CtaBar>
       ) : null}
     </View>
@@ -140,14 +127,14 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: { id: string; box?: B
 const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.bg },
   loading: { gap: theme.spacing[4], padding: theme.spacing[5] },
-  content: { gap: theme.spacing[5], paddingTop: theme.spacing[1], paddingHorizontal: theme.spacing[5], paddingBottom: 120 },
+  content: { gap: theme.spacing[5], paddingTop: theme.spacing[1], paddingHorizontal: theme.spacing[5], paddingBottom: OFFER_DETAIL_SCREEN_LAYOUT.contentPaddingBottom },
   head: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[4] },
   headText: { flex: 1, minWidth: 0, gap: theme.spacing[1] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] },
   name: { flexShrink: 1 },
   profileChip: { alignSelf: 'flex-start' },
   message: { borderRadius: theme.radius.card, backgroundColor: theme.colors.bg2, paddingVertical: theme.spacing[4], paddingHorizontal: theme.spacing[5] },
-  messageText: { lineHeight: 25 },
+  messageText: { lineHeight: OFFER_DETAIL_SCREEN_LAYOUT.messageTextLineHeight },
   meta: { marginTop: -theme.spacing[2] },
   bot: {
     paddingVertical: theme.spacing[4],

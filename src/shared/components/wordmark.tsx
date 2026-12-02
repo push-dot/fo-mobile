@@ -1,13 +1,13 @@
 import { StyleSheet } from 'react-native-unistyles'
+import { WORDMARK } from './constants'
 import Text from './text'
+import type { WordmarkProps } from './types'
 
-const TRACK_EM = -0.04
-const BOARD_DROP = 2.7
-const BOARD_SIZE = 24
+const { trackEm: TRACK_EM, boardDrop: BOARD_DROP, boardSize: BOARD_SIZE } = WORDMARK
 
-const lineHeightOf = (size: number) => (size === BOARD_SIZE ? 28 : Math.round((size * 7) / 6))
+const lineHeightOf = (size: number) => (size === BOARD_SIZE ? WORDMARK.boardLineHeight : Math.round((size * WORDMARK.lineNum) / WORDMARK.lineDen))
 
-const Wordmark = ({ size = BOARD_SIZE }: { size?: number }) => (
+const Wordmark = ({ size = BOARD_SIZE }: WordmarkProps) => (
   <Text v="h1" style={styles.word(size)}>
     Push<Text v="h1" style={styles.dot(size)}>.</Text>
   </Text>

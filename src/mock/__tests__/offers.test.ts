@@ -1,4 +1,6 @@
 import { expect, it, vi } from 'vitest'
+import { TEST_COPY } from './constants'
+import type { TestOfferRow } from './types'
 
 it('opens the accepted o1 thread with the typed reply, then the board reply', async () => {
   vi.useFakeTimers()
@@ -12,7 +14,7 @@ it('opens the accepted o1 thread with the typed reply, then the board reply', as
   await accept
   vi.useRealTimers()
   const { data } = (await (await mockFetch('http://x/api/v1/me/offers/o1/messages')).json()) as { data: { body: string }[] }
-  expect(data.map((m) => m.body)).toEqual(['Thanks, lets talk', '목요일 저녁 7시, 강남역 근처 어떠세요?'])
+  expect(data.map((m) => m.body)).toEqual(['Thanks, lets talk', TEST_COPY.o1Reply])
 })
 
 it('leaves the accepted o1 thread empty when no reply was typed', async () => {
@@ -39,9 +41,9 @@ it('shows o1 as a thread opener with the aliased Android reply once accepted, af
   await vi.runAllTimersAsync()
   await accept
   vi.useRealTimers()
-  expect((await get()).message).toMatch(/30분 정도 커피챗 어떠세요\?$/)
+  expect((await get()).message.endsWith(TEST_COPY.o1Accepted)).toBe(true)
   const { data } = (await (await mockFetch('http://x/api/v1/me/offers/o1/messages')).json()) as { data: { body: string }[] }
-  expect(data[0]!.body).toMatch(/^제안 감사해요, 지현 님!/)
+  expect(data[0]!.body).toMatch(new RegExp(`^${TEST_COPY.o1Alias}`))
 })
 
 it('archives and blocks like push-be: gone from the default list, archived=1 lists the archived, unarchive brings it back', async () => {
@@ -63,7 +65,7 @@ it('archives and blocks like push-be: gone from the default list, archived=1 lis
   expect((await call('me/blocks', 'POST', { userId: 'u3' })).status).toBe(204)
   expect(await ids('me/offers?box=received')).not.toContain('o2')
   const blocks = (await (await call('me/blocks')).json()) as { data: { user: { id: string; displayName: string }; createdAt: string }[] }
-  expect(blocks.data.map((b) => b.user)).toContainEqual({ id: 'u3', displayName: '박도윤' })
+  expect(blocks.data.map((b) => b.user)).toContainEqual({ id: 'u3', displayName: TEST_COPY.doyun })
   await call('me/blocks/u3', 'DELETE')
   expect(await ids('me/offers?box=received')).toContain('o2')
 })
@@ -110,8 +112,7 @@ it('makes the session user the recipient of every received offer and the sender 
   vi.resetModules()
   await import('../index')
   const { mockFetch, MOCK_USER_ID } = await import('../server')
-  type Row = { sender: { id: string }; recipient: { id: string } }
-  const list = async (box: string) => ((await (await mockFetch(`http://x/api/v1/me/offers?box=${box}`)).json()) as { data: Row[] }).data
+  const list = async (box: string) => ((await (await mockFetch(`http://x/api/v1/me/offers?box=${box}`)).json()) as { data: TestOfferRow[] }).data
   const me = ((await (await mockFetch('http://x/api/v1/auth/me')).json()) as { data: { id: string } }).data.id
   expect(me).toBe(MOCK_USER_ID)
   expect((await list('received')).every((o) => o.recipient.id === MOCK_USER_ID)).toBe(true)

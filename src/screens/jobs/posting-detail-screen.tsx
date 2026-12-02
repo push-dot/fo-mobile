@@ -1,15 +1,20 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { botPickPath } from '@/features/bots'
-import { postingShareMessage, usePosting, useToggleBookmark } from '@/features/jobs'
-import { Button, CtaBar, DetailWebView, FloatingHeader, NativeTopBar, useFloatingHeader, useNativeTopBarInset, type DetailFrom } from '@/shared/components'
-import { shareMessage } from '@/shared/infrastructure'
 import { StyleSheet } from 'react-native-unistyles'
+import { useAccessToken } from '@/features/auth'
+import { APPLIED_LABEL, APPLY_LABEL, DETAIL_CTA_HEIGHT, SEND_TO_BOT, SHARE_LABEL, bookmarkLabel, postingShareMessage, postingWebPath, usePosting, useToggleBookmark } from '@/features/jobs'
+import { DetailWebView } from '@/features/web-detail'
+import { Button, CtaBar, FloatingHeader, NativeTopBar } from '@/shared/components'
+import { useFloatingHeader } from '@/shared/hooks/use-floating-header'
+import { useNativeTopBarInset } from '@/shared/hooks/use-native-top-bar-inset'
+import { shareMessage, WEB_BASE_URL } from '@/shared/infrastructure'
+import { botPickPath, ROUTES } from '@/shared/navigation/routes'
+import type { PostingDetailScreenProps } from './types'
+import { ACTION_ICON } from './constants'
 
-const CTA_HEIGHT = 14 + 56 + 6
-
-const PostingDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) => {
+const PostingDetailScreen = ({ id, from }: PostingDetailScreenProps) => {
+  const token = useAccessToken()
   const { data: p, dataUpdatedAt } = usePosting(id)
   const toggleBookmark = useToggleBookmark()
   const floating = useFloatingHeader()
@@ -19,30 +24,20 @@ const PostingDetailScreen = ({ id, from }: { id: string; from?: DetailFrom }) =>
 
   return (
     <View style={styles.screen}>
-      <DetailWebView path={`/postings/${encodeURIComponent(id)}`} from={from} seed={p && { data: p, updatedAt: dataUpdatedAt }} inset={{ top: inset + top, bottom: CTA_HEIGHT + bottom }} onScroll={floating.onScroll} />
+      <DetailWebView token={token} path={postingWebPath(id)} from={from} seed={p && { data: p, updatedAt: dataUpdatedAt }} inset={{ top: inset + top, bottom: DETAIL_CTA_HEIGHT + bottom }} onScroll={floating.onScroll} />
       <FloatingHeader scrolled={floating.scrolled} onHeight={onHeight}>
         <NativeTopBar
           transparent
           onBack={() => router.back()}
           actions={[
-            { icon: 'bookmark', label: p?.bookmarked ? '북마크 해제' : '북마크', active: p?.bookmarked, disabled: !p, onPress: () => p && toggleBookmark(p) },
-            { icon: 'share', label: '공유', disabled: !p, onPress: () => p && void shareMessage({ message: postingShareMessage(p.id, p) }) },
+            { icon: ACTION_ICON.bookmark, label: bookmarkLabel(p?.bookmarked), active: p?.bookmarked, disabled: !p, onPress: () => p && toggleBookmark(p) },
+            { icon: ACTION_ICON.share, label: SHARE_LABEL, disabled: !p, onPress: () => p && void shareMessage({ message: postingShareMessage(WEB_BASE_URL, p.id, p) }) },
           ]}
         />
       </FloatingHeader>
       <CtaBar light>
-        <Button
-          label="Bot한테 보내기"
-          variant="secondary"
-          onPress={() => router.push(botPickPath({ kind: 'posting', id }))}
-        />
-        <Button
-          label={p?.applied ? '지원 완료' : '지원하기'}
-          disabled={!p}
-          pending={p?.applied}
-          onPress={() => router.push({ pathname: '/apply', params: { postingId: id } })}
-          style={styles.flex}
-        />
+        <Button label={SEND_TO_BOT} variant="secondary" onPress={() => router.push(botPickPath({ kind: 'posting', id }))} />
+        <Button label={p?.applied ? APPLIED_LABEL : APPLY_LABEL} disabled={!p} pending={p?.applied} onPress={() => router.push({ pathname: ROUTES.apply, params: { postingId: id } })} style={styles.flex} />
       </CtaBar>
     </View>
   )

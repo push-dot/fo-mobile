@@ -1,8 +1,8 @@
 import type { Posting, PostingFilters } from '@push/api-client'
-import { api } from '../../../shared/infrastructure'
+import { api } from '@/shared/infrastructure'
 import { APPLY_DOC_LIMIT, POSTING_PAGE_LIMIT } from '../constants'
-import type { ApplyBody } from '../types'
-import { toQuery, type Filters } from '../utils'
+import type { ApplyBody, Filters, VerifyContactEmailBody, VerifyContactPhoneBody } from '../types'
+import { toQuery } from './schemas'
 
 export const fetchPostingPages = (f: PostingFilters, cursor: string | undefined) =>
   api.postings.list({ ...f, limit: POSTING_PAGE_LIMIT, cursor })
@@ -21,12 +21,14 @@ export const fetchApplyDocs = () => api.sources.list({ limit: APPLY_DOC_LIMIT })
 
 export const fetchPosting = (id: string) => api.postings.get(id)
 
+export const searchPostings = (q: string, limit: number) => api.postings.list({ q, limit })
+
 export const fetchContact = () => api.me.contact()
 
 export const sendContactPhoneCode = (phone: string) => api.auth.phoneSend(phone)
 
-export const verifyContactPhone = (body: { phone: string; code: string; moveDocuments?: boolean }) => api.me.verifyContactPhone(body)
+export const verifyContactPhone = (body: VerifyContactPhoneBody) => api.me.verifyContactPhone(body)
 
 export const sendContactEmailCode = (email: string) => api.me.sendContactEmail(email)
 
-export const verifyContactEmail = (email: string, code: string) => api.me.verifyContactEmail(email, code)
+export const verifyContactEmail = ({ email, code }: VerifyContactEmailBody) => api.me.verifyContactEmail(email, code)

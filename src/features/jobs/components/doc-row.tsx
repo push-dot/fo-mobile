@@ -1,10 +1,11 @@
 import { Pressable, View } from 'react-native'
-import { Text } from '../../../shared/components'
-import { displayName } from '../../../shared/utility/display-name'
+import { Text } from '@/shared/components'
+import { displayName } from '@/shared/utils'
 import { StyleSheet } from 'react-native-unistyles'
-import type { ApplyDoc } from '../types'
+import type { DocRowProps } from '../types'
+import { DOC_ROW_LAYOUT } from '../constants'
 
-const DocRow = ({ doc, on, multi, onPress }: { doc: ApplyDoc; on: boolean; multi?: boolean; onPress: () => void }) => (
+const DocRow = ({ doc, on, multi, onPress }: DocRowProps) => (
   <Pressable accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} onPress={onPress} style={styles.row}>
     <View style={[styles.radio, on ? styles.radioOn : styles.radioOff]} />
     <View style={styles.text}>
@@ -21,10 +22,10 @@ const DocRow = ({ doc, on, multi, onPress }: { doc: ApplyDoc; on: boolean; multi
 )
 
 const styles = StyleSheet.create((theme) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: 56 },
-  radio: { width: 22, height: 22, borderRadius: 11 },
-  radioOn: { borderWidth: 7, borderColor: theme.colors.ac },
-  radioOff: { borderWidth: 2, borderColor: theme.colors.t4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: DOC_ROW_LAYOUT.rowMinHeight },
+  radio: { width: DOC_ROW_LAYOUT.radioWidth, height: DOC_ROW_LAYOUT.radioHeight, borderRadius: DOC_ROW_LAYOUT.radioBorderRadius },
+  radioOn: { borderWidth: DOC_ROW_LAYOUT.radioOnBorderWidth, borderColor: theme.colors.ac },
+  radioOff: { borderWidth: DOC_ROW_LAYOUT.radioOffBorderWidth, borderColor: theme.colors.t4 },
   text: { flex: 1, minWidth: 0 },
 }))
 

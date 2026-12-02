@@ -3,12 +3,13 @@ import { Platform, ScrollView, View } from 'react-native'
 import { SettingsGroup, SettingsRow, Text, TopBar } from '@/shared/components'
 import { companiesTitle, companyNames, useBots } from '@/features/bots'
 import { StyleSheet } from 'react-native-unistyles'
+import { BOT_COMPANIES_SCREEN_LAYOUT } from './constants'
 
 const BotCompaniesScreen = () => {
   const names = companyNames(useBots().data)
   return (
     <View style={styles.screen}>
-      <TopBar circleBack chat={Platform.OS === 'ios'} onBack={() => router.back()} />
+      <TopBar back={{ circle: true }} variant={Platform.OS === 'ios' ? 'tall' : 'default'} onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text v="h2" weight="700" accessibilityRole="header" style={styles.title}>
           {companiesTitle(names.length)}
@@ -26,7 +27,7 @@ const BotCompaniesScreen = () => {
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
   content: { paddingHorizontal: theme.spacing[5], paddingBottom: theme.spacing[6] },
-  title: { fontSize: 22, lineHeight: 30, paddingTop: theme.spacing[2], paddingBottom: theme.spacing[3] },
+  title: { fontSize: BOT_COMPANIES_SCREEN_LAYOUT.titleFontSize, lineHeight: BOT_COMPANIES_SCREEN_LAYOUT.titleLineHeight, paddingTop: theme.spacing[2], paddingBottom: theme.spacing[3] },
 }))
 
 export default BotCompaniesScreen

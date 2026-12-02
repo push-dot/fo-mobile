@@ -11,14 +11,12 @@ export const createTokenBatch = (
     if (text) flush(id, text)
   }
   return {
-    push(id: string, text: string) {
+    push: (id: string, text: string) => {
       pending.set(id, (pending.get(id) ?? '') + text)
       if (armed.has(id)) return
       armed.add(id)
       schedule(() => flushId(id))
     },
-    flushNow(id: string) {
-      flushId(id)
-    },
+    flushNow: (id: string) => flushId(id),
   }
 }

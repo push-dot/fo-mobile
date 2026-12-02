@@ -1,5 +1,6 @@
-import type { ChatEvent, ChatItem, ChatState } from '../types'
-import { answeredPatch, mergeSurface, pausedOn, reopenPatch, runItems, type SurfaceItem } from './surface'
+import type { ChatEvent, ChatItem, ChatState, SurfaceItem } from '../types'
+import { answeredPatch, mergeSurface, pausedOn, reopenPatch, runItems } from './surface'
+import { THINKING_TEXT, TIME_UNIT } from '../constants'
 
 export const emptyChat: ChatState = { items: [], working: null, waiting: null, awaiting: null, queue: [], interrupted: false, runStartedAt: null, runAfter: null }
 
@@ -18,9 +19,9 @@ const patchSurface = (items: ChatItem[], surfaceId: string, patch: (item: Surfac
 export const applyEvent = (s: ChatState, e: ChatEvent): ChatState => {
   switch (e.type) {
     case 'start':
-      return { ...s, runStartedAt: e.at, interrupted: false, waiting: null, awaiting: null, runAfter: s.items.at(-1)?.id ?? null, working: { verbs: ['생각하는 중…'], startedAt: e.at } }
+      return { ...s, runStartedAt: e.at, interrupted: false, waiting: null, awaiting: null, runAfter: s.items.at(-1)?.id ?? null, working: { verbs: [THINKING_TEXT], startedAt: e.at } }
     case 'status':
-      return { ...s, working: { verbs: e.verbs, startedAt: s.working?.startedAt ?? s.runStartedAt ?? Date.now() } }
+      return { ...s, working: { verbs: e.verbs, startedAt: s.working?.startedAt ?? s.runStartedAt ?? e.at ?? 0 } }
     case 'token': {
       const last = s.items[s.items.length - 1]
       if (last?.type === 'agentText' && !last.undo) return { ...s, items: [...s.items.slice(0, -1), { ...last, text: last.text + e.text }] }
@@ -56,7 +57,7 @@ export const applyEvent = (s: ChatState, e: ChatEvent): ChatState => {
       }
     }
     case 'done': {
-      const seconds = s.runStartedAt === null ? 0 : Math.max(1, Math.round((e.at - s.runStartedAt) / 1000))
+      const seconds = s.runStartedAt === null ? 0 : Math.max(1, Math.round((e.at - s.runStartedAt) / TIME_UNIT.msPerSecond))
       const awaiting = e.awaiting ?? null
       return {
         ...s,

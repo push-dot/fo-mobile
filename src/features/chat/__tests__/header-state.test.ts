@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { UPLOAD_ERROR_CODE } from '../constants'
-import { bannerText, creditBanner, turnFailed, headerLightOf, unseenBotMessages } from '../components/header/state'
+import { CREDIT_BANNER_COPY, UPLOAD_ERROR_CODE } from '../constants'
+import { bannerText, creditBanner, turnFailed, headerLightOf, unseenBotMessages } from '../utils/header-state'
 import type { ChatItem } from '../types'
+import { HEADER_STATE_TEXT } from './constants'
 
 describe('headerLightOf', () => {
   it('shows nothing, green for unseen bot lines, and red once credits run out', () => {
@@ -24,14 +25,14 @@ describe('headerLightOf', () => {
 
   it('turns red for any failure bubble of the turn, even when the thread goes on after it (ChatErrors, ChatVerifyFail)', () => {
     const user: ChatItem = { type: 'user', id: 'u', text: 'x' }
-    const stepFailed: ChatItem = { type: 'tool', id: 't', action: '공고 읽기', state: 'err', error: '“자격 요건”을 읽지 못했어요' }
-    const said: ChatItem = { type: 'agentText', id: 'a', text: '나머지 내용으로 진행할 수 있어요.' }
+    const stepFailed: ChatItem = { type: 'tool', id: 't', action: HEADER_STATE_TEXT.readPosting, state: 'err', error: HEADER_STATE_TEXT.requirementsUnread }
+    const said: ChatItem = { type: 'agentText', id: 'a', text: HEADER_STATE_TEXT.continueWithRest }
     expect(turnFailed([user, stepFailed, said])).toBe(true)
-    expect(turnFailed([user, { type: 'notice', id: 'n', notice: { kind: 'failed', text: '방향 검증에서 문제가 생겼어요' } }, said])).toBe(true)
+    expect(turnFailed([user, { type: 'notice', id: 'n', notice: { kind: 'failed', text: HEADER_STATE_TEXT.directionCheckFailed } }, said])).toBe(true)
     expect(turnFailed([user, { type: 'notice', id: 'n', notice: { kind: 'error', code: 'X', reason: null } }])).toBe(true)
     expect(turnFailed([stepFailed, user, said])).toBe(false)
     expect(turnFailed([user, { type: 'notice', id: 'n', notice: { kind: 'stopped', resumable: true } }])).toBe(false)
-    expect(turnFailed([user, { type: 'tool', id: 't', action: '공고 읽기', state: 'ok' }])).toBe(false)
+    expect(turnFailed([user, { type: 'tool', id: 't', action: HEADER_STATE_TEXT.readPosting, state: 'ok' }])).toBe(false)
   })
 
   it('lets red win over green', () => {
@@ -43,28 +44,28 @@ describe('creditBanner', () => {
   const refillAt = new Date(2026, 11, 1)
 
   it('shows the line without a button before the account loads', () => {
-    expect(creditBanner({ plan: undefined, refillAt, paymentsEnabled: true })).toEqual({ lines: ['사용량을 모두 썼어요'], action: null })
+    expect(creditBanner({ plan: undefined, refillAt, paymentsEnabled: true })).toEqual({ lines: [CREDIT_BANNER_COPY.spent], action: null })
   })
 
   it('tells FREE and PRO when the allowance returns and offers the plan page', () => {
     for (const plan of ['FREE', 'PRO'] as const) {
-      expect(creditBanner({ plan, refillAt, paymentsEnabled: true })).toEqual({ lines: ['사용량을 모두 썼어요', '12월 1일에 채워져요'], action: 'plan' })
+      expect(creditBanner({ plan, refillAt, paymentsEnabled: true })).toEqual({ lines: [CREDIT_BANNER_COPY.spent, HEADER_STATE_TEXT.refillsDec1], action: 'plan' })
     }
   })
 
   it('leaves the refill sentence out when the server sends no date', () => {
-    expect(creditBanner({ plan: 'FREE', refillAt: null, paymentsEnabled: true })).toEqual({ lines: ['사용량을 모두 썼어요'], action: 'plan' })
+    expect(creditBanner({ plan: 'FREE', refillAt: null, paymentsEnabled: true })).toEqual({ lines: [CREDIT_BANNER_COPY.spent], action: 'plan' })
   })
 
   it('offers ULTRA a credit purchase', () => {
     expect(creditBanner({ plan: 'ULTRA', refillAt, paymentsEnabled: true })).toEqual({
-      lines: ['사용량을 모두 썼어요'],
+      lines: [CREDIT_BANNER_COPY.spent],
       action: 'credits',
     })
   })
 
   it('puts each sentence on its own line so the date never breaks', () => {
-    expect(bannerText(creditBanner({ plan: 'FREE', refillAt, paymentsEnabled: true })!)).toBe('사용량을 모두 썼어요\n12월 1일에 채워져요')
+    expect(bannerText(creditBanner({ plan: 'FREE', refillAt, paymentsEnabled: true })!)).toBe(HEADER_STATE_TEXT.usageExhausted)
   })
 
   it('offers no button while payments are closed', () => {
@@ -75,10 +76,10 @@ describe('creditBanner', () => {
 
 describe('unseenBotMessages', () => {
   const items: ChatItem[] = [
-    { type: 'user', id: 'u1', text: '안녕' },
-    { type: 'agentText', id: 'a1', text: '네' },
+    { type: 'user', id: 'u1', text: HEADER_STATE_TEXT.hello },
+    { type: 'agentText', id: 'a1', text: HEADER_STATE_TEXT.yes },
     { type: 'worked', id: 'w1', seconds: 2 },
-    { type: 'agentText', id: 'a2', text: '다 했어요' },
+    { type: 'agentText', id: 'a2', text: HEADER_STATE_TEXT.done },
   ]
 
   it('counts only bot lines after the last time the reader was at the bottom', () => {
@@ -89,8 +90,8 @@ describe('unseenBotMessages', () => {
 
   it('does not count older turns paged in at the front', () => {
     const older: ChatItem[] = [
-      { type: 'user', id: 'u0', text: '전에' },
-      { type: 'agentText', id: 'a0', text: '그때' },
+      { type: 'user', id: 'u0', text: HEADER_STATE_TEXT.before },
+      { type: 'agentText', id: 'a0', text: HEADER_STATE_TEXT.then },
     ]
     expect(unseenBotMessages([...older, ...items], 'a2')).toBe(0)
   })

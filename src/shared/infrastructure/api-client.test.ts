@@ -2,12 +2,13 @@ import type { Session } from '@push/api-client'
 import { ApiError } from '@push/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { set, authRefresh, session, sessionRef } = vi.hoisted(() => {
+const { set, authRefresh, session, sessionRef } = await vi.hoisted(async () => {
+  const { TEST_COPY } = await import('./__tests__/constants')
   const session = {
     accessToken: 'at',
     refreshToken: 'rt',
     expiresIn: 3600,
-    user: { id: 'u1', displayName: '김서준', locale: 'ko' },
+    user: { id: 'u1', displayName: TEST_COPY.kimSeojun, locale: 'ko' },
   } satisfies Session
   return {
     set: vi.fn(async () => undefined),

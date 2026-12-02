@@ -1,25 +1,11 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Button, Text, TextField } from '../../../shared/components'
-import { CONTACT_CODE, CONTACT_CONFIRM, CONTACT_RESEND, contactMailSent } from '../constants'
-
-const CODE_RE = /^\d{6}$/
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-type Props = {
-  label: string
-  placeholder: string
-  email: string
-  onEmail: (email: string) => void
-  sentTo: string | null
-  code: string
-  onCode: (code: string) => void
-  sendLabel: string
-  busy: boolean
-  error: string | null
-  onSend: () => void
-  onConfirm: () => void
-}
+import { Button, Text, TextField } from '@/shared/components'
+import { isOtpComplete, otpDigits } from '@/features/auth'
+import { isEmail } from '@/shared/utils'
+import { CONTACT_CODE, CONTACT_CONFIRM, CONTACT_RESEND } from '../constants'
+import { contactMailSent } from '../utils/contact'
+import type { MailCodeFieldsProps } from '../types'
 
 const MailCodeFields = ({
   label,
@@ -34,7 +20,7 @@ const MailCodeFields = ({
   error,
   onSend,
   onConfirm,
-}: Props) => (
+}: MailCodeFieldsProps) => (
   <>
     <TextField
       value={email}
@@ -54,7 +40,7 @@ const MailCodeFields = ({
           <View style={styles.flex}>
             <TextField
               value={code}
-              onChangeText={(v) => onCode(v.replace(/\D/g, '').slice(0, 6))}
+              onChangeText={(v) => onCode(otpDigits(v))}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               placeholder={CONTACT_CODE}
@@ -63,7 +49,7 @@ const MailCodeFields = ({
           </View>
           <Button
             label={CONTACT_CONFIRM}
-            disabled={busy || !CODE_RE.test(code)}
+            disabled={busy || !isOtpComplete(code)}
             onPress={onConfirm}
           />
         </View>
@@ -72,7 +58,7 @@ const MailCodeFields = ({
     <Button
       label={sentTo ? CONTACT_RESEND : sendLabel}
       variant={sentTo ? 'secondary' : undefined}
-      disabled={busy || !EMAIL_RE.test(email)}
+      disabled={busy || !isEmail(email)}
       onPress={onSend}
     />
     {error ? (

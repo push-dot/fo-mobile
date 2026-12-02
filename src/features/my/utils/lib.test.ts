@@ -12,27 +12,28 @@ import {
   toDayParam,
   ymToDate,
   postedAt,
-  timeAgo,
-  toResumeDraft,
 } from './index'
+import { timeAgo } from '@/shared/utils'
+import { toResumeDraft } from '../api/schemas'
+import { TEST_COPY } from '../__tests__/constants'
 
 describe('my lib', () => {
   it('maps the push-be profile draft to the viewer draft', () => {
     const d = toResumeDraft({
-      displayName: '김서준',
-      headline: '백엔드 개발자',
+      displayName: TEST_COPY.kimSeojun,
+      headline: TEST_COPY.backendDeveloper,
       tenureYears: 4,
-      intro: '소개',
+      intro: TEST_COPY.intro,
       careers: [
-        { company: '모아페이', title: '백엔드 엔지니어', start: '2022-03', end: '' },
-        { company: '하루랩스', title: '서버 개발자', start: '2021-01', end: '2022-02' },
+        { company: TEST_COPY.moapay, title: TEST_COPY.backendEngineer, start: '2022-03', end: '' },
+        { company: TEST_COPY.harulabs, title: TEST_COPY.serverDeveloper, start: '2021-01', end: '2022-02' },
       ],
       skills: ['Kotlin'],
     })
     expect(d.pageCount).toBeNull()
     expect(d.profile.careers).toEqual([
-      { company: '모아페이', role: '백엔드 엔지니어', startedOn: '2022-03', endedOn: null, description: '' },
-      { company: '하루랩스', role: '서버 개발자', startedOn: '2021-01', endedOn: '2022-02', description: '' },
+      { company: TEST_COPY.moapay, role: TEST_COPY.backendEngineer, startedOn: '2022-03', endedOn: null, description: '' },
+      { company: TEST_COPY.harulabs, role: TEST_COPY.serverDeveloper, startedOn: '2021-01', endedOn: '2022-02', description: '' },
     ])
   })
 
@@ -48,9 +49,9 @@ describe('my lib', () => {
   })
 
   it('formats career periods', () => {
-    expect(careerPeriod({ startedOn: '2022-03', endedOn: null })).toBe('2022년 3월 – 현재')
+    expect(careerPeriod({ startedOn: '2022-03', endedOn: null })).toBe(TEST_COPY.moapayPeriod)
     expect(careerPeriod({ startedOn: '2021-01', endedOn: '2022-02' })).toBe(
-      '2021년 1월 – 2022년 2월',
+      TEST_COPY.harulabsPeriod,
     )
   })
 
@@ -70,23 +71,23 @@ describe('my lib', () => {
 
   it('labels days and deadlines', () => {
     const now = new Date(2026, 9, 20, 10)
-    expect(dayTitle(new Date(2026, 9, 21), now)).toBe('10월 21일 수요일 · 내일')
+    expect(dayTitle(new Date(2026, 9, 21), now)).toBe(TEST_COPY.wedTomorrow)
     expect(dday(new Date(2026, 9, 22, 18).toISOString(), now)).toBe('D-2')
-    expect(timeAgo(new Date(2026, 9, 20, 8).toISOString(), now)).toBe('2시간 전')
-    expect(timeAgo(new Date(2026, 9, 2).toISOString(), now)).toBe('10월 2일')
+    expect(timeAgo(new Date(2026, 9, 20, 8).toISOString(), now)).toBe(TEST_COPY.twoHoursAgo)
+    expect(timeAgo(new Date(2026, 9, 2).toISOString(), now)).toBe(TEST_COPY.oct2)
   })
 
   it('dates posts older than yesterday as month and day', () => {
     const now = new Date(2026, 9, 20, 10)
-    expect(postedAt(new Date(2026, 9, 18, 20).toISOString(), now)).toBe('어제')
-    expect(postedAt(new Date(2026, 9, 17, 12).toISOString(), now)).toBe('10월 17일')
+    expect(postedAt(new Date(2026, 9, 18, 20).toISOString(), now)).toBe(TEST_COPY.yesterday)
+    expect(postedAt(new Date(2026, 9, 17, 12).toISOString(), now)).toBe(TEST_COPY.oct17)
     expect(postedAt(new Date(2025, 2, 1).toISOString(), now)).toBe('2025. 3. 1.')
   })
 
   it('maps stages and offer states to badges', () => {
-    expect(offerBadge({ status: 'SENT' }, 'received')).toEqual({ label: '새 제안', solid: false })
-    expect(offerBadge({ status: 'READ' }, 'sent').label).toBe('읽음')
-    expect(offerBadge({ status: 'ACCEPTED' }, 'sent')).toEqual({ label: '수락함', solid: true })
+    expect(offerBadge({ status: 'SENT' }, 'received')).toEqual({ label: TEST_COPY.newOffer, solid: false })
+    expect(offerBadge({ status: 'READ' }, 'sent').label).toBe(TEST_COPY.read)
+    expect(offerBadge({ status: 'ACCEPTED' }, 'sent')).toEqual({ label: TEST_COPY.accepted, solid: true })
   })
 
   it('ymToDate parses 2022.03 to March 2022', () => {

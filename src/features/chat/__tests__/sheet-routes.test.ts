@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { materialPickerPath, quickStartAllPath, quickStartPath } from '../utils/sheet-routes'
+import { materialPickerPath, quickStartAllPath, quickStartPath } from '@/shared/navigation/routes'
 
 const STACK = join(__dirname, '../../../app/(app)/(stack)')
 const layout = readFileSync(join(STACK, '_layout.tsx'), 'utf8')

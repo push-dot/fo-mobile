@@ -1,15 +1,8 @@
-import type { DiffLine } from '../types'
+import { REVIEW_DATE_RANGE, REVIEW_MARK, REVIEW_UNIT } from '../constants'
+import type { DiffLine, ReviewPart, ReviewRow, TextSpan } from '../types'
 
-export type ReviewKind = 'title' | 'headline' | 'section' | 'role' | 'text'
-export type ReviewPart = { text: string; strong?: boolean }
-export type ReviewRow = { kind: ReviewKind; sign: '' | '+' | '-'; parts: ReviewPart[]; date?: string }
-
-export const REVIEW_TITLE = 'Push 프로필'
-
-const UNIT = '(?:ms|%|배|건|명|원|초|분|시간|개월|일|년|회|만|억)'
-const NUM = `\\d[\\d,.]*\\s?${UNIT}?`
+const NUM = `\\d[\\d,.]*\\s?${REVIEW_UNIT}?`
 const CHANGED_NUMBER = new RegExp(`${NUM}(?:\\s?→\\s?${NUM})?`, 'g')
-const DATE_RANGE = /^(.*?)[\s·|]*(\d{4}\.\d{2}\s*[–-]\s*(?:현재|\d{4}\.\d{2}))$/
 
 const WORD = /[^\s·]+/g
 
@@ -36,11 +29,11 @@ const movedWords = (text: string, before: string) => {
 
 export const strongParts = (text: string, before?: string): ReviewPart[] => {
   if (!before) return [{ text }]
-  const marks: { start: number; end: number }[] = []
+  const marks: TextSpan[] = []
   for (const m of text.matchAll(CHANGED_NUMBER)) {
     const shown = m[0].trimEnd()
     const prev = text[m.index - 1]
-    const moved = shown.includes('→') || new RegExp(`${UNIT}$`).test(shown)
+    const moved = shown.includes('→') || new RegExp(`${REVIEW_UNIT}$`).test(shown)
     if (moved && !(prev && /[A-Za-z0-9.]/.test(prev)) && !before.includes(shown)) marks.push({ start: m.index, end: m.index + shown.length })
   }
   const moved = movedWords(text, before)
@@ -67,11 +60,11 @@ export const reviewRows = (lines: readonly DiffLine[]): ReviewRow[] => {
       if (!trimmed) continue
       const text = trimmed.replace(/\*\*/g, '')
       const prev = rows.at(-1)
-      if (text.startsWith('## ')) rows.push({ kind: 'section', sign, parts: [{ text: text.slice(3).trim() }] })
-      else if (text.startsWith('# ')) rows.push({ kind: 'title', sign, parts: [{ text: text.slice(2).trim() }] })
+      if (text.startsWith(REVIEW_MARK.section)) rows.push({ kind: 'section', sign, parts: [{ text: text.slice(REVIEW_MARK.section.length).trim() }] })
+      else if (text.startsWith(REVIEW_MARK.title)) rows.push({ kind: 'title', sign, parts: [{ text: text.slice(REVIEW_MARK.title.length).trim() }] })
       else {
         const body = text.replace(/^[-•]\s+/, '')
-        const role = DATE_RANGE.exec(body)
+        const role = REVIEW_DATE_RANGE.exec(body)
         if (role?.[1]) rows.push({ kind: 'role', sign, parts: [{ text: role[1] }], date: role[2] })
         else if (prev?.kind === 'title' && sign === '') rows.push({ kind: 'headline', sign, parts: [{ text: body }] })
         else rows.push({ kind: 'text', sign, parts: [{ text: body }] })

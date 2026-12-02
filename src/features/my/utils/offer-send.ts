@@ -1,12 +1,11 @@
 import { ApiError } from '@push/api-client'
-import { OFFER_BLOCKED_TITLE, OFFER_FAIL_TITLE } from './my-rules'
+import { OFFER_BLOCKED_CODE, OFFER_BLOCKED_TITLE, OFFER_FAIL_TITLE } from '../constants'
+import type { FailedSend } from '../types'
 
-export type FailedSend = { key: string; body: string; blocked: boolean }
-
-export const failedSend = (body: string, e: unknown): FailedSend => ({
-  key: `${Date.now()}`,
+export const failedSend = (body: string, e: unknown, key: string): FailedSend => ({
+  key,
   body,
-  blocked: e instanceof ApiError && e.code === 'BLOCKED',
+  blocked: e instanceof ApiError && e.code === OFFER_BLOCKED_CODE,
 })
 
 export const failedLine = (f: FailedSend) => ({

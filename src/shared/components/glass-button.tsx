@@ -1,19 +1,19 @@
 import { Platform, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import Glass from './glass'
-import { useXlChrome } from './xl-chrome'
-import GlassActionButton, { type GlassAction } from './glass-action'
+import { useXlChrome } from '@/shared/hooks/use-xl-chrome'
+import GlassActionButton from './glass-action-button'
+import type { GlassButtonProps } from './types'
+import { GLASS_ACTION } from './constants'
 
-export type { GlassAction }
-
-const GlassButton = ({ actions, filled, iconSize, circle }: { actions: GlassAction[]; filled?: boolean; iconSize?: number; circle?: boolean }) => {
+const GlassButton = ({ actions, filled, iconSize, circle }: GlassButtonProps) => {
   const single = actions.length === 1
   const solid = filled || (circle && Platform.OS === 'android')
   const { button } = useXlChrome()
   const row = (
     <View style={[styles.row, single && styles.rowSingle]}>
       {actions.map((a) => (
-        <GlassActionButton key={a.icon} a={a} width={single ? button : 40} iconSize={iconSize ?? (filled ? 16 : 22)} filled={solid} />
+        <GlassActionButton key={a.icon} a={a} width={single ? button : GLASS_ACTION.width} iconSize={iconSize ?? (filled ? GLASS_ACTION.filledIconSize : GLASS_ACTION.iconSize)} filled={solid} />
       ))}
     </View>
   )

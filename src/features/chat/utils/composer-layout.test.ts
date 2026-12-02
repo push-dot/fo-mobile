@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { COMPOSER_ROW, settleComposerLayout } from './composer-layout'
+import { COMPOSER_ROW } from '../constants'
+import { settleComposerLayout } from './composer-layout'
 
 const type = (steps: [lines: number, length: number][]) => steps.reduce((layout, [lines, length]) => settleComposerLayout(layout, lines, length), COMPOSER_ROW)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isChatAttachment } from '../constants'
+import { isChatAttachment } from '../utils/attachment'
 
 describe('isChatAttachment', () => {
   it('accepts the four file kinds a chat takes, in any case', () => {

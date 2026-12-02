@@ -1,28 +1,15 @@
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { Button, Text, TextField } from '../../../shared/components'
-import { CONTACT_CODE, CONTACT_CODE_SENT, CONTACT_CONFIRM, CONTACT_FIELD_HEIGHT, CONTACT_RESEND, CONTACT_SEND } from '../constants'
+import { Button, Text, TextField } from '@/shared/components'
+import { isOtpComplete, otpDigits } from '@/features/auth'
+import { CONTACT_CODE, CONTACT_CODE_SENT, CONTACT_CONFIRM, CONTACT_FIELD_HEIGHT, CONTACT_RESEND, CONTACT_SEND, CONTACT_SIDE_PADDING } from '../constants'
+import type { ContactCodeFieldsProps } from '../types'
 
-const CODE_RE = /^\d{6}$/
-
-type Props = {
-  field: ReactNode
-  canSend: boolean
-  sent: boolean
-  code: string
-  onCode: (code: string) => void
-  busy: boolean
-  error: string | null
-  onSend: () => void
-  onConfirm: () => void
-}
-
-const ContactCodeFields = ({ field, canSend, sent, code, onCode, busy, error, onSend, onConfirm }: Props) => (
+const ContactCodeFields = ({ field, canSend, sent, code, onCode, busy, error, onSend, onConfirm }: ContactCodeFieldsProps) => (
   <>
     <View style={styles.row}>
       <View style={styles.flex}>{field}</View>
-      {sent ? null : <Button label={CONTACT_SEND} paddingX={18} style={styles.side} disabled={busy || !canSend} onPress={onSend} />}
+      {sent ? null : <Button label={CONTACT_SEND} paddingX={CONTACT_SIDE_PADDING} style={styles.side} disabled={busy || !canSend} onPress={onSend} />}
     </View>
     {sent ? (
       <>
@@ -30,7 +17,7 @@ const ContactCodeFields = ({ field, canSend, sent, code, onCode, busy, error, on
           <View style={styles.flex}>
             <TextField
               value={code}
-              onChangeText={(v) => onCode(v.replace(/\D/g, '').slice(0, 6))}
+              onChangeText={(v) => onCode(otpDigits(v))}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoFocus
@@ -39,7 +26,7 @@ const ContactCodeFields = ({ field, canSend, sent, code, onCode, busy, error, on
               accessibilityLabel={CONTACT_CODE}
             />
           </View>
-          <Button label={CONTACT_CONFIRM} paddingX={18} style={styles.side} disabled={busy || !CODE_RE.test(code)} onPress={onConfirm} />
+          <Button label={CONTACT_CONFIRM} paddingX={CONTACT_SIDE_PADDING} style={styles.side} disabled={busy || !isOtpComplete(code)} onPress={onConfirm} />
         </View>
         <View style={styles.sentRow}>
           <Text v="c1" color="t3">

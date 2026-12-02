@@ -1,9 +1,9 @@
 import { ContextMenu as SwiftContextMenu, RNHostView } from '@expo/ui/swift-ui'
 import { Pressable, useWindowDimensions } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import type { ContextMenuProps } from './menu-action'
+import type { ContextMenuProps } from './types'
 import MenuButtons from './menu-buttons'
-import { useColors } from '../../theme'
+import { useColors } from '@/theme'
 import NativeHost from './native-host'
 
 const ContextMenu = ({ actions, accessibilityLabel, onPress, preview, children }: ContextMenuProps) => {

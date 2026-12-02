@@ -1,5 +1,4 @@
 import type { Application } from '@push/api-client'
+import { NOT_SENT_STAGES } from '../constants'
 
-const NOT_SENT = new Set<Application['stage']>(['DISCOVERED', 'PREPARING', 'READY'])
-
-export const appliedOnly = (list: Application[]) => list.filter((a) => a.appliedAt != null || !NOT_SENT.has(a.stage))
+export const appliedOnly = (list: Application[]) => list.filter((a) => a.appliedAt != null || !NOT_SENT_STAGES.has(a.stage))

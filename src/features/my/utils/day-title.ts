@@ -1,8 +1,8 @@
-import { WEEKDAYS } from '../constants'
+import { WEEKDAYS, MY_TEXT as T } from '../constants'
 import { dayDiff } from './day-diff'
 
-export const dayTitle = (d: Date, now = new Date()) => {
-  const base = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일`
+export const dayTitle = (d: Date, now: Date) => {
+  const base = `${d.getMonth() + 1}${T.month} ${d.getDate()}${T.day} ${WEEKDAYS[d.getDay()]}${T.weekday}`
   const n = dayDiff(d, now)
-  return n === 0 ? `${base} · 오늘` : n === 1 ? `${base} · 내일` : base
+  return n === 0 ? `${base} · ${T.today}` : n === 1 ? `${base} · ${T.tomorrow}` : base
 }

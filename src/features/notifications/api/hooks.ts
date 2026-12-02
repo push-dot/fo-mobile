@@ -1,15 +1,21 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { AppNotification } from '@push/api-client'
-import { countUnread, NOTIFICATIONS_KEY, useSeededUnread } from '@/features/home'
-import { fetchNotifications, readNotifications } from './fetchers'
+import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
+import { countUnread } from '../utils'
+import { fetchNotifications, readNotifications, registerPushDevice, removePushDevice } from './fetchers'
+import type { PushDeviceRegistration } from '../types'
 
-export const notificationsQuery = queryOptions({ queryKey: NOTIFICATIONS_KEY, queryFn: fetchNotifications })
+export const notificationsQuery = queryOptions({ queryKey: QUERY_KEYS.notifications.all, queryFn: fetchNotifications })
 
 export const useNotifications = () => useQuery(notificationsQuery)
 
+const unreadSeedQuery = queryOptions<number>({ queryKey: QUERY_KEYS.notifications.unreadSeed, queryFn: skipToken })
+
+export const seedUnreadCount = (qc: QueryClient, count: number) => qc.setQueryData(unreadSeedQuery.queryKey, count)
+
 export const useUnreadCount = () => {
   const { data } = useNotifications()
-  const seeded = useSeededUnread()
+  const seeded = useQuery(unreadSeedQuery).data ?? 0
   return data ? countUnread(data) : seeded
 }
 
@@ -18,7 +24,7 @@ export const useReadNotifications = () => {
   return useMutation({
     mutationFn: readNotifications,
     onMutate: async (ids: string[] | 'all') => {
-      await qc.cancelQueries({ queryKey: NOTIFICATIONS_KEY })
+      await qc.cancelQueries({ queryKey: QUERY_KEYS.notifications.all, exact: true })
       const prev = qc.getQueryData(notificationsQuery.queryKey)
       if (prev) {
         const readAt = new Date().toISOString()
@@ -30,6 +36,11 @@ export const useReadNotifications = () => {
     onError: (_e, _ids, prev) => {
       if (prev) qc.setQueryData(notificationsQuery.queryKey, prev)
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+    onSettled: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.notifications.all, exact: true }),
   })
 }
+
+export const useRegisterPushDevice = () =>
+  useMutation({ mutationFn: ({ token, platform }: PushDeviceRegistration) => registerPushDevice(token, platform) })
+
+export const useRemovePushDevice = () => useMutation({ mutationFn: removePushDevice })

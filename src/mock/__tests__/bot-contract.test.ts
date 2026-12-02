@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createBotApi, createClient, type BotApi, type BotContract } from '@push/api-client'
 import { mockFetch } from '../index'
 import { allowSites, expireCard, readBot, resetBots, seedThread, setBotPlan, setBots } from '../bots'
-import { grantReference } from '../chat-state'
+import { grantReference } from '../consent-state'
 import { setMaterials } from '../materials'
+import { TEST_COPY } from './constants'
 
 const api = createBotApi(createClient({ baseUrl: 'http://x/api/v1', getToken: () => 't', fetch: mockFetch, uuid: () => 'k' }))
 
@@ -23,7 +24,7 @@ const withdrawConsent = () => mockFetch('http://x/api/v1/me/consents', { method:
 
 const BOT_CALLS: Record<keyof BotApi['bots'], () => Promise<unknown>> = {
   list: async () => [await api.bots.list(), await api.bots.list({ postingId: 'p13' })],
-  search: () => api.bots.search('모아'),
+  search: () => api.bots.search(TEST_COPY.moa),
   create: () => api.bots.create({ postingId: 'p6', color: 'sky' }),
   linkPreview: () => api.bots.linkPreview('https://careers.moapay.co.kr/jobs/1042'),
   get: () => api.bots.get('push'),
@@ -33,14 +34,14 @@ const BOT_CALLS: Record<keyof BotApi['bots'], () => Promise<unknown>> = {
   markRead: () => api.bots.markRead('push'),
   transcript: () => api.bots.transcript('b-moa'),
   clearChat: () => api.bots.clearChat('b-nuri'),
-  findInChat: () => api.bots.findInChat('b-moa', '공고'),
-  send: () => frames(api.bots.send('push', { text: '이번 주 마감 공고 알려 줘' })),
+  findInChat: () => api.bots.findInChat('b-moa', TEST_COPY.posting),
+  send: () => frames(api.bots.send('push', { text: TEST_COPY.weekDeadlines })),
   follow: () => frames(api.bots.follow('b-moa')),
   cancel: () => api.bots.cancel('b-dotori'),
   answer: () => api.bots.answer('b-moa', 'card-moa-edit', { optionId: 'approve' }),
   retryCard: () => api.bots.retryCard('b-moa', 'card-moa-edit'),
   schedules: () => api.bots.schedules('push'),
-  createSchedule: () => api.bots.createSchedule('b-moa', { prompt: '새 공고 3개 찾아 줘', cadence: 'DAILY', hour: 9 }),
+  createSchedule: () => api.bots.createSchedule('b-moa', { prompt: TEST_COPY.newPostings, cadence: 'DAILY', hour: 9 }),
   updateSchedule: () => api.bots.updateSchedule('push', 'sch-1', { enabled: false }),
   removeSchedule: () => api.bots.removeSchedule('push', 'sch-2'),
 }
@@ -67,8 +68,8 @@ describe('bots', () => {
   })
 
   it.each([
-    ['home', ['Push Bot', '파도AI', '모아페이', '도토리증권', '누리클라우드', '한빛모빌리티', '소담헬스']],
-    ['long', ['Push Bot', '파도AI', '한빛모빌리티 자율주행 데이터플랫폼팀', '누리클라우드 플랫폼엔지니어링코리아 판교캠퍼스 유한회사', '모아페이', '소담헬스케어 디지털헬스연구소']],
+    ['home', TEST_COPY.homeBots],
+    ['long', TEST_COPY.longBots],
   ] as const)('orders the %s bots by last activity, which is the row order of the board', async (set, names) => {
     setBots(set)
     expect((await api.bots.list()).data.map((b) => b.displayName)).toEqual(names)
@@ -88,11 +89,11 @@ describe('bots', () => {
     await expect(api.bots.create({ postingId: 'p6', displayName: '  ' })).rejects.toMatchObject({ status: 400 })
   })
 
-  it('asks for 참고 데이터 제공 before it creates a bot, sends, or answers a card', async () => {
+  it('asks for reference-data consent before it creates a bot, sends, or answers a card', async () => {
     await withdrawConsent()
     const refused = { status: 403, code: 'CONSENT_REQUIRED' }
     await expect(api.bots.create({ postingId: 'p6' })).rejects.toMatchObject(refused)
-    await expect(frames(api.bots.send('push', { text: '안녕' }))).rejects.toMatchObject(refused)
+    await expect(frames(api.bots.send('push', { text: TEST_COPY.hello }))).rejects.toMatchObject(refused)
     await expect(api.bots.answer('b-moa', 'card-moa-edit', { optionId: 'approve' })).rejects.toMatchObject(refused)
     expect((await api.bots.list()).data).toHaveLength(7)
   })
@@ -104,20 +105,20 @@ describe('bots', () => {
   })
 
   it('finds bots by name or posting and messages by text, the Push Bot first and the rest newest first', async () => {
-    const { data } = await api.bots.search('모아')
-    expect(data.bots.map((b) => [b.displayName, b.line])).toEqual([['모아페이', '모아페이 · 백엔드 엔지니어']])
-    expect(data.messages.map((m) => [m.bot.displayName, m.role])).toEqual([['Push Bot', 'ASSISTANT'], ['도토리증권', 'ASSISTANT']])
-    expect(data.messages.map((m) => m.snippet)).toEqual(['모아페이 공고 마감이 이번 주 금요일이에요', '…모아페이 경력과 겹치는 부분을 정리했어요'])
+    const { data } = await api.bots.search(TEST_COPY.moa)
+    expect(data.bots.map((b) => [b.displayName, b.line])).toEqual([[TEST_COPY.moapay, TEST_COPY.moaLine]])
+    expect(data.messages.map((m) => [m.bot.displayName, m.role])).toEqual([['Push Bot', 'ASSISTANT'], [TEST_COPY.dotori, 'ASSISTANT']])
+    expect(data.messages.map((m) => m.snippet)).toEqual([TEST_COPY.pushSnippet, TEST_COPY.dotoriSnippet])
   })
 
-  it('reads the expired card of AgentHomeRowExpiredFailed as 대기 with no unread dot, ten minutes old', async () => {
+  it('reads the expired card of AgentHomeRowExpiredFailed as waiting with no unread dot, ten minutes old', async () => {
     setBots('outcome')
     const { data } = await api.bots.list()
     const moa = data.find((b) => b.id === 'b-moa')!
     expect(moa).toMatchObject({ unread: false, activity: null, outcome: { kind: 'expired' } })
     expect(Date.now() - Date.parse(moa.lastActivityAt)).toBeGreaterThan(9.9 * 60_000)
     expect(Date.now() - Date.parse(moa.lastActivityAt)).toBeLessThan(10.5 * 60_000)
-    expect(moa.lastMessage).toMatchObject({ preview: '이 사이트를 열어도 될까요?', fromBot: true })
+    expect(moa.lastMessage).toMatchObject({ preview: TEST_COPY.outcomeAsk, fromBot: true })
     expect(data.find((b) => b.id === 'b-dotori')).toMatchObject({ unread: false, activity: null, outcome: { kind: 'failed' } })
   })
 
@@ -140,43 +141,43 @@ describe('bots', () => {
     seedThread('b-moa', 'thread')
     const { data } = await api.bots.transcript('b-moa')
     const first = data.at(-1)!.assistant!.text
-    expect(first.split('\n').slice(1)).toEqual(['- 결제 승인 API 재설계 경험을 처리량 수치와 함께 쓰기', '- 정산 배치 개선을 장애 대응 사례로 옮기기', '- Kafka 경험은 우대 요건이라 프로필에서 한 줄로 줄이기'])
+    expect(first.split('\n').slice(1)).toEqual(TEST_COPY.thread)
   })
 
   it('lists the three bots of BotNewLimitDelete at the FREE limit, each with the role it was made from', async () => {
     setBots('limit')
     setBotPlan('FREE')
     const { data, limit } = await api.bots.list()
-    expect(data.filter((b) => b.kind === 'company').map((b) => b.displayName)).toEqual(['모아페이', '누리클라우드', '한빛모빌리티'])
+    expect(data.filter((b) => b.kind === 'company').map((b) => b.displayName)).toEqual([TEST_COPY.moapay, TEST_COPY.nuri, TEST_COPY.hanbit])
     expect(limit).toMatchObject({ plan: 'FREE', max: 3, used: 3 })
-    expect((await api.bots.get('b-nuri')).posting?.title).toBe('프론트엔드 개발자')
+    expect((await api.bots.get('b-nuri')).posting?.title).toBe(TEST_COPY.frontend)
   })
 
   it('resolves the posting link of BotNewLinkOk, and nothing else', async () => {
-    expect(await api.bots.linkPreview('https://careers.moapay.co.kr/jobs/1042')).toMatchObject({ status: 'found', postingId: 'p1', company: '모아페이', careerMin: 3, location: '서울', host: 'careers.moapay.co.kr' })
+    expect(await api.bots.linkPreview('https://careers.moapay.co.kr/jobs/1042')).toMatchObject({ status: 'found', postingId: 'p1', company: TEST_COPY.moapay, careerMin: 3, location: TEST_COPY.seoul, host: 'careers.moapay.co.kr' })
     expect(await api.bots.linkPreview('https://example.com/about')).toEqual({ status: 'not_a_posting' })
   })
 })
 
 describe('bot chat', () => {
   it('streams a send as stamped frames that end the turn, and stores the turn', async () => {
-    const out = await frames(api.bots.send('push', { text: '이번 주 마감 공고 알려 줘' }))
+    const out = await frames(api.bots.send('push', { text: TEST_COPY.weekDeadlines }))
     expect(out.map((f) => (f.type === 'status' ? `status:${f.phase}` : f.type))).toEqual(['status:queued', 'status:thinking', 'status:working', 'token', 'done'])
     expect(new Set(out.map((f) => f.turn)).size).toBe(1)
     const { data } = await api.bots.transcript('push')
-    expect(data[0]).toMatchObject({ status: 'DONE', user: { text: '이번 주 마감 공고 알려 줘' } })
+    expect(data[0]).toMatchObject({ status: 'DONE', user: { text: TEST_COPY.weekDeadlines } })
   })
 
   it('refuses an attachment that is gone', async () => {
-    await expect(frames(api.bots.send('push', { text: '봐 줘', attachments: [{ kind: 'file', id: 'nope' }] }))).rejects.toMatchObject({ code: 'ATTACHMENT_GONE' })
+    await expect(frames(api.bots.send('push', { text: TEST_COPY.look, attachments: [{ kind: 'file', id: 'nope' }] }))).rejects.toMatchObject({ code: 'ATTACHMENT_GONE' })
   })
 
   it('takes a posting that is not bookmarked, and refuses more than 10 attachments or a key it does not take', async () => {
-    await frames(api.bots.send('push', { text: '이 공고 봐 줘', attachments: [{ kind: 'posting', id: 'p6' }] }))
+    await frames(api.bots.send('push', { text: TEST_COPY.lookPosting, attachments: [{ kind: 'posting', id: 'p6' }] }))
     expect((await api.bots.transcript('push')).data[0]?.user?.attachments.map((a) => a.id)).toEqual(['p6'])
     const eleven = Array.from({ length: 11 }, () => ({ kind: 'posting' as const, id: 'p6' }))
-    await expect(frames(api.bots.send('push', { text: '봐 줘', attachments: eleven }))).rejects.toMatchObject({ status: 400 })
-    await expect(frames(api.bots.send('push', { text: '봐 줘', threadId: 'x' } as BotContract.SendBody))).rejects.toMatchObject({ status: 400 })
+    await expect(frames(api.bots.send('push', { text: TEST_COPY.look, attachments: eleven }))).rejects.toMatchObject({ status: 400 })
+    await expect(frames(api.bots.send('push', { text: TEST_COPY.look, threadId: 'x' } as BotContract.SendBody))).rejects.toMatchObject({ status: 400 })
   })
 
   it('reattaches to a run under way and ends at once when nothing runs', async () => {
@@ -253,20 +254,20 @@ describe('server order', () => {
 })
 
 describe('materials', () => {
-  it('counts the Materials board and previews 4, 3, 3 on 전체', async () => {
+  it('counts the Materials board and previews 4, 3, 3 on the all tab', async () => {
     const page = await api.materials.list()
     expect(page.counts).toEqual({ doc: 8, bookmark: 6, link: 10 })
     expect(page.sections.map((s) => [s.section, s.items.length, s.nextCursor])).toEqual([['doc', 4, null], ['bookmark', 3, null], ['link', 3, null]])
   })
 
   it('filters every count by the search', async () => {
-    expect((await api.materials.list({ q: '모아페이' })).counts).toEqual({ doc: 1, bookmark: 1, link: 0 })
+    expect((await api.materials.list({ q: TEST_COPY.moapay })).counts).toEqual({ doc: 1, bookmark: 1, link: 0 })
   })
 
   const names = (refs: BotContract.BotRef[]) => refs.map((b) => b.displayName)
 
   it('names the maker first and then the chats it was attached in', async () => {
-    expect(names((await api.materials.get('file', 'f1')).usedBy)).toEqual(['모아페이', '도토리증권'])
+    expect(names((await api.materials.get('file', 'f1')).usedBy)).toEqual([TEST_COPY.moapay, TEST_COPY.dotori])
     expect(names((await api.materials.get('file', 'f3')).usedBy)).toEqual(['Push Bot'])
   })
 
@@ -289,8 +290,8 @@ describe('materials', () => {
     await api.materials.remove('file', 'f2')
     await expect(api.materials.get('file', 'f2')).rejects.toMatchObject({ status: 404 })
     expect((await api.materials.list()).counts.doc).toBe(7)
-    await expect(frames(api.bots.send('push', { text: '봐 줘', attachments: [{ kind: 'file', id: 'f2' }] }))).rejects.toMatchObject({ code: 'ATTACHMENT_GONE' })
-    expect(await api.materials.restore('file', 'f2')).toMatchObject({ kind: 'file', id: 'f2', title: '경력기술서_2026.pdf' })
+    await expect(frames(api.bots.send('push', { text: TEST_COPY.look, attachments: [{ kind: 'file', id: 'f2' }] }))).rejects.toMatchObject({ code: 'ATTACHMENT_GONE' })
+    expect(await api.materials.restore('file', 'f2')).toMatchObject({ kind: 'file', id: 'f2', title: TEST_COPY.files.careers })
     expect((await api.materials.list({ tab: 'doc' })).sections[0]?.items.map((m) => m.id).slice(0, 3)).toEqual(['f1', 'f2', 'f3'])
     await expect(api.materials.remove('file', 'nope')).rejects.toMatchObject({ status: 404 })
     await expect(api.materials.restore('file', 'nope')).rejects.toMatchObject({ status: 404 })
@@ -298,7 +299,7 @@ describe('materials', () => {
 
   it("forgets a deleted bot's chat, and reads what it made as made by no one known", async () => {
     await api.bots.remove('b-dotori')
-    expect(names((await api.materials.get('file', 'f1')).usedBy)).toEqual(['모아페이'])
+    expect(names((await api.materials.get('file', 'f1')).usedBy)).toEqual([TEST_COPY.moapay])
     await api.bots.remove('b-moa')
     expect(await api.materials.get('file', 'f1')).toMatchObject({ createdBy: null, usedBy: [] })
     await expect(api.materials.list({ bot: 'b-moa' })).rejects.toMatchObject({ status: 404 })
@@ -307,7 +308,7 @@ describe('materials', () => {
 
 describe('schedules', () => {
   const create = (body: Partial<BotContract.CreateBotScheduleBody> = {}) =>
-    api.bots.createSchedule('push', { prompt: '지원 현황 정리해 줘', cadence: 'WEEKLY', hour: 18, weekday: 1, ...body })
+    api.bots.createSchedule('push', { prompt: TEST_COPY.statusReport, cadence: 'WEEKLY', hour: 18, weekday: 1, ...body })
 
   it('lists the seeded Push Bot schedules with a next run in the future', async () => {
     const list = await api.bots.schedules('push')
@@ -317,7 +318,7 @@ describe('schedules', () => {
 
   it('creates, pauses, and deletes a schedule', async () => {
     const made = await create()
-    expect(made).toMatchObject({ prompt: '지원 현황 정리해 줘', weekday: 1, enabled: true, lastError: null })
+    expect(made).toMatchObject({ prompt: TEST_COPY.statusReport, weekday: 1, enabled: true, lastError: null })
     expect((await api.bots.updateSchedule('push', made.id, { enabled: false })).enabled).toBe(false)
     await api.bots.removeSchedule('push', made.id)
     expect((await api.bots.schedules('push')).map((s) => s.id)).not.toContain(made.id)
