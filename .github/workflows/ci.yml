@@ -127,5 +127,8 @@ jobs:
           The default ref is develop.
           EOF
 
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high
+
       - name: Typecheck, lint, test
         run: pnpm exec turbo run typecheck lint test --filter=@push/fo-mobile...

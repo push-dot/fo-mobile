@@ -105,12 +105,20 @@ pnpm --filter @push/fo-mobile lint
 pnpm --filter @push/fo-mobile typecheck
 ```
 
+화면 테스트는 `*.test.tsx`입니다. Vitest `screen` 프로젝트가 `react-native`를 `react-native-web`으로 바꿔 jsdom에서 렌더링하고, 네이티브 모듈은 `vitest.screen.setup.ts`에서 대체합니다. 화면마다 `src/shared/__tests__/axe.ts`의 `violationsOf`로 axe-core 접근성 검사(버튼 이름·역할·라벨)를 돌립니다. 색 대비는 jsdom이 레이아웃을 몰라 검사하지 않습니다. 단위 테스트는 `unit` 프로젝트이고 `pnpm test`가 둘 다 돌립니다.
+
+E2E는 [Maestro](https://maestro.mobile.dev)입니다. `.maestro/sign-in.yaml`은 로그인 없이 되는 흐름(로그인 화면 → 휴대폰 번호 화면)입니다. 개발 빌드를 시뮬레이터에 올린 뒤 실행합니다.
+
+```bash
+maestro test .maestro/sign-in.yaml
+```
+
 화면 문구는 `에이전트`나 `봇` 대신 `Bot`을 씁니다. `src`에 `에이전트`나 `봇`이 남아 있으면 `src/shared/__tests__/bot-copy.test.ts`가 실패합니다. `node scripts/bot-copy.mjs`는 조사까지 맞춰 바꾸고, `--check`를 붙이면 남은 줄만 보여 줍니다. 약관 원문은 push-fe `packages/shared`에 있어 이 검사 밖입니다. 같은 원문을 앱 렌더링은 `Bot`으로, 웹 렌더링은 `에이전트`로 보여 줍니다.
 
 
 ## CI/배포
 
-`.github/workflows/ci.yml`은 PR과 `develop`·`main` push, `workflow_dispatch`에서 돌아갑니다. 워크플로는 [push-fe](https://github.com/push-dot/push-fe)를 받고(기본 `develop`), `apps/fo-web` 서브모듈을 초기화한 뒤, 검사 대상 커밋을 `apps/fo-mobile`에 둡니다. 이어서 push-fe 루트에서 `pnpm install --frozen-lockfile`과 `pnpm exec turbo run typecheck lint test --filter=@push/fo-mobile...`를 실행합니다. `@push/fo-mobile`에는 `build` 스크립트가 없어서 이 워크플로는 빌드하지 않습니다.
+`.github/workflows/ci.yml`은 PR과 `develop`·`main` push, `workflow_dispatch`에서 돌아갑니다. 워크플로는 [push-fe](https://github.com/push-dot/push-fe)를 받고(기본 `develop`), `apps/fo-web` 서브모듈을 초기화한 뒤, 검사 대상 커밋을 `apps/fo-mobile`에 둡니다. 이어서 push-fe 루트에서 `pnpm install --frozen-lockfile`, `pnpm audit --audit-level high`와 `pnpm exec turbo run typecheck lint test --filter=@push/fo-mobile...`를 실행합니다. `@push/fo-mobile`에는 `build` 스크립트가 없어서 이 워크플로는 빌드하지 않습니다.
 
 의존성이 바뀌었는데 잠금 파일이 없으면 frozen install이 실패합니다. 그때는 위의 `push-fe-ref` 줄을 사용합니다. 이 저장소에는 스토어 제출 워크플로가 없습니다.
 
