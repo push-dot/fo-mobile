@@ -27,7 +27,7 @@ export const insetScript = (top: number, bottom: number) =>
 
 export const originOf = (url: string) => URL_ORIGIN.exec(url)?.[0].toLowerCase() ?? null
 
-export const originPattern = (base: string) => `${originOf(base)}/*`
+export const originPattern = (base: string) => `${originOf(base)}`
 
 export const loadsInWebView = (url: string, base: string) => url === BLANK_PAGE || originOf(url) === originOf(base)
 
