@@ -1,4 +1,4 @@
-import { EMPLOYMENT_TYPES } from '@push/api-client'
+import { EMPLOYMENT_TYPES } from '@/shared/i18n'
 import { fileSize } from '@push/shared'
 import type { BotId, BotRef } from '@/features/bots'
 import { formatTime, isXlBoardText } from '@/shared/utils'

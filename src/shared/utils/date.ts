@@ -1,13 +1,20 @@
-import { DATE_UNIT as U, DAY, FIRST_YEAR, HOUR, MERIDIEM, MIN, TIME_AGO, WEEKDAYS } from './constants'
+import { DATE_FORMAT as F, DAY, FIRST_YEAR, HOUR, MIN, TIME_AGO, WEEKDAYS } from './constants'
 
-export const formatMonth = (d: Date) => `${d.getFullYear()}${U.year} ${d.getMonth() + 1}${U.month}`
+export const formatMonthDay = (d: Date) => F.monthDay(d.getMonth() + 1, d.getDate())
 
-export const formatDay = (d: Date) => `${d.getMonth() + 1}${U.month} ${d.getDate()}${U.day} (${WEEKDAYS[d.getDay()]})`
+export const formatYearMonth = (year: number, month: number) => F.yearMonth(year, month)
 
-export const formatTime = (d: Date) => {
-  const h = d.getHours()
-  return `${h < 12 ? MERIDIEM.am : MERIDIEM.pm} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`
-}
+export const formatFullDate = (d: Date) => F.fullDate(d.getFullYear(), d.getMonth() + 1, d.getDate())
+
+export const formatClock = (hour: number, minute: number) => F.clock(hour >= 12, hour % 12 || 12, String(minute).padStart(2, '0'))
+
+export const formatHour = (hour: number) => F.hour(hour >= 12, hour % 12 || 12)
+
+export const formatMonth = (d: Date) => formatYearMonth(d.getFullYear(), d.getMonth() + 1)
+
+export const formatDay = (d: Date) => `${formatMonthDay(d)} (${WEEKDAYS[d.getDay()]})`
+
+export const formatTime = (d: Date) => formatClock(d.getHours(), d.getMinutes())
 
 export const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
 
@@ -32,7 +39,7 @@ export const clampMonth = (d: Date, min?: Date, max?: Date) => {
 
 export const calendarDate = (d: Date, now: Date) =>
   d.getFullYear() === now.getFullYear()
-    ? `${d.getMonth() + 1}${U.month} ${d.getDate()}${U.day}`
+    ? formatMonthDay(d)
     : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`
 
 export const timeAgo = (iso: string, now: Date) => {

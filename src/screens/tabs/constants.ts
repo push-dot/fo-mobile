@@ -1,3 +1,4 @@
+import { localized } from '@/shared/i18n'
 import { platformTheme } from '@/theme'
 import agentDarkIcon from '@assets/tabs/tab-agent-dark.png'
 import agentIcon from '@assets/tabs/tab-agent.png'
@@ -22,11 +23,11 @@ export const TAB_ICONS = {
 }
 
 export const TABS = [
-  { route: '(home)', name: '홈', icon: TAB_ICONS.home, asset: 'home' },
-  { route: '(hub)', name: '허브', icon: TAB_ICONS.hub, asset: 'hub' },
-  { route: '(social)', name: '소셜', icon: TAB_ICONS.social, asset: 'social' },
+  { route: '(home)', name: localized({ ko: '홈', en: 'Home' }), icon: TAB_ICONS.home, asset: 'home' },
+  { route: '(hub)', name: localized({ ko: '허브', en: 'Hub' }), icon: TAB_ICONS.hub, asset: 'hub' },
+  { route: '(social)', name: localized({ ko: '소셜', en: 'Social' }), icon: TAB_ICONS.social, asset: 'social' },
   { route: '(bots)', name: 'Bot', mascot: TAB_ICONS.agent },
-  { route: '(my)', name: '마이', icon: TAB_ICONS.my, asset: 'my' },
+  { route: '(my)', name: localized({ ko: '마이', en: 'My' }), icon: TAB_ICONS.my, asset: 'my' },
 ] as const
 
 export const TAB_BAR_HEIGHT = platformTheme.tabBarHeight - platformTheme.safeBottom

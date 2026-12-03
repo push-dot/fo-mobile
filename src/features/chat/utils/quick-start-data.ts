@@ -1,8 +1,9 @@
 import type { Posting } from '@push/api-client'
 import { careerLabel } from '@push/shared'
 import { dday } from '@/features/my'
+import { formatMonthDay } from '@/shared/utils'
 import type { QuickStart, ChatDoc, QsItem } from '../types'
-import { AGO_COPY, BYTES_PER_KB, BYTES_PER_MB, QS_DATA_COPY, SIZE_UNIT_KB, SIZE_UNIT_MB } from '../constants'
+import { BYTES_PER_KB, BYTES_PER_MB, QS_DATA_COPY, SIZE_UNIT_KB, SIZE_UNIT_MB } from '../constants'
 
 export const initialPicks = (qs: Pick<QuickStart, 'layout' | 'multi'>, items: QsItem[]) => {
   const chosen = items.filter((i) => i.selected).map((i) => i.id)
@@ -12,7 +13,7 @@ export const initialPicks = (qs: Pick<QuickStart, 'layout' | 'multi'>, items: Qs
 export const docMeta = (d: Pick<ChatDoc, 'size' | 'createdAt'>) => {
   const at = new Date(d.createdAt)
   const size = d.size >= BYTES_PER_MB ? `${(d.size / BYTES_PER_MB).toFixed(1)}${SIZE_UNIT_MB}` : `${Math.max(1, Math.round(d.size / BYTES_PER_KB))}${SIZE_UNIT_KB}`
-  return `${size} · ${at.getMonth() + 1}${AGO_COPY.month} ${at.getDate()}${AGO_COPY.day}`
+  return `${size} · ${formatMonthDay(at)}`
 }
 
 export const postingMeta = (p: Posting, now: Date) =>

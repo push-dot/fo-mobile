@@ -1,4 +1,4 @@
-import { TIME_UNIT, STATUS_COPY, STOPPING_TEXT, STORED_THINKING, QUEUE_AHEAD_COPY, QUEUE_AHEAD_PATTERN, QUEUED_STATUS_TEXT } from '../constants'
+import { TIME_UNIT, STATUS_COPY, STOPPING_TEXT, STORED_THINKING, QUEUE_AHEAD_COPY, QUEUE_AHEAD_PATTERN, QUEUED_STATUS_TEXT, QUEUE_STATUS_PREFIX } from '../constants'
 import type { LiveLine, RunNotice, NoticeBubble, StatusLineView, WorkingVerbs } from '../types'
 
 export const formatElapsed = (seconds: number) => {
@@ -36,7 +36,7 @@ export const noticeBubble = (notice: RunNotice): NoticeBubble => {
 
 export const lineFromWorking = (verbs: readonly string[], since: Date): LiveLine => {
   const text = verbs.find((verb) => verb.length > 0) ?? STATUS_COPY.think
-  if (text === QUEUED_STATUS_TEXT || text.startsWith(STATUS_COPY.queue)) {
+  if (text === QUEUED_STATUS_TEXT || text.startsWith(QUEUE_STATUS_PREFIX)) {
     const ahead = Number(QUEUE_AHEAD_PATTERN.exec(text)?.[1] ?? 0)
     return { kind: 'run', phase: 'queued', since, ahead }
   }

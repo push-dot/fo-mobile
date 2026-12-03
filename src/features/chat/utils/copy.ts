@@ -1,4 +1,5 @@
-import { ACCOUNT_COPY, AGO_COPY, APPLY_COPY, DOC_AI_MADE, HEADER_PILL_COPY, MENTION_EMPTY, NEW_MESSAGES, USAGE_COPY } from '../constants'
+import { formatMonthDay } from '@/shared/utils'
+import { ACCOUNT_COPY, APPLY_COPY, DOC_AI_MADE, HEADER_PILL_COPY, MENTION_EMPTY, NEW_MESSAGES, USAGE_COPY } from '../constants'
 import { botSpokenName } from './bot-copy'
 
 export const percentText = (n: number) => `${n}%`
@@ -13,7 +14,7 @@ export const refillText = (day: string) => `${day}${USAGE_COPY.refillSuffix}`
 
 export const monthDayText = (iso?: string) => {
   const at = iso ? new Date(iso) : null
-  return at && !Number.isNaN(at.getTime()) ? `${at.getMonth() + 1}${AGO_COPY.month} ${at.getDate()}${AGO_COPY.day}` : null
+  return at && !Number.isNaN(at.getTime()) ? formatMonthDay(at) : null
 }
 
 export const mentionEmptyText = (query: string) => `${MENTION_EMPTY.open}${query}${MENTION_EMPTY.close}`

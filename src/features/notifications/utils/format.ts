@@ -1,8 +1,7 @@
+import { formatClock, formatMonthDay } from '@/shared/utils'
 import {
   DAY_MS as DAY,
   DEADLINE_TITLE,
-  CLOCK_MINUTE_WIDTH,
-  HALF_DAY_HOURS,
   MINUTE_MS,
   MINUTES_PER_HOUR,
   NOTIFICATION_GROUPS,
@@ -27,11 +26,10 @@ export const timeLabel = (iso: string, now: Date) => {
     if (min < 1) return T.now
     if (min < MINUTES_PER_HOUR) return `${min}${T.minutes}`
     if (min < RELATIVE_HOURS_UNTIL_MIN) return `${Math.floor(min / MINUTES_PER_HOUR)}${T.hours}`
-    const h = t.getHours()
-    return `${h < HALF_DAY_HOURS ? T.am : T.pm} ${h % HALF_DAY_HOURS || HALF_DAY_HOURS}:${String(t.getMinutes()).padStart(CLOCK_MINUTE_WIDTH, '0')}`
+    return formatClock(t.getHours(), t.getMinutes())
   }
   if (days === 1) return T.yesterday
-  return `${t.getMonth() + 1}${T.month} ${t.getDate()}${T.day}`
+  return formatMonthDay(t)
 }
 
 export const groupLabel = (iso: string, now: Date): NotificationGroup => {

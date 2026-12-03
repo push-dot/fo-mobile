@@ -1,4 +1,5 @@
-import { CAREER_YEARS, EMPLOYMENT_TYPES, JOB_CATEGORIES, withDeadlineWindow } from '@push/api-client'
+import { withDeadlineWindow } from '@push/api-client'
+import { CAREER_YEARS, EMPLOYMENT_TYPES, JOB_CATEGORIES } from '@/shared/i18n'
 import { COUNT_LOCALE, FILTER_KEYS, FILTER_TITLES, MAX_REGIONS, MORE_SUFFIX, TITLE_JOINER } from '../constants'
 import type { CountTemplate, FilterKey, Filters, LabeledOption, SectionKind } from '../types'
 

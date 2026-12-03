@@ -1,12 +1,31 @@
+import { localized } from '@/shared/i18n'
+import type { DateFormat } from './types'
 export const MIN = 60_000
 export const HOUR = 60 * MIN
 export const DAY = 24 * HOUR
 
-export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const
+export const WEEKDAYS = localized({ ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] })
 export const FIRST_YEAR = 1970
-export const TIME_AGO = { now: '방금 전', minutes: '분 전', hours: '시간 전', yesterday: '어제', days: '일 전' } as const
-export const MERIDIEM = { am: '오전', pm: '오후' } as const
-export const DATE_UNIT = { year: '년', month: '월', day: '일' } as const
+export const TIME_AGO = { now: localized({ ko: '방금 전', en: 'Just now' }), minutes: localized({ ko: '분 전', en: 'm ago' }), hours: localized({ ko: '시간 전', en: 'h ago' }), yesterday: localized({ ko: '어제', en: 'Yesterday' }), days: localized({ ko: '일 전', en: 'd ago' }) } as const
+export const MERIDIEM = { am: localized({ ko: '오전', en: 'AM' }), pm: localized({ ko: '오후', en: 'PM' }) } as const
+export const DATE_UNIT = { year: localized({ ko: '년', en: '' }), month: localized({ ko: '월', en: '/' }), day: localized({ ko: '일', en: '' }) } as const
+export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+export const DATE_FORMAT = localized<DateFormat>({
+  ko: {
+    monthDay: (month, day) => `${month}월 ${day}일`,
+    yearMonth: (year, month) => `${year}년 ${month}월`,
+    fullDate: (year, month, day) => `${year}년 ${month}월 ${day}일`,
+    clock: (pm, hour, minute) => `${pm ? '오후' : '오전'} ${hour}:${minute}`,
+    hour: (pm, hour) => `${pm ? '오후' : '오전'} ${hour}시`,
+  },
+  en: {
+    monthDay: (month, day) => `${MONTH_NAMES[month - 1]} ${day}`,
+    yearMonth: (year, month) => `${MONTH_NAMES[month - 1]} ${year}`,
+    fullDate: (year, month, day) => `${MONTH_NAMES[month - 1]} ${day}, ${year}`,
+    clock: (pm, hour, minute) => `${hour}:${minute} ${pm ? 'PM' : 'AM'}`,
+    hour: (pm, hour) => `${hour} ${pm ? 'PM' : 'AM'}`,
+  },
+})
 
 export const RECENT_LIMIT = 3
 

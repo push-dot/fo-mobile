@@ -1,3 +1,4 @@
+import { localized } from '@/shared/i18n'
 import { LEGAL_OPERATOR, LEGAL_VERSION, legalDocuments } from '@push/shared'
 import type { LabeledOption, LegalTab } from './types'
 
@@ -7,13 +8,13 @@ export const GITHUB = `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12
 export const APPLE = `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-.1 2.9-2.3c.7-1 1-2 1-2.1-.1 0-1.9-.7-1.9-2.9zM14.5 6.2c.6-.8 1.1-1.9.9-3-.9 0-2 .6-2.6 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2-.5 2.6-1.3z"/></svg>`
 
 export const PROVIDER_LABEL = { google: 'Google', apple: 'Apple', github: 'GitHub' } as const
-export const FAILURE_BODY = '잠시 후 다시 시도해 주세요.'
+export const FAILURE_BODY = localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' })
 
-export const GOOGLE_START = 'Google로 시작하기'
-export const APPLE_START = 'Apple로 시작하기'
-export const GITHUB_START = 'GitHub로 시작하기'
-export const PHONE_START = '휴대폰 번호로 시작하기'
-export const LOGO_LABEL = 'Push 로고'
+export const GOOGLE_START = localized({ ko: 'Google로 시작하기', en: 'Continue with Google' })
+export const APPLE_START = localized({ ko: 'Apple로 시작하기', en: 'Continue with Apple' })
+export const GITHUB_START = localized({ ko: 'GitHub로 시작하기', en: 'Continue with GitHub' })
+export const PHONE_START = localized({ ko: '휴대폰 번호로 시작하기', en: 'Continue with phone number' })
+export const LOGO_LABEL = localized({ ko: 'Push 로고', en: 'Push logo' })
 export const LOGO_SIZE = 148
 export const LOGO_TOP = 132
 export const LOGO_SIZE_COMPACT = 104
@@ -23,41 +24,41 @@ export const COMPACT_HEIGHT = 700
 export const FIELD_RADIUS = 20
 export const OTP_LENGTH = 6
 export const COUNTRY_CODE = '+82'
-export const COUNTRY_CODE_LABEL = '국가번호 +82'
+export const COUNTRY_CODE_LABEL = localized({ ko: '국가번호 +82', en: 'Country code +82' })
 
-export const PHONE_TITLE = '휴대폰 번호를 입력해 주세요'
-export const PHONE_BODY = '지원 결과와 면접 일정을 알려 드릴 번호예요.\n다른 사람에게는 보이지 않아요.'
-export const SEND_CODE = '인증번호 받기'
-export const OTP_TITLE = '인증번호를 입력해 주세요'
-export const OTP_SENT_SUFFIX = '로 6자리 번호를 보냈어요.'
-export const CHANGE_NUMBER = '번호 바꾸기'
-export const CONFIRM = '확인'
-export const OTP_INVALID = '인증번호가 맞지 않아요. 다시 확인해 주세요.'
-export const OTP_EXPIRED = '인증번호가 만료됐어요. 새 번호를 받아 주세요.'
-export const RESEND_CODE = '인증번호 다시 받기'
-export const TOO_MANY_TITLE = '인증번호를 5번 잘못 입력했어요'
-export const TOO_MANY_BODY = '새 인증번호를 받아 다시 입력해 주세요.'
-export const TERMS_TITLE = '서비스 이용에 동의해 주세요'
-export const TERMS_BODY = '필수 항목에 동의하면 시작할 수 있어요.'
-export const TERMS_ALL = '전체 동의'
-export const TERMS_REQUIRED = '필수'
-export const TERMS_OPTIONAL = '선택'
-export const TERMS_START = '동의하고 시작하기'
+export const PHONE_TITLE = localized({ ko: '휴대폰 번호를 입력해 주세요', en: 'Enter your phone number' })
+export const PHONE_BODY = localized({ ko: '지원 결과와 면접 일정을 알려 드릴 번호예요.\n다른 사람에게는 보이지 않아요.', en: 'We’ll send application results and interview schedules here.\nOthers can’t see it.' })
+export const SEND_CODE = localized({ ko: '인증번호 받기', en: 'Get code' })
+export const OTP_TITLE = localized({ ko: '인증번호를 입력해 주세요', en: 'Enter the code' })
+export const OTP_SENT_SUFFIX = localized({ ko: '로 6자리 번호를 보냈어요.', en: ': we sent a 6-digit code.' })
+export const CHANGE_NUMBER = localized({ ko: '번호 바꾸기', en: 'Change number' })
+export const CONFIRM = localized({ ko: '확인', en: 'OK' })
+export const OTP_INVALID = localized({ ko: '인증번호가 맞지 않아요. 다시 확인해 주세요.', en: 'That code doesn’t match. Please check it again.' })
+export const OTP_EXPIRED = localized({ ko: '인증번호가 만료됐어요. 새 번호를 받아 주세요.', en: 'The code expired. Please get a new one.' })
+export const RESEND_CODE = localized({ ko: '인증번호 다시 받기', en: 'Resend code' })
+export const TOO_MANY_TITLE = localized({ ko: '인증번호를 5번 잘못 입력했어요', en: 'You entered the wrong code 5 times' })
+export const TOO_MANY_BODY = localized({ ko: '새 인증번호를 받아 다시 입력해 주세요.', en: 'Get a new code and enter it again.' })
+export const TERMS_TITLE = localized({ ko: '서비스 이용에 동의해 주세요', en: 'Please agree to the terms' })
+export const TERMS_BODY = localized({ ko: '필수 항목에 동의하면 시작할 수 있어요.', en: 'Agree to the required items to get started.' })
+export const TERMS_ALL = localized({ ko: '전체 동의', en: 'Agree to all' })
+export const TERMS_REQUIRED = localized({ ko: '필수', en: 'Required' })
+export const TERMS_OPTIONAL = localized({ ko: '선택', en: 'Select' })
+export const TERMS_START = localized({ ko: '동의하고 시작하기', en: 'Agree and start' })
 export const TERMS_VERSION = LEGAL_VERSION
-export const PHONE_UNAVAILABLE = '지금은 인증번호를 보낼 수 없어요. 잠시 후 다시 시도해 주세요.'
-export const PHONE_TAKEN = '이 번호로 로그인할 수 없어요. 다른 번호로 시도해 주세요.'
-export const PENDING_EXPIRED = '로그인 시간이 지났어요. 다시 로그인해 주세요.'
-export const TRY_AGAIN = '잠시 후 다시 시도해 주세요.'
+export const PHONE_UNAVAILABLE = localized({ ko: '지금은 인증번호를 보낼 수 없어요. 잠시 후 다시 시도해 주세요.', en: 'We can’t send a code right now. Please try again in a moment.' })
+export const PHONE_TAKEN = localized({ ko: '이 번호로 로그인할 수 없어요. 다른 번호로 시도해 주세요.', en: 'You can’t sign in with this number. Please try another number.' })
+export const PENDING_EXPIRED = localized({ ko: '로그인 시간이 지났어요. 다시 로그인해 주세요.', en: 'Your sign-in expired. Please sign in again.' })
+export const TRY_AGAIN = localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' })
 
 export const TERM_ROWS = [
-  { id: 'age14', label: '만 14세 이상이에요', required: true },
-  { id: 'serviceTerms', label: '서비스 이용약관', required: true },
-  { id: 'privacy', label: '개인정보 수집·이용', required: true },
-  { id: 'marketing', label: '혜택·이벤트 알림 받기', required: false },
+  { id: 'age14', label: localized({ ko: '만 14세 이상이에요', en: 'I’m 14 or older' }), required: true },
+  { id: 'serviceTerms', label: localized({ ko: '서비스 이용약관', en: 'Terms of Service' }), required: true },
+  { id: 'privacy', label: localized({ ko: '개인정보 수집·이용', en: 'Collection and use of personal data' }), required: true },
+  { id: 'marketing', label: localized({ ko: '혜택·이벤트 알림 받기', en: 'Get offers and event notifications' }), required: false },
 ] as const
 
-export const TERMS_AGREE = '동의하기'
-export const TERMS_DETAIL_SUFFIX = '자세히 보기'
+export const TERMS_AGREE = localized({ ko: '동의하기', en: 'Agree' })
+export const TERMS_DETAIL_SUFFIX = localized({ ko: '자세히 보기', en: 'View details' })
 
 export const APP_LEGAL_DOCUMENTS = legalDocuments(LEGAL_OPERATOR, 'app')
 
@@ -68,33 +69,33 @@ export const TERM_DOCUMENTS = {
   privacyPolicy: APP_LEGAL_DOCUMENTS.privacyPolicy,
 }
 
-export const TERMS_PRIVACY_POLICY = '개인정보 처리방침 보기'
+export const TERMS_PRIVACY_POLICY = localized({ ko: '개인정보 처리방침 보기', en: 'View Privacy Policy' })
 
 export const LEGAL_TABS: LabeledOption<LegalTab>[] = [
-  { key: 'termsOfService', label: '서비스 이용약관' },
-  { key: 'privacyPolicy', label: '개인정보 처리방침' },
+  { key: 'termsOfService', label: localized({ ko: '서비스 이용약관', en: 'Terms of Service' }) },
+  { key: 'privacyPolicy', label: localized({ ko: '개인정보 처리방침', en: 'Privacy Policy' }) },
 ]
 
-export const LEGAL_TITLE = '약관 및 정책'
+export const LEGAL_TITLE = localized({ ko: '약관 및 정책', en: 'Terms and policies' })
 
 export const COOLDOWN_FALLBACK_SEC = 168
 export const SECOND_MS = 1000
-export const COUNTDOWN_SUFFIX = ' 후에 다시 받을 수 있어요'
-export const LOGIN_FAILED_SUFFIX = ' 로그인에 실패했어요'
+export const COUNTDOWN_SUFFIX = localized({ ko: ' 후에 다시 받을 수 있어요', en: ' until you can request again' })
+export const LOGIN_FAILED_SUFFIX = localized({ ko: ' 로그인에 실패했어요', en: ' sign-in failed' })
 export const NATIONAL_DIGITS = 11
 export const KOREAN_MOBILE = /^01[016789]\d{7,8}$/
 export const NON_DIGIT = /\D/g
 export const OAUTH_CODE_PARAM = 'code'
 
-export const CLOSE = '닫기'
-export const SIGN_IN_TITLE = 'AI와 함께 하는 커리어,\nPush에서 시작하기'
-export const DEV_TOKEN_LABEL = '개발 토큰으로 들어가기'
-export const DEV_USER = { id: 'dev', displayName: '개발자', locale: 'ko' } as const
-export const OTP_INPUT_LABEL = '인증번호'
-export const PHONE_INPUT_LABEL = '휴대폰 번호'
+export const CLOSE = localized({ ko: '닫기', en: 'Close' })
+export const SIGN_IN_TITLE = localized({ ko: 'AI와 함께 하는 커리어,\nPush에서 시작하기', en: 'Your career, with AI.\nStart on Push' })
+export const DEV_TOKEN_LABEL = localized({ ko: '개발 토큰으로 들어가기', en: 'Enter with dev token' })
+export const DEV_USER = { id: 'dev', displayName: localized({ ko: '개발자', en: 'Developer' }), locale: 'ko' } as const
+export const OTP_INPUT_LABEL = localized({ ko: '인증번호', en: 'Verification code' })
+export const PHONE_INPUT_LABEL = localized({ ko: '휴대폰 번호', en: 'Phone number' })
 export const PHONE_PLACEHOLDER = '010-1234-5678'
 export const PHONE_INPUT_MAX = 13
-export const OPERATOR_PREFIX = ' · 운영자 '
+export const OPERATOR_PREFIX = localized({ ko: ' · 운영자 ', en: ' · Operator ' })
 export const OPERATOR_DOCUMENTS: readonly string[] = ['termsOfService', 'privacyPolicy']
 export const ORDERED_BULLET = '•'
 

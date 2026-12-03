@@ -1,8 +1,9 @@
 import { ApiError } from '@push/api-client'
-import { DAY_HOURS, SCHEDULE_ERROR_COPY, SCHEDULE_LIMIT_DEFAULT, SCHEDULE_PROMPT_MAX, SCHEDULES_ROW, SCHEDULE_HALF_DAY_HOURS as HALF_DAY, WEEKDAY_NAMES, BOT_TEXT as T } from '../constants'
+import { formatHour } from '@/shared/utils'
+import { DAY_HOURS, SCHEDULE_ERROR_COPY, SCHEDULE_LIMIT_DEFAULT, SCHEDULE_PROMPT_MAX, SCHEDULES_ROW, WEEKDAY_NAMES, BOT_TEXT as T } from '../constants'
 import type { BotSchedule, ScheduleDraft, SchedulesQueryState, SchedulesView } from '../types'
 
-export const hourLabel = (hour: number) => `${hour < HALF_DAY ? T.am : T.pm} ${hour % HALF_DAY === 0 ? HALF_DAY : hour % HALF_DAY}${T.hourUnit}`
+export const hourLabel = (hour: number) => formatHour(hour)
 
 export const hourItems = () => DAY_HOURS.map((hour) => ({ key: String(hour), label: hourLabel(hour) }))
 

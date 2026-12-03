@@ -1,4 +1,5 @@
-import { CAREER_STATUSES, JOB_CATEGORIES, type CareerStatus, type JobCategory, type Profile, type Tenure } from '@push/api-client'
+import type { CareerStatus, JobCategory, Profile, Tenure } from '@push/api-client'
+import { CAREER_STATUSES, JOB_CATEGORIES } from '@/shared/i18n'
 import { profilePath } from '@/shared/navigation/routes'
 import { JOINER, NEWCOMER, TENURE_BUCKET_MAX as MAX, TENURE_CHIPS, TENURE_SUFFIX } from '../constants'
 import type { CountTemplate, LabeledOption, SheetFilters, TenureChip } from '../types'

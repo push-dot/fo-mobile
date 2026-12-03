@@ -1,3 +1,4 @@
+import { localized } from '@/shared/i18n'
 import { spacing } from '@push/design-system'
 import { hitSlopTo } from '@/theme/hit-target'
 import { cssShadow, largeType, type } from '@/theme/tokens'
@@ -5,7 +6,7 @@ import type { ButtonSize, ButtonVariant, ButtonSizeSpec, ButtonVariantSpec, Symb
 
 export const SPINNER = { size: 12, box: 16, radius: 6, stroke: 2, trackOpacity: 0.25, turnMs: 1000 } as const
 export const LOADING_INDICATOR = { size: 32, stroke: 4, turnMs: 900, arc: 0.28 } as const
-export const LOADING_LABEL = '불러오는 중'
+export const LOADING_LABEL = localized({ ko: '불러오는 중', en: 'Loading' })
 export const TOAST_MS = { plain: 2500, action: 5000 } as const
 export const TOAST_BOTTOM_GAP = 24
 export const TOAST_SHEET_GAP = 29
@@ -32,16 +33,16 @@ export const SHEET_LAYOUT = { gap: spacing[1], topGap: 0, actionGap: 10, buttons
 export const SHEET_MAX = 0.6
 export const BADGE_MAX = 99
 export const BADGE_OVERFLOW = '99+'
-export const CLOSE_LABEL = '닫기'
-export const CANCEL_LABEL = '취소'
-export const BACK_LABEL = '뒤로'
-export const RETRY_LABEL = '다시 시도'
-export const RESET_LABEL = '초기화'
-export const SEE_ALL_LABEL = '전체 보기'
-export const SCREEN_FAILED = '화면을 불러오지 못했어요'
-export const YEAR_SUFFIX = '년'
-export const MONTH_SUFFIX = '월'
-export const PICKER_LABEL = { year: '연도', month: '월' } as const
+export const CLOSE_LABEL = localized({ ko: '닫기', en: 'Close' })
+export const CANCEL_LABEL = localized({ ko: '취소', en: 'Cancel' })
+export const BACK_LABEL = localized({ ko: '뒤로', en: 'Back' })
+export const RETRY_LABEL = localized({ ko: '다시 시도', en: 'Try again' })
+export const RESET_LABEL = localized({ ko: '초기화', en: 'Reset' })
+export const SEE_ALL_LABEL = localized({ ko: '전체 보기', en: 'See all' })
+export const SCREEN_FAILED = localized({ ko: '화면을 불러오지 못했어요', en: 'Couldn’t load the screen' })
+export const YEAR_SUFFIX = localized({ ko: '년', en: '' })
+export const MONTH_SUFFIX = localized({ ko: '월', en: '' })
+export const PICKER_LABEL = { year: localized({ ko: '연도', en: 'Year' }), month: localized({ ko: '월', en: 'Month' }) } as const
 export const DATE_FIELD_HEIGHT = 48
 export const TEXT_FIELD_HEIGHT = { slim: 40, compact: 48, regular: 56 } as const
 export const CHIP_HEIGHT = { regular: 34, sheet: 36 } as const
