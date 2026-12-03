@@ -7,7 +7,7 @@ const settingsField =
 
 const PICK_SOURCES: Record<SettingsPickKind, (sources: SettingsPickSources) => PickSource> = {
   theme: ({ theme }) => theme,
-  locale: settingsField(SETTINGS_PICK_KEY.locale),
+  locale: ({ locale }) => locale,
   career: settingsField(SETTINGS_PICK_KEY.career),
   contact: settingsField(SETTINGS_PICK_KEY.contact),
   tone: settingsField(SETTINGS_PICK_KEY.tone),
