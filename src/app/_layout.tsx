@@ -3,7 +3,7 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { queryClient, useAppStateFocus, useSessionCacheReset } from '@/providers'
+import { queryClient, useAppStateFocus, useNetworkStatus, useSessionCacheReset } from '@/providers'
 import { FlowStateProvider, ToastHost, noSelectionGrant } from '@/shared/components'
 import { useSessionBootstrap, useSignedIn } from '@/features/auth'
 import { SplashGate } from '@/features/home'
@@ -15,6 +15,7 @@ const RootLayout = () => {
   const signedIn = useSignedIn()
   const mode = useThemeMode()
   useAppStateFocus()
+  useNetworkStatus()
   useSessionCacheReset()
 
   if (!ready || !themeReady) return null
