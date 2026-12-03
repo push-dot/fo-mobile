@@ -32,7 +32,7 @@ const UsagePage = () => {
                 {usagePlanText(account?.plan)}
               </Text>
             </View>
-            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: PERCENT_MAX, now: percent }} style={styles.track}>
+            <View accessibilityRole="progressbar" accessibilityLabel={USAGE_TITLE} accessibilityValue={{ min: 0, max: PERCENT_MAX, now: percent }} style={styles.track}>
               <Animated.View style={[styles.fill, fillWidth]} />
             </View>
           </View>

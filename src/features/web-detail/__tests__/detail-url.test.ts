@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bootScript, detailFrom, detailUrl, textSizeScript } from '../utils'
+import { bootScript, detailFrom, detailUrl, loadsInWebView, originPattern, textSizeScript } from '../utils'
 
 describe('detail url', () => {
   it('url carries theme and mock', () => {
@@ -39,5 +39,15 @@ describe('bootScript', () => {
     const script = bootScript('https://web.test', { token: 'secret-token', theme: 'dark' })
     expect(script).not.toContain('secret-token')
     expect(script).toContain('"theme":"dark"')
+  })
+})
+
+describe('web view origin whitelist', () => {
+  it('matches the web origin and nothing that merely starts with it', () => {
+    const pattern = new RegExp(`^${originPattern('https://push.test').replace(/[.]/g, '\\.').replace('*', '.*')}$`)
+    expect(originPattern('https://push.test/postings/1')).toBe('https://push.test/*')
+    expect(pattern.test('https://push.test/postings/1')).toBe(true)
+    expect(pattern.test('https://push.test.evil.com/postings/1')).toBe(false)
+    expect(loadsInWebView('https://push.test.evil.com/x', 'https://push.test')).toBe(false)
   })
 })

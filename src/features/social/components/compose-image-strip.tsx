@@ -10,7 +10,7 @@ const ComposeImageStrip = ({ images, canAdd, onAdd, onRemove }: ComposeImageStri
   <View style={styles.images}>
     {images.map((a, i) => (
       <View key={a.uri}>
-        <Image source={a.uri} contentFit="cover" style={styles.image} accessibilityIgnoresInvertColors />
+        <Image source={a.uri} contentFit="cover" style={styles.image} accessibilityLabel={`${PHOTO_PREFIX}${i + 1}`} accessibilityIgnoresInvertColors />
         <Pressable accessibilityRole="button" accessibilityLabel={`${PHOTO_PREFIX}${i + 1}${PHOTO_REMOVE_SUFFIX}`} onPress={() => onRemove(a.uri)} hitSlop={COMPOSE_IMAGE_STRIP_LAYOUT.pressableHitSlop} style={styles.remove}>
           <Icon name="x" size={COMPOSE_IMAGE_STRIP_LAYOUT.xIconSize} color={onAccent} />
         </Pressable>

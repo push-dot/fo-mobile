@@ -7,7 +7,7 @@ import { API_MOCK, WEB_BASE_URL } from '@/shared/infrastructure'
 import { BLANK_PAGE, DETAIL_FAILED, DETAIL_RETRY } from '../constants'
 import { useDetailBoot, useDetailBridge, useDetailInjections, useDetailLoading, useDetailNavigation } from '../hooks'
 import type { DetailWebViewProps } from '../types'
-import { detailUrl, originOf } from '../utils'
+import { detailUrl, originPattern } from '../utils'
 import DetailLoading from './detail-loading'
 
 const DetailWebView = ({ path, token, from, seed, onBridge, inset, onScroll }: DetailWebViewProps) => {
@@ -34,7 +34,7 @@ const DetailWebView = ({ path, token, from, seed, onBridge, inset, onScroll }: D
         onContentProcessDidTerminate={() => ref.current?.reload()}
         onRenderProcessGone={fail}
         style={styles.web}
-        originWhitelist={[`${originOf(WEB_BASE_URL)}*`, BLANK_PAGE]}
+        originWhitelist={[originPattern(WEB_BASE_URL), BLANK_PAGE]}
         setSupportMultipleWindows={false}
       />
       {loading && !failed ? <DetailLoading /> : null}

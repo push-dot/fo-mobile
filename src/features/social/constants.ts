@@ -121,3 +121,5 @@ export const POST_LIST_SKELETON_LAYOUT = {
 export const ACTION_ICON = { bookmark: 'bookmark' } as const
 
 export const ACTION_SYMBOL = { link: 'link' } as const
+
+export const IMAGE_LABEL = '첨부 사진'
