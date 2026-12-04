@@ -12,3 +12,4 @@ export const IGNORED_LOGS = ['Require cycle', '(ADVICE) View'] as const
 export const INVALID_REFRESH_CODES = new Set(['TOKEN_EXPIRED', 'UNAUTHENTICATED', 'INVALID_TOKEN', 'INVALID_REFRESH_TOKEN'])
 
 export const HAPTIC_NOTIFY = { success: 'Success', warning: 'Warning' } as const
+export const REDACTION_FAILED = 'error details removed'
