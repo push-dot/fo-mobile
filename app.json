@@ -71,7 +71,8 @@
         }
       ],
       "./modules/push-a2ui/app.plugin.js",
-      "./plugins/tab-icons.js"
+      "./plugins/tab-icons.js",
+      "expo-observe"
     ],
     "scheme": "push",
     "experiments": {
