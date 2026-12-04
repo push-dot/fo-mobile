@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import type { CareerStatus, JobCategory } from '@push/api-client'
 import { Icon, SegmentedControl, Switch, Text, TextField } from '@/shared/components'
 import { useColors } from '@/theme'
-import { CAREER_STATUSES, EDIT_AVATAR_SIZE, EDIT_BASIC_COPY, EDIT_PROFILE_TITLES, HEADLINE_MAX, JOB_CATEGORIES, NAME_MAX, EDIT_BASIC_LAYOUT } from '../constants'
+import { CAREER_STATUSES_SHORT, EDIT_AVATAR_SIZE, EDIT_BASIC_COPY, EDIT_PROFILE_TITLES, HEADLINE_MAX, JOB_CATEGORIES, NAME_MAX, EDIT_BASIC_LAYOUT } from '../constants'
 import { useAvatarPhoto, useOpenCompanyVerify, useSaveProfile } from '../hooks'
 import { tenureIndex, tenureOptions } from '../utils'
 import Avatar from './avatar'
@@ -104,7 +104,7 @@ const EditBasic = ({ p }: EditBasicProps) => {
         </View>
         <View style={styles.field}>
           <FieldLabel>{EDIT_BASIC_COPY.status}</FieldLabel>
-          <SegmentedControl items={CAREER_STATUSES} value={status} onChange={setStatus} />
+          <SegmentedControl items={CAREER_STATUSES_SHORT} value={status} onChange={setStatus} />
         </View>
         <View style={styles.offerRow}>
           <View style={styles.flex}>

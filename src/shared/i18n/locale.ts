@@ -11,9 +11,12 @@ export const LOCALE: Locale = isLocale(stored) ? stored : DEFAULT_LOCALE
 
 export const localized = <T,>(pair: LocalizedPair<T>): T => pair[LOCALE]
 
-export const applyLocale = (locale: string | undefined) => {
-  if (!isLocale(locale) || locale === LOCALE) return false
-  if (!storeLocale(locale)) return false
+const storeWithRetry = (locale: Locale) => storeLocale(locale) || storeLocale(locale)
+
+export const rememberLocale = (locale: string | undefined) => isLocale(locale) && (readStoredLocale() === locale || storeWithRetry(locale))
+
+export const switchLocale = (locale: string | undefined) => {
+  if (!isLocale(locale) || locale === LOCALE || !storeWithRetry(locale)) return false
   reloadApp()
   return true
 }

@@ -116,18 +116,49 @@ describe('locale', () => {
     expect(screen).toEqual(expected)
   })
 
-  it('stores a new locale and reloads the app, and ignores the current or an unknown one', async () => {
-    const store = secureStore('ko')
+  const i18nWith = async (store: ReturnType<typeof secureStore>) => {
     const { reloadAppAsync } = await import('expo')
+    vi.mocked(reloadAppAsync).mockClear()
     vi.resetModules()
     vi.doMock('expo-secure-store', () => store)
-    const { applyLocale } = await import('@/shared/i18n')
-    applyLocale('ko')
-    applyLocale('fr')
-    applyLocale(undefined)
+    return { i18n: await import('@/shared/i18n'), reload: vi.mocked(reloadAppAsync) }
+  }
+
+  it('restarts only when the user switches to another language', async () => {
+    const store = secureStore('ko')
+    const { i18n, reload } = await i18nWith(store)
+    expect([i18n.switchLocale('ko'), i18n.switchLocale('fr'), i18n.switchLocale(undefined)]).toEqual([false, false, false])
     expect(store.setItem).not.toHaveBeenCalled()
-    applyLocale('en')
+    expect(i18n.switchLocale('en')).toBe(true)
     expect(store.setItem).toHaveBeenCalledWith('push-locale', 'en')
-    expect(vi.mocked(reloadAppAsync)).toHaveBeenCalled()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a different server locale for the next launch without restarting', async () => {
+    const store = secureStore('en')
+    const { i18n, reload } = await i18nWith(store)
+    expect(i18n.rememberLocale('ko')).toBe(true)
+    expect(store.setItem).toHaveBeenCalledWith('push-locale', 'ko')
+    expect(i18n.LOCALE).toBe('en')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('does not write again when the server locale is already stored', async () => {
+    const store = secureStore('en')
+    const { i18n } = await i18nWith(store)
+    expect(i18n.rememberLocale('en')).toBe(true)
+    expect(store.setItem).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed write once, then reports the failure instead of restarting', async () => {
+    const flaky = { ...secureStore('ko'), setItem: vi.fn().mockImplementationOnce(() => { throw new Error('locked') }) }
+    const first = await i18nWith(flaky)
+    expect(first.i18n.switchLocale('en')).toBe(true)
+    expect(flaky.setItem).toHaveBeenCalledTimes(2)
+    const broken = { ...secureStore('ko'), setItem: vi.fn(() => { throw new Error('locked') }) }
+    const second = await i18nWith(broken)
+    expect(second.i18n.switchLocale('en')).toBe(false)
+    expect(second.i18n.rememberLocale('en')).toBe(false)
+    expect(second.reload).not.toHaveBeenCalled()
   })
 })

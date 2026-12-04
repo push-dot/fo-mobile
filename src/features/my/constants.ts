@@ -26,7 +26,7 @@ import type {
   VisibilityOption,
 } from './types'
 
-export { CAREER_STATUSES, EMPLOYMENT_TYPES, JOB_CATEGORIES, POST_CATEGORIES } from '@/shared/i18n'
+export { CAREER_STATUSES, CAREER_STATUSES_SHORT, EMPLOYMENT_TYPES, JOB_CATEGORIES, POST_CATEGORIES } from '@/shared/i18n'
 export const ACTIVITY_LIST_PAD = 40
 export const THEME_CHOICES: readonly Option<ThemeChoice>[] = [
   { key: 'light', label: localized({ ko: '라이트', en: 'Light' }) },
@@ -694,6 +694,11 @@ export const LOCALE_RESTART = {
   title: localized({ ko: '언어를 바꿀까요?', en: 'Change the language?' }),
   body: localized({ ko: '앱을 다시 시작해서 고른 언어로 보여 드려요.', en: 'The app will restart in the language you chose.' }),
   confirm: localized({ ko: '바꾸기', en: 'Change' }),
+} as const
+
+export const LOCALE_SWITCH_FAILED = {
+  title: localized({ ko: '언어를 바로 바꾸지 못했어요', en: 'Couldn’t switch the language right now' }),
+  body: localized({ ko: '다음에 앱을 열 때 고른 언어로 보여 드려요.', en: 'You’ll see the language you chose the next time you open the app.' }),
 } as const
 
 export const SETTINGS_PICK_COPY = { apply: localized({ ko: '적용', en: 'Apply' }) } as const
