@@ -14,5 +14,20 @@ export default defineConfig({
       '@': path.resolve(root, 'src'),
     },
   },
-  test: { include: ['src/**/*.test.ts'], setupFiles: ['./vitest.setup.ts'] },
+  test: {
+    projects: [
+      { extends: true, test: { name: 'unit', include: ['src/**/*.test.ts'], setupFiles: ['./vitest.setup.ts'] } },
+      {
+        extends: true,
+        define: { __DEV__: false },
+        resolve: { alias: [{ find: /^react-native$/, replacement: path.resolve(root, 'vitest.react-native.ts') }] },
+        test: {
+          name: 'screen',
+          include: ['src/**/*.test.tsx'],
+          environment: 'jsdom',
+          server: { deps: { inline: [/expo/, /react-native/] } }, setupFiles: ['./vitest.setup.ts', './vitest.screen.setup.ts'],
+        },
+      },
+    ],
+  },
 })
