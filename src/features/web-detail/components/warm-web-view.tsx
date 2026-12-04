@@ -3,7 +3,7 @@ import { WebView } from 'react-native-webview'
 import { StyleSheet } from 'react-native-unistyles'
 import { WEB_BASE_URL } from '@/shared/infrastructure'
 import { WARM_PATH } from '../constants'
-import { loadsInWebView, originOf } from '../utils'
+import { loadsInWebView, originPattern } from '../utils'
 
 const ignore = () => undefined
 
@@ -13,7 +13,7 @@ const WarmWebView = () => (
       source={{ uri: `${WEB_BASE_URL}${WARM_PATH}` }}
       onMessage={ignore}
       onShouldStartLoadWithRequest={({ url }) => loadsInWebView(url, WEB_BASE_URL)}
-      originWhitelist={[`${originOf(WEB_BASE_URL)}*`]}
+      originWhitelist={[originPattern(WEB_BASE_URL)]}
       setSupportMultipleWindows={false}
     />
   </View>
