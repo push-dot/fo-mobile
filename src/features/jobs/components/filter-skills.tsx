@@ -11,7 +11,7 @@ const FilterSkills = ({ selected, trending, onToggle }: FilterSkillsProps) => {
   return (
     <>
       <View style={ios ? styles.searchIos : undefined}>
-        <TextField compact slim={ios} icon="search" placeholder={SKILL_SEARCH_PLACEHOLDER} value={skills.q} onChangeText={skills.setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" />
+        <TextField compact slim={ios} icon="search" placeholder={SKILL_SEARCH_PLACEHOLDER} value={skills.q} onChangeText={skills.setQ} autoCorrect={false} autoCapitalize="none" accessibilityRole="search" returnKeyType="search" />
       </View>
       {skills.searching ? (
         <FilterGroup title={SKILL_COPY.found}>

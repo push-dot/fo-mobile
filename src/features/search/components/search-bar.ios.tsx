@@ -32,6 +32,7 @@ const SearchBar = ({ value, onChange, onSubmit }: SearchBarProps) => {
         onSubmitEditing={onSubmit}
         placeholder={SEARCH_PLACEHOLDER}
         placeholderTextColor={c.t3}
+        accessibilityRole="search"
         returnKeyType="search"
         autoCorrect={false}
         autoCapitalize="none"

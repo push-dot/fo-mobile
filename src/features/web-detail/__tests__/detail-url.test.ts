@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bootScript, detailFrom, detailUrl, textSizeScript } from '../utils'
+import { bootScript, detailFrom, detailUrl, loadsInWebView, originPattern, textSizeScript } from '../utils'
 
 describe('detail url', () => {
   it('url carries theme and mock', () => {
@@ -39,5 +39,25 @@ describe('bootScript', () => {
     const script = bootScript('https://web.test', { token: 'secret-token', theme: 'dark' })
     expect(script).not.toContain('secret-token')
     expect(script).toContain('"theme":"dark"')
+  })
+})
+
+const escapeRegExp = (text: string) => text.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&').replace(/-/g, '\\x2d')
+
+const extractOrigin = (url: string) => /^[A-Za-z][A-Za-z0-9+\-.]+:(\/\/)?[^/]*/.exec(url)?.[0] ?? ''
+
+const passesWhitelist = (whitelist: string[], url: string) =>
+  ['about:blank', ...whitelist].map((entry) => `^${escapeRegExp(entry).replace(/\\\*/g, '.*')}`).some((source) => new RegExp(source).test(extractOrigin(url)))
+
+describe('web view origin whitelist', () => {
+  it.each(['https://push.test', 'http://localhost:3000'])('lets react-native-webview load a page on %s', (base) => {
+    expect(passesWhitelist([originPattern(base)], `${base}/postings/1?theme=dark`)).toBe(true)
+    expect(passesWhitelist([originPattern(base)], base)).toBe(true)
+  })
+
+  it('keeps other origins out, and the navigation guard stops a host that only starts with ours', () => {
+    expect(passesWhitelist([originPattern('https://push.test')], 'https://other.test/x')).toBe(false)
+    expect(passesWhitelist([originPattern('https://push.test')], 'https://push.test.evil.com/x')).toBe(true)
+    expect(loadsInWebView('https://push.test.evil.com/x', 'https://push.test')).toBe(false)
   })
 })

@@ -2,13 +2,15 @@ import { Image } from 'expo-image'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { fontFor } from '@/theme'
+import { useImageFailed } from '@/shared/hooks/use-image-failed'
 import { assetUrl } from '@/shared/infrastructure'
 import { AVATAR_SCALE } from './constants'
 import Text from './text'
 import type { AvatarProps } from './types'
 
 const Avatar = ({ initial, url, size, square = false }: AvatarProps) => {
-  if (url) return <Image source={assetUrl(url)} style={styles.box(size, square)} recyclingKey={url} cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
+  const [failed, fail] = useImageFailed(url)
+  if (url && !failed) return <Image source={assetUrl(url)} style={styles.box(size, square)} recyclingKey={url} cachePolicy="memory-disk" onError={fail} accessibilityIgnoresInvertColors />
   return (
     <View style={[styles.box(size, square), styles.fallback]}>
       <Text style={styles.initial(size, square)}>{initial}</Text>

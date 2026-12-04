@@ -13,7 +13,7 @@ const UploadRow = ({ upload, onCancel }: UploadRowProps) => (
       <Text v="b1" weight="700" numberOfLines={1}>
         {displayName(upload.name)}
       </Text>
-      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: PERCENT, now: uploadPercent(upload) }} style={styles.progress}>
+      <View accessibilityRole="progressbar" accessibilityLabel={DOCS_TAB_COPY.uploading} accessibilityValue={{ min: 0, max: PERCENT, now: uploadPercent(upload) }} style={styles.progress}>
         <View style={styles.fill(upload.progress)} />
       </View>
       <Text v="c1" color="t3">

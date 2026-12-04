@@ -50,6 +50,7 @@ const BotHomeBar = ({ chrome, lift, searching, query, onSearch, onMaterials, onC
                 placeholderTextColor={c.t3}
                 accessibilityLabel={SEARCH_LABEL}
                 style={[styles.input(chrome.control > HOME_BAR_BIG_CONTROL), fontFor('400')]}
+                accessibilityRole="search"
                 returnKeyType="search"
               />
             </View>,
