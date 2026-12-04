@@ -1,10 +1,10 @@
-import { localized } from '@/shared/i18n'
 export const SESSION_STORAGE_KEY = 'push-session'
+export const LOCALE_STORAGE_KEY = 'push-locale'
 export const SESSION_REFRESH_MARGIN_MS = 60_000
 
 export const WEB_URL = /^https?:\/\//i
 export const OPENABLE_URL = /^(https?:\/\/|mailto:)/i
-export const NOTIFICATION_CHANNEL = { id: 'default', name: localized({ ko: '알림', en: 'Notifications' }) } as const
+export const NOTIFICATION_CHANNEL_ID = 'default'
 export const SHARE_DIR = 'share'
 export const PKCE_BYTES = 32
 

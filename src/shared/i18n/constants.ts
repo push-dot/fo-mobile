@@ -1,6 +1,5 @@
 export const LOCALES = ['ko', 'en'] as const
 export const DEFAULT_LOCALE = 'ko'
-export const LOCALE_STORAGE_KEY = 'push-locale'
 
 export const EN_CATALOG_LABELS: Record<string, string> = {
   dev: 'Engineering',
@@ -17,7 +16,7 @@ export const EN_CAREER_YEAR_LABELS: Record<string, string> = { '0': 'Entry level
 
 export const EN_EMPLOYMENT_LABELS: Record<string, string> = { full_time: 'Full-time', contract: 'Contract', intern: 'Internship', freelance: 'Freelance', dispatch: 'Agency' }
 
-export const EN_CAREER_STATUS_LABELS: Record<string, string> = { satisfied: 'Happy where I am', seeking: 'Looking for a job', feedback: 'Want profile feedback' }
+export const EN_CAREER_STATUS_LABELS: Record<string, string> = { satisfied: 'Not looking', seeking: 'Looking', feedback: 'Feedback' }
 
 export const EN_POST_CATEGORY_LABELS: Record<string, string> = {
   null: 'All',

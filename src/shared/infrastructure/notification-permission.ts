@@ -1,26 +1,26 @@
 import * as Notifications from 'expo-notifications'
 import { AndroidImportance } from 'expo-notifications'
 import { Platform } from 'react-native'
-import { NOTIFICATION_CHANNEL } from './constants'
+import { NOTIFICATION_CHANNEL_ID } from './constants'
 import type { PushOpen } from './types'
 
 export const readNotificationPermission = () => Notifications.getPermissionsAsync()
 
-const ensureAndroidChannel = async () => {
+const ensureAndroidChannel = async (channelName: string) => {
   if (Platform.OS !== 'android') return
-  await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL.id, { name: NOTIFICATION_CHANNEL.name, importance: AndroidImportance.DEFAULT })
+  await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, { name: channelName, importance: AndroidImportance.DEFAULT })
 }
 
-export const requestNotificationPermission = async () => {
-  await ensureAndroidChannel()
+export const requestNotificationPermission = async (channelName: string) => {
+  await ensureAndroidChannel(channelName)
   return Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowBadge: true, allowSound: true },
   })
 }
 
-export const readPushToken = async () => {
+export const readPushToken = async (channelName: string) => {
   try {
-    await ensureAndroidChannel()
+    await ensureAndroidChannel(channelName)
     const token = await Notifications.getExpoPushTokenAsync()
     return token.data || null
   } catch {

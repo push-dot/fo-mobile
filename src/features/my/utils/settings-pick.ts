@@ -14,3 +14,7 @@ const PICK_SOURCES: Record<SettingsPickKind, (sources: SettingsPickSources) => P
 }
 
 export const settingsPickSource = (kind: SettingsPickKind, sources: SettingsPickSources) => PICK_SOURCES[kind](sources)
+
+export const applyPick = (source: PickSource, key: string) => {
+  if (key !== source.read()) source.write(key)
+}

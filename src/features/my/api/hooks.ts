@@ -251,14 +251,11 @@ export const useUnblockMutation = (onError?: (error: unknown) => void) => {
 
 export const useMySettings = (enabled: boolean) => useQuery({ ...settingsQuery, enabled })
 
-export const useUpdateSettingsMutation = (onError?: (error: unknown) => void, onSaved?: (s: Settings) => void) => {
+export const useUpdateSettingsMutation = (onError?: (error: unknown) => void) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (patch: Partial<Settings>) => updateSettings(patch),
-    onSuccess: (s) => {
-      qc.setQueryData(settingsQuery.queryKey, s)
-      onSaved?.(s)
-    },
+    onSuccess: (s) => qc.setQueryData(settingsQuery.queryKey, s),
     onError,
   })
 }

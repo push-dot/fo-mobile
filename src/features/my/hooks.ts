@@ -11,7 +11,7 @@ import { showChoiceModal } from '@/shared/navigation'
 import { devOverrides, pickDocument, pickImage } from '@/shared/infrastructure'
 import { displayName } from '@/shared/utils'
 import { useFlowState } from '@/shared/hooks/use-flow-state'
-import { applyLocale } from '@/shared/i18n'
+import { applyLocale, LOCALE } from '@/shared/i18n'
 import { useSetThemeChoice, useThemePreference, type ThemeChoice } from '@/theme'
 import {
   useSourceFileActions,
@@ -95,6 +95,7 @@ import {
   WITHDRAW_REAUTH,
   MY_ROUTES,
   careerDeleteCopy,
+  LOCALE_RESTART,
 } from './constants'
 import { postingPath, profilePath, ROUTES } from '@/shared/navigation/routes'
 import { useDocDelete, useDocImport, usePendingDelete } from './stores'
@@ -141,6 +142,7 @@ import {
   pushDocMenu,
   pushDocRenamePath,
   referencedByEvidence,
+  applyPick,
   settingsPickSource,
   skillHits,
   threadItems,
@@ -603,22 +605,26 @@ export const useOfferThread = (id: string, offer: Offer | undefined, box: OfferB
   }
 }
 
+export const useLocaleSync = () => {
+  const locale = useSettingsQuery().s?.locale
+  useEffect(() => {
+    applyLocale(locale)
+  }, [locale])
+}
+
 export const useSettingsPick = (kind: SettingsPickKind) => {
   const { s, set } = useSettings()
   const theme = useThemePreference((state) => state.choice)
   const setTheme = useSetThemeChoice()
-  const saveLocale = useUpdateSettingsMutation(alertRetry(UPDATE_FAILED), (saved) => applyLocale(saved.locale))
+  const saveLocale = useUpdateSettingsMutation(alertRetry(UPDATE_FAILED))
   const pick = SETTINGS_PICKS[kind]
   const source = settingsPickSource(kind, {
     theme: { read: () => theme, write: (key) => void setTheme(key as ThemeChoice) },
-    locale: { read: () => s?.locale, write: (key) => saveLocale.mutate({ locale: key as Settings['locale'] }) },
+    locale: { read: () => LOCALE, write: (key) => askConfirm({ ...LOCALE_RESTART, onConfirm: () => saveLocale.mutate({ locale: key as Settings['locale'] }) }) },
     settings: { read: (field) => s?.[field], write: (field, key) => set({ [field]: key } as Partial<Settings>) },
   })
   const current = pick ? source.read() : undefined
-  const apply = (key: string) => {
-    if (key !== current) source.write(key)
-  }
-  return { pick, ready: !!s, current, apply }
+  return { pick, ready: !!s, current, apply: (key: string) => applyPick(source, key) }
 }
 
 export const usePushDoc = (id: string, jobId?: string) => {
