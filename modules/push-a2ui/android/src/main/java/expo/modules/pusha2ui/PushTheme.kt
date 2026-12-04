@@ -80,7 +80,10 @@ class PushTheme(
     }
 
     private fun loadFont(context: Context, name: String): FontFamily? {
-      if (context.assets.list("fonts")?.contains("$name.ttf") == true) return FontFamily(Font("fonts/$name.ttf", context.assets))
+      val bundled = context.assets.list("fonts").orEmpty()
+      for (ext in listOf("otf", "ttf")) {
+        if (bundled.contains("$name.$ext")) return FontFamily(Font("fonts/$name.$ext", context.assets))
+      }
       val id = context.resources.getIdentifier(name.lowercase().replace('-', '_'), "font", context.packageName)
       return if (id != 0) FontFamily(Font(id)) else null
     }
