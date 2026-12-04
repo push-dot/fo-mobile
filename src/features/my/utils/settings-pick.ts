@@ -7,10 +7,14 @@ const settingsField =
 
 const PICK_SOURCES: Record<SettingsPickKind, (sources: SettingsPickSources) => PickSource> = {
   theme: ({ theme }) => theme,
-  locale: settingsField(SETTINGS_PICK_KEY.locale),
+  locale: ({ locale }) => locale,
   career: settingsField(SETTINGS_PICK_KEY.career),
   contact: settingsField(SETTINGS_PICK_KEY.contact),
   tone: settingsField(SETTINGS_PICK_KEY.tone),
 }
 
 export const settingsPickSource = (kind: SettingsPickKind, sources: SettingsPickSources) => PICK_SOURCES[kind](sources)
+
+export const applyPick = (source: PickSource, key: string) => {
+  if (key !== source.read()) source.write(key)
+}

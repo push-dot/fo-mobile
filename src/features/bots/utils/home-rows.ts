@@ -12,7 +12,7 @@ export const homeRowLabel = (row: Pick<BotRow, 'name' | 'mascot' | 'line' | 'tim
 
 export const heroLabel = (unread: boolean) => (unread ? T.heroUnread : T.hero)
 
-export const accountLabel = (name: string, plan: string | undefined) => (plan ? `${T.account}${name}, ${plan}` : `${T.account}${name}`)
+export const accountLabel = (name: string, plan: string | undefined) => T.account(plan ? `${name}, ${plan}` : name)
 
 const PUSH_KEYS: readonly HomeMenuKey[] = PUSH_MENU_KEYS
 
@@ -25,7 +25,7 @@ export const rowMotion = (index: number, held: boolean): HomeMotion => (held ? {
 
 export const searchSections = (botCount: number, messageCount: number): SearchSectionLabels => ({
   ...(botCount > 0 ? { bots: `${T.botPrefix}${botCount}` } : {}),
-  ...(messageCount > 0 ? { messages: `${T.conversations}${messageCount}` } : {}),
+  ...(messageCount > 0 ? { messages: T.conversations(messageCount) } : {}),
 })
 
 export const homeMenuActions = (bot: Bot, onMenu: (key: HomeMenuKey, bot: Bot) => void): MenuAction[] =>

@@ -11,6 +11,7 @@ import Empty from './empty'
 import ListSkeleton from './list-skeleton'
 import ListTitle from './list-title'
 import Logo from './logo'
+import { LOCALE } from '@/shared/i18n'
 
 
 const ActivityBookmarks = () => {
@@ -49,7 +50,7 @@ const ActivityBookmarks = () => {
               {p.title}
             </Text>
             <Text v="c1" color="t3">
-              {p.location} · {careerLabel(p)}
+              {p.location} · {careerLabel(p, LOCALE)}
             </Text>
           </View>
           <Pressable

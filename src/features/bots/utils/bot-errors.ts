@@ -8,7 +8,7 @@ const limitCopy = (e: unknown) => {
   const details = e instanceof ApiError ? e.details : undefined
   const limit = Number(details?.limit)
   const plan = details?.plan != null ? String(details.plan) : ''
-  if (Number.isInteger(limit) && plan) return { title: E.limitTitle, body: `${plan}${E.limitBodyMid}${limit}${E.limitBodyTail}` }
+  if (Number.isInteger(limit) && plan) return { title: E.limitTitle, body: E.limitBodyOf(plan, limit) }
   return { title: E.limitTitle, body: E.limitBody }
 }
 

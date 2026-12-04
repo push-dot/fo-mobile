@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import { DELETE_ACTION, DELETE_CONFIRM, DETAIL_SUFFIX, SEND_LABEL, SEND_SLOP, MATERIAL_ITEM_LAYOUT } from '../constants'
+import { DELETE_ACTION, DELETE_CONFIRM, DETAIL_LABEL, SEND_LABEL, SEND_SLOP, MATERIAL_ITEM_LAYOUT } from '../constants'
 import { useListSize } from '../hooks'
 import type { MaterialItemProps } from '../types'
 import { materialRow } from '../utils/material-row'
@@ -14,7 +14,7 @@ const MaterialItem = ({ material, now, onOpen, onSend, onDelete }: MaterialItemP
     <View style={styles.row}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${row.title}${DETAIL_SUFFIX}`}
+        accessibilityLabel={DETAIL_LABEL(row.title)}
         onPress={() => onOpen(material)}
         onLongPress={() => onDelete(material)}
         accessibilityActions={[{ name: DELETE_ACTION, label: DELETE_CONFIRM }]}

@@ -177,6 +177,7 @@ export type PickSource = { read: () => string | undefined; write: (key: string) 
 
 export type SettingsPickSources = {
   theme: PickSource
+  locale: PickSource
   settings: { read: (field: SettingsPickField) => string | undefined; write: (field: SettingsPickField, key: string) => void }
 }
 

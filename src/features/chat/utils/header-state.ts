@@ -1,3 +1,4 @@
+import { formatMonthDay } from '@/shared/utils'
 import { CREDIT_BANNER_COPY, QUEUE_BUSY_CODE, UPLOAD_ERROR_CODE } from '../constants'
 import type { ChatItem, CreditBannerInfo, CreditBannerInput, HeaderLight, HeaderLightInput } from '../types'
 
@@ -21,12 +22,10 @@ export const unseenBotMessages = (items: readonly ChatItem[], seenId: string | u
 
 export const bannerText = (banner: CreditBannerInfo) => banner.lines.join('\n')
 
-const monthDay = (at: Date) => `${at.getMonth() + 1}${CREDIT_BANNER_COPY.month} ${at.getDate()}${CREDIT_BANNER_COPY.day}`
-
 export const creditBanner = (input: CreditBannerInput): CreditBannerInfo | null => {
   const first = CREDIT_BANNER_COPY.spent
   if (input.plan === undefined) return { lines: [first], action: null }
   if (input.plan === 'ULTRA') return { lines: [first], action: input.paymentsEnabled ? 'credits' : null }
-  const lines = input.refillAt ? [first, `${monthDay(input.refillAt)}${CREDIT_BANNER_COPY.refill}`] : [first]
+  const lines = input.refillAt ? [first, CREDIT_BANNER_COPY.refill(formatMonthDay(input.refillAt))] : [first]
   return { lines, action: input.paymentsEnabled ? 'plan' : null }
 }

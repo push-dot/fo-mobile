@@ -1,3 +1,4 @@
+import { localized, plural } from '@/shared/i18n'
 import { spacing } from '@push/design-system'
 import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
 import type { AddAction, EmptyCopy, LinkLabel, ListSize, ListSizeSpec, MaterialKind, MaterialSection, MaterialTab, TabOption } from './types'
@@ -7,55 +8,55 @@ export const PM8_MDET_TITLE = { fontSize: 22, lineHeight: 30, weight: '700' } as
 export const PM8_MDET_HEAD = { minHeight: 52, paddingTop: spacing[1], paddingBottom: spacing[2] } as const
 
 
-export const MATERIALS_TITLE = '자료'
+export const MATERIALS_TITLE = localized({ ko: '자료', en: 'Materials' })
 
 export const TABS: TabOption[] = [
-  { key: 'all', label: '전체' },
-  { key: 'doc', label: '서류' },
-  { key: 'bookmark', label: '북마크' },
-  { key: 'link', label: '링크' },
+  { key: 'all', label: localized({ ko: '전체', en: 'All' }) },
+  { key: 'doc', label: localized({ ko: '서류', en: 'Docs' }) },
+  { key: 'bookmark', label: localized({ ko: '북마크', en: 'Saved' }) },
+  { key: 'link', label: localized({ ko: '링크', en: 'Links' }) },
 ]
 
-export const SECTION_LABEL: Record<MaterialSection, string> = { doc: '서류', bookmark: '북마크', link: '링크' }
+export const SECTION_LABEL: Record<MaterialSection, string> = { doc: localized({ ko: '서류', en: 'Documents' }), bookmark: localized({ ko: '북마크', en: 'Bookmarks' }), link: localized({ ko: '링크', en: 'Links' }) }
 
-export const SEARCH_PLACEHOLDER = '자료 이름, 회사, 주소로 검색'
-export const SEND_LABEL = '보내기'
-export const PICK_LABEL = '선택'
-export const PICKED_LABEL = '선택됨'
+export const SEARCH_PLACEHOLDER = localized({ ko: '자료 이름, 회사, 주소로 검색', en: 'Search by name, company, or URL' })
+export const SEND_LABEL = localized({ ko: '보내기', en: 'Send' })
+export const PICK_LABEL = localized({ ko: '선택', en: 'Select' })
+export const PICKED_LABEL = localized({ ko: '선택됨', en: 'Selected' })
 
-export const ADD_LABEL: Record<AddAction, string> = { link: '링크 추가', upload: '서류 올리기', browse: '공고 둘러보기' }
+export const ADD_LABEL: Record<AddAction, string> = { link: localized({ ko: '링크 추가', en: 'Add link' }), upload: localized({ ko: '서류 올리기', en: 'Upload document' }), browse: localized({ ko: '공고 둘러보기', en: 'Browse postings' }) }
 
 export const EMPTY: Record<MaterialTab, EmptyCopy> = {
   all: {
-    title: '아직 자료가 없어요',
-    body: '서류를 올리거나 공고를 북마크하고, 링크를 추가하면\n여기 모여요. Bot이 만든 서류도 자동으로 들어와요.',
+    title: localized({ ko: '아직 자료가 없어요', en: 'No materials yet' }),
+    body: localized({ ko: '서류를 올리거나 공고를 북마크하고, 링크를 추가하면\n여기 모여요. Bot이 만든 서류도 자동으로 들어와요.', en: 'Upload documents, bookmark postings, or add links\nto collect them here. Documents your Bots make land here too.' }),
     action: 'upload',
   },
-  doc: { title: '아직 서류가 없어요', body: '이력서나 경력기술서를 올리면 모든 Bot이\n함께 써요. Bot이 고친 서류도 여기에 저장돼요.', action: 'upload' },
-  bookmark: { title: '북마크한 공고가 없어요', body: '채용공고에서 북마크하면 여기 모여요.\nBot한테 공고를 바로 보낼 수 있어요.', action: 'browse' },
-  link: { title: '저장한 링크가 없어요', body: 'GitHub, 블로그, 포트폴리오 주소를 저장해\n두면 Bot이 서류를 고칠 때 참고해요.', action: 'link' },
+  doc: { title: localized({ ko: '아직 서류가 없어요', en: 'No documents yet' }), body: localized({ ko: '이력서나 경력기술서를 올리면 모든 Bot이\n함께 써요. Bot이 고친 서류도 여기에 저장돼요.', en: 'Upload a résumé or career summary and every Bot\ncan use it. Documents your Bots edit are saved here too.' }), action: 'upload' },
+  bookmark: { title: localized({ ko: '북마크한 공고가 없어요', en: 'No bookmarked postings' }), body: localized({ ko: '채용공고에서 북마크하면 여기 모여요.\nBot한테 공고를 바로 보낼 수 있어요.', en: 'Bookmark postings in Jobs to collect them here.\nYou can send a posting straight to a Bot.' }), action: 'browse' },
+  link: { title: localized({ ko: '저장한 링크가 없어요', en: 'No saved links' }), body: localized({ ko: 'GitHub, 블로그, 포트폴리오 주소를 저장해\n두면 Bot이 서류를 고칠 때 참고해요.', en: 'Save your GitHub, blog, or portfolio URL\nand Bots will use it when editing your documents.' }), action: 'link' },
 }
 
-export const SEARCH_EMPTY_BODY = '자료 이름, 회사 이름, 링크 주소로\n찾아요. 다른 단어로 다시 검색해 보세요.'
+export const SEARCH_EMPTY_BODY = localized({ ko: '자료 이름, 회사 이름, 링크 주소로\n찾아요. 다른 단어로 다시 검색해 보세요.', en: 'We search material names, company names, and URLs.\nTry a different word.' })
 
-export const LIST_LOADING = '자료를 불러오는 중이에요'
-export const LOAD_ERROR = { title: '자료를 불러오지 못했어요', body: '인터넷 연결을 확인하고 다시 시도해 주세요.', retry: '다시 시도' }
+export const LIST_LOADING = localized({ ko: '자료를 불러오는 중이에요', en: 'Loading materials' })
+export const LOAD_ERROR = { title: localized({ ko: '자료를 불러오지 못했어요', en: 'Couldn’t load materials' }), body: localized({ ko: '인터넷 연결을 확인하고 다시 시도해 주세요.', en: 'Check your internet connection and try again.' }), retry: localized({ ko: '다시 시도', en: 'Try again' }) }
 
-export const OPEN_LABEL: Record<MaterialKind, string> = { file: '서류로 들어가기', document: '서류로 들어가기', posting: '공고로 이동', link: '바로가기' }
-export const CANCEL_LABEL = '취소'
-export const DELETE_CONFIRM = '삭제'
+export const OPEN_LABEL: Record<MaterialKind, string> = { file: localized({ ko: '서류로 들어가기', en: 'Open document' }), document: localized({ ko: '서류로 들어가기', en: 'Open document' }), posting: localized({ ko: '공고로 이동', en: 'Go to posting' }), link: localized({ ko: '바로가기', en: 'Open' }) }
+export const CANCEL_LABEL = localized({ ko: '취소', en: 'Cancel' })
+export const DELETE_CONFIRM = localized({ ko: '삭제', en: 'Delete' })
 export const DELETE_ACTION = 'delete'
-export const UNDO_LABEL = '되돌리기'
-export const CITED = '경력 기록에서 쓰고 있어 지울 수 없어요'
-export const RESTORE_FAILED = '되돌리지 못했어요'
+export const UNDO_LABEL = localized({ ko: '되돌리기', en: 'Undo' })
+export const CITED = localized({ ko: '경력 기록에서 쓰고 있어 지울 수 없어요', en: 'It’s used in your career history, so it can’t be deleted' })
+export const RESTORE_FAILED = localized({ ko: '되돌리지 못했어요', en: 'Couldn’t undo' })
 
 export const LINK_ADD = {
-  title: '링크 추가',
-  submit: '추가하기',
+  title: localized({ ko: '링크 추가', en: 'Add link' }),
+  submit: localized({ ko: '추가하기', en: 'Add' }),
 }
 
-export const SEND_PICK_HINT = '어느 Bot한테 보낼까요?'
-export const CREATE_PICK_HINT = '어느 Bot에서 만들까요?'
+export const SEND_PICK_HINT = localized({ ko: '어느 Bot한테 보낼까요?', en: 'Which Bot should get it?' })
+export const CREATE_PICK_HINT = localized({ ko: '어느 Bot에서 만들까요?', en: 'Which Bot should make it?' })
 
 export const MATERIAL_KINDS: readonly MaterialKind[] = ['file', 'document', 'posting', 'link']
 
@@ -63,24 +64,24 @@ export const MY_LISTS = [QUERY_KEYS.me.all, QUERY_KEYS.documents, QUERY_KEYS.cal
 
 export const MATERIALS_MODAL_ROUTE = 'materials/index'
 
-export const CLOSE_LABEL = '닫기'
-export const ADD_MATERIAL_LABEL = '자료 추가'
-export const SEARCH_LABEL = '자료 검색'
-export const CLEAR_SEARCH_LABEL = '검색어 지우기'
-export const DETAIL_SUFFIX = ' 자세히'
-export const LINK_URL_LABEL = '링크 주소'
+export const CLOSE_LABEL = localized({ ko: '닫기', en: 'Close' })
+export const ADD_MATERIAL_LABEL = localized({ ko: '자료 추가', en: 'Add material' })
+export const SEARCH_LABEL = localized({ ko: '자료 검색', en: 'Search materials' })
+export const CLEAR_SEARCH_LABEL = localized({ ko: '검색어 지우기', en: 'Clear search' })
+export const DETAIL_LABEL = localized<(title: string) => string>({ ko: (title) => `${title} 자세히`, en: (title) => `${title} details` })
+export const LINK_URL_LABEL = localized({ ko: '링크 주소', en: 'URL' })
 export const LINK_URL_PLACEHOLDER = 'https://'
 export const WEB_URL = /^https?:\/\/[^\s@/]+\.[^\s@]+$/
 
 export const LINK_LABEL: Record<LinkLabel, string> = {
-  job: '채용 페이지',
+  job: localized({ ko: '채용 페이지', en: 'Careers page' }),
   github: 'GitHub',
-  portfolio: '포트폴리오',
-  blog: '블로그',
+  portfolio: localized({ ko: '포트폴리오', en: 'Portfolio' }),
+  blog: localized({ ko: '블로그', en: 'Blog' }),
   linkedin: 'LinkedIn',
-  other: '기타',
+  other: localized({ ko: '기타', en: 'Other' }),
 }
-export const NOUN: Record<MaterialKind, string> = { file: '서류', document: '서류', posting: '북마크', link: '링크' }
+export const NOUN: Record<MaterialKind, string> = { file: localized({ ko: '서류', en: 'Document' }), document: localized({ ko: '서류', en: 'Document' }), posting: localized({ ko: '북마크', en: 'Bookmark' }), link: localized({ ko: '링크', en: 'Link' }) }
 export const SECTION_OF: Record<MaterialKind, MaterialSection> = { file: 'doc', document: 'doc', posting: 'bookmark', link: 'link' }
 
 export const SOON_DAYS = 7
@@ -90,34 +91,41 @@ export const PROFILE_HOSTS = new Set(['github.com'])
 export const LINKEDIN_HOST = /(^|\.)linkedin\.com$/
 
 export const ROW_COPY = {
-  monthSuffix: '월 ',
-  daySuffix: '일',
-  alwaysOpen: '상시 채용',
-  deadline: '마감 ',
+  alwaysOpen: localized({ ko: '상시 채용', en: 'Always open' }),
+  closesOn: localized<(date: string) => string>({ ko: (date) => `마감 ${date}`, en: (date) => `Closes ${date}` }),
+  closesSoon: localized<(date: string, left: number) => string>({ ko: (date, left) => `마감 ${date}(D-${left})`, en: (date, left) => `Closes ${date} (D-${left})` }),
   dDay: '(D-',
   closeParen: ')',
-  byUser: '직접 올림',
-  byBot: 'Bot이 만듦',
-  madeSuffix: '이 만듦',
-  botMadeSuffix: ' Bot이 만듦',
+  byUser: localized({ ko: '직접 올림', en: 'Uploaded by you' }),
+  byBot: localized({ ko: 'Bot이 만듦', en: 'Made by Bot' }),
+  madeByPush: localized<(name: string) => string>({ ko: (name) => `${name}이 만듦`, en: (name) => `Made by ${name}` }),
+  madeByBot: localized<(name: string) => string>({ ko: (name) => `${name} Bot이 만듦`, en: (name) => `Made by ${name} Bot` }),
   botSuffix: ' Bot',
-  pushProfile: 'Push 프로필',
-  posting: '공고',
-  bookmark: '북마크',
-  link: '링크',
-  added: '추가',
+  pushProfile: localized({ ko: 'Push 프로필', en: 'Push profile' }),
+  posting: localized({ ko: '공고', en: 'Posting' }),
+  bookmarkedOn: localized<(date: string) => string>({ ko: (date) => `북마크 ${date}`, en: (date) => `Bookmarked ${date}` }),
+  link: localized({ ko: '링크', en: 'Link' }),
+  addedOn: localized<(date: string) => string>({ ko: (date) => `${date} 추가`, en: (date) => `Added ${date}` }),
   joiner: ' · ',
-  pages: '쪽',
-  closed: ' (마감)',
-  newcomer: '신입',
-  years: '년',
-  yearsOrMore: '년 이상',
+  pages: localized<(pages: number) => string>({ ko: (pages) => `${pages}쪽`, en: (pages) => `${pages} ${plural(pages, 'page')}` }),
+  closedOn: localized<(date: string) => string>({ ko: (date) => `${date} (마감)`, en: (date) => `${date} (closed)` }),
+  newcomer: localized({ ko: '신입', en: 'Entry level' }),
+  years: localized<(years: string) => string>({ ko: (years) => `${years}년`, en: (years) => `${years} yrs` }),
+  yearsOrMore: localized<(years: number) => string>({ ko: (years) => `${years}년 이상`, en: (years) => `${years}+ yrs` }),
 } as const
 
-export const FACT_LABEL = { kind: '종류', madeAt: '만든 곳', edited: '수정', usedIn: '쓰인 대화', deadline: '마감', career: '경력', location: '위치', bookmark: '북마크', address: '주소', added: '추가' } as const
+export const FACT_LABEL = { kind: localized({ ko: '종류', en: 'Type' }), madeAt: localized({ ko: '만든 곳', en: 'Made in' }), edited: localized({ ko: '수정', en: 'Edited' }), usedIn: localized({ ko: '쓰인 대화', en: 'Used in chat' }), deadline: localized({ ko: '마감', en: 'Deadline' }), career: localized({ ko: '경력', en: 'Experience' }), location: localized({ ko: '위치', en: 'Location' }), bookmark: localized({ ko: '북마크', en: 'Bookmarks' }), address: localized({ ko: '주소', en: 'URL' }), added: localized({ ko: '추가', en: 'Added' }) } as const
 
-export const SEARCH_EMPTY_COPY = { open: '‘', close: '’', and: '과', andVowel: '와', tail: ' 맞는 자료가 없어요' } as const
-export const DELETE_COPY = { open: '‘', close: '’', object: '을', objectVowel: '를', ask: ' 삭제할까요?', body: '30일 뒤 완전히 지워져요.', done: '를 삭제했어요', failed: '를 삭제하지 못했어요' } as const
+export const SEARCH_EMPTY_COPY = localized<(word: string, batchim: boolean) => string>({
+  ko: (word, batchim) => `‘${word}’${batchim ? '과' : '와'} 맞는 자료가 없어요`,
+  en: (word) => `No materials match ‘${word}’`,
+})
+export const DELETE_COPY = {
+  title: localized<(title: string, batchim: boolean) => string>({ ko: (title, batchim) => `‘${title}’${batchim ? '을' : '를'} 삭제할까요?`, en: (title) => `Delete ‘${title}’?` }),
+  body: localized({ ko: '30일 뒤 완전히 지워져요.', en: 'It will be permanently deleted after 30 days.' }),
+  done: localized<(noun: string) => string>({ ko: (noun) => `${noun}를 삭제했어요`, en: (noun) => `${noun} deleted` }),
+  failed: localized<(noun: string) => string>({ ko: (noun) => `${noun}를 삭제하지 못했어요`, en: (noun) => `Couldn’t delete the ${noun.toLowerCase()}` }),
+} as const
 
 export const LIST_SIZE: Record<ListSize, ListSizeSpec> = {
   normal: { titleLines: 1, subLines: 1, field: { height: 44, borderRadius: 22 } },

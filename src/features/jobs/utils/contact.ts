@@ -1,8 +1,8 @@
 import { ApiError } from '@push/api-client'
 import {
   CONTACT_CODE_ERRORS,
-  CONTACT_COOLDOWN_SUFFIX,
-  CONTACT_MAIL_SENT_SUFFIX,
+  CONTACT_COOLDOWN,
+  CONTACT_MAIL_SENT,
   CONTACT_TAKEN_BODY,
   CONTACT_TAKEN_MOVE,
   CONTACT_TAKEN_PHONE_BODY,
@@ -13,9 +13,9 @@ import {
 } from '../constants'
 import type { MovedCounts, PhoneConflict } from '../types'
 
-export const contactMailSent = (email: string) => `${email}${CONTACT_MAIL_SENT_SUFFIX}`
+export const contactMailSent = (email: string) => CONTACT_MAIL_SENT(email)
 
-export const contactCooldown = (sec: number) => `${sec}${CONTACT_COOLDOWN_SUFFIX}`
+export const contactCooldown = (sec: number) => CONTACT_COOLDOWN(sec)
 
 export const contactFailureLine = (error: unknown) => {
   if (!(error instanceof ApiError)) return CONTACT_TRY_AGAIN
@@ -35,4 +35,4 @@ export const takenCopy = (canMoveDocuments: boolean) =>
     : { body: CONTACT_TAKEN_PHONE_BODY, confirm: CONTACT_TAKEN_PHONE_MOVE }
 
 export const movedToast = (moved: MovedCounts) =>
-  moved.documents === 0 && moved.files === 0 ? MOVED_NONE : `${MOVED_TEMPLATE.documents}${moved.documents}${MOVED_TEMPLATE.files}${moved.files}${MOVED_TEMPLATE.tail}`
+  moved.documents === 0 && moved.files === 0 ? MOVED_NONE : MOVED_TEMPLATE(moved.documents, moved.files)

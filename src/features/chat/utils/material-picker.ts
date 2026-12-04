@@ -18,6 +18,6 @@ export const pickedTitles = (sections: MaterialPickSection[], picks: string[]) =
     .map((r) => r.title)
     .join(', ')
 
-export const addLabel = (count: number) => `${count}${MATERIAL_PICKER_COPY.addSuffix}`
+export const addLabel = (count: number) => MATERIAL_PICKER_COPY.addCount(count)
 
 export const materialPickerTarget = (bot: string | string[] | undefined) => (Array.isArray(bot) ? bot[0] : bot) || LOCAL_DRAFT

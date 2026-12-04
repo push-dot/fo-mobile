@@ -224,6 +224,7 @@ export const MENTIONS_TEXT = {
 export const ONE_CHAT_TEXT = {
   question: '질문',
   closingThisWeek: '이번 주에 마감되는 공고 알려 줘',
+  thisWeek: '이번 주',
   hello: '안녕',
   helloFirst: '안',
   helloSecond: '녕',

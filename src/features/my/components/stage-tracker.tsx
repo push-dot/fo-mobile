@@ -7,16 +7,17 @@ import type { StageTrackerProps } from '../types'
 import { stageFlow } from '../utils'
 import NextEventCard from './next-event-card'
 import StageSteps from './stage-steps'
+import { LOCALE } from '@/shared/i18n'
 
 const StageTracker = ({ a }: StageTrackerProps) => {
-  const applied = monthDay(a.appliedAt)
+  const applied = monthDay(a.appliedAt, LOCALE)
   return (
     <View style={styles.card}>
       <View style={styles.head}>
         <Text v="h3">{stageFlow(a.stage).headline}</Text>
         {applied ? (
           <Text v="c1" weight="600" color="t2">
-            {applied} {STAGE_TRACKER_COPY.applied}
+            {STAGE_TRACKER_COPY.appliedOn(applied)}
           </Text>
         ) : null}
       </View>

@@ -10,6 +10,7 @@ import { useImageFailed } from '@/shared/hooks/use-image-failed'
 import { BOOKMARK_ACTION, JOB_CARD, JOB_CARD_GRADIENT, TITLE_JOINER, JOB_CARD_LAYOUT } from '../constants'
 import { bookmarkLabel, cardMediaHeight, companyInitial, shade } from '../utils/card'
 import type { JobCardProps } from '../types'
+import { LOCALE } from '@/shared/i18n'
 
 const JobCard = ({ posting: p, width = JOB_CARD.width, onPress, onPressIn, onBookmark }: JobCardProps) => {
   const c = useColors()
@@ -61,7 +62,7 @@ const JobCard = ({ posting: p, width = JOB_CARD.width, onPress, onPressIn, onBoo
         <Text v="c2" color="t3" numberOfLines={1}>
           {p.location}
           {TITLE_JOINER}
-          {cardCareerLabel(p)}
+          {cardCareerLabel(p, LOCALE)}
         </Text>
       </View>
     </Pressable>

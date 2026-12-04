@@ -19,6 +19,6 @@ export const skillHits = (skills: readonly string[], q: string) =>
       )
     : []
 
-export const skillAddLabel = (skill: string) => `${skill}${T.skillAdd}`
+export const skillAddLabel = (skill: string) => T.skillAdd(skill)
 
-export const mySkillsLabel = (count: number) => `${T.mySkills}${count}${T.unitCount}`
+export const mySkillsLabel = (count: number) => T.mySkills(count)

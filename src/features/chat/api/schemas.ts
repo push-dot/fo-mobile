@@ -10,6 +10,7 @@ import { applyEvent, emptyChat } from '../utils/reducer'
 import { noticeOf } from '../utils/notices'
 import { errorReason, errorText } from '../utils/stream'
 import { pausedOn, runItems } from '../utils/surface'
+import { LOCALE } from '@/shared/i18n'
 
 const detailRecord = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : undefined
@@ -124,7 +125,7 @@ const person = (id: string, name: string, extra: Partial<QsItem> = {}): QsItem =
   ...extra,
 })
 
-const where = (p: Posting) => [p.location, cardCareerLabel(p)].filter(Boolean).join(' · ')
+const where = (p: Posting) => [p.location, cardCareerLabel(p, LOCALE)].filter(Boolean).join(' · ')
 
 const segmented = (first: string, items: QsItem[], second?: QsSegment): QsData =>
   second
@@ -171,8 +172,8 @@ const QS_DATA: Record<string, (s: QsSources, now: Date) => QsData> = {
     items: [
       { ...QS_HUB_PARTS.headline, selected: true },
       { ...QS_HUB_PARTS.intro, selected: true },
-      { ...QS_HUB_PARTS.careers, sub: s.profile?.careers && `${s.profile.careers.length}${COUNT_UNIT.cases}` },
-      { ...QS_HUB_PARTS.skills, sub: s.profile?.skills && `${s.profile.skills.length}${COUNT_UNIT.items}` },
+      { ...QS_HUB_PARTS.careers, sub: s.profile?.careers && COUNT_UNIT.cases(s.profile.careers.length) },
+      { ...QS_HUB_PARTS.skills, sub: s.profile?.skills && COUNT_UNIT.items(s.profile.skills.length) },
     ],
   }),
   calendar: () => ({ items: [] }),

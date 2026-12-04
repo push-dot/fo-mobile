@@ -3,7 +3,7 @@ import { accessibilityLabel as a11yLabel, datePickerStyle, labelsHidden } from '
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { clampMonth, yearsBetween } from '@/shared/utils'
-import { DATE_FIELD_HEIGHT, MONTH_SUFFIX, MONTHS, PICKER_LABEL, YEAR_SUFFIX } from './constants'
+import { DATE_FIELD_HEIGHT, MONTH_LABEL, MONTHS, PICKER_LABEL, YEAR_LABEL } from './constants'
 import Menu from './menu'
 import NativeHost from './native-host'
 import Text from './text'
@@ -29,18 +29,18 @@ const DatePicker = ({ value, onChange, label, mode = 'date', min, max, surface =
     <View style={styles.field(minHeight, surface)}>
       <Menu
         accessibilityLabel={`${label} ${PICKER_LABEL.year}`}
-        actions={yearsBetween(new Date(), min, max).map((y) => ({ key: String(y), label: `${y}${YEAR_SUFFIX}`, selected: y === year, onPress: () => pick(y, month) }))}
+        actions={yearsBetween(new Date(), min, max).map((y) => ({ key: String(y), label: YEAR_LABEL(y), selected: y === year, onPress: () => pick(y, month) }))}
       >
         <Text v="b1" color={value ? 't1' : 't3'}>
-          {value ? `${year}${YEAR_SUFFIX}` : label}
+          {value ? YEAR_LABEL(year) : label}
         </Text>
       </Menu>
       {value ? (
         <Menu
           accessibilityLabel={`${label} ${PICKER_LABEL.month}`}
-          actions={MONTHS.map((m) => ({ key: String(m), label: `${m}${MONTH_SUFFIX}`, selected: m === month, onPress: () => pick(value.getFullYear(), m) }))}
+          actions={MONTHS.map((m) => ({ key: String(m), label: MONTH_LABEL(m), selected: m === month, onPress: () => pick(value.getFullYear(), m) }))}
         >
-          <Text v="b1">{`${month}${MONTH_SUFFIX}`}</Text>
+          <Text v="b1">{MONTH_LABEL(month)}</Text>
         </Menu>
       ) : null}
     </View>

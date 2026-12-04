@@ -11,4 +11,4 @@ export const botHeaderMenu = (kind: BotKind): HeaderMenuItem[] => MENU[kind]
 
 export const clearChatConfirm = () => HEADER_MENU_COPY.clear
 
-export const deleteBotConfirm = (name: string) => ({ ...HEADER_MENU_COPY.delete, title: `${botSpokenName(name)}${HEADER_MENU_COPY.deleteTitleSuffix}` })
+export const deleteBotConfirm = (name: string) => ({ ...HEADER_MENU_COPY.delete, title: HEADER_MENU_COPY.deleteTitle(botSpokenName(name)) })

@@ -113,7 +113,7 @@ export type QsLayout = 'link' | 'match' | 'pick' | 'status' | 'calendar' | 'card
 
 export type QsInput = { picked: QsItem[]; url: string; chips: string[]; option: boolean; doc?: string; documentId?: string; task: string; custom: string }
 
-export type QsAction = string | { countSuffix: string } | { tasks: true }
+export type QsAction = string | { countLabel: (count: number) => string } | { tasks: true }
 
 export type QuickStart = {
   key: string

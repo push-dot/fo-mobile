@@ -28,6 +28,6 @@ export const threadItems = (
   ]
 }
 
-export const whoProfileLabel = (name: string) => `${name}${T.whoProfile}`
+export const whoProfileLabel = (name: string) => T.whoProfile(name)
 
-export const postingBubbleLabel = (company: string, title: string) => `${T.postingBubble}${company} ${title}`
+export const postingBubbleLabel = (company: string, title: string) => T.postingBubble(company, title)

@@ -19,7 +19,7 @@ const dot = (iso: string) => {
 }
 
 export const companyVerificationPeriod = (v: CompanyVerification) =>
-  `${dot(v.verifiedAt)}${T.verifiedOn}${dot(v.expiresAt)}${T.until}`
+  T.verifiedPeriod(dot(v.verifiedAt), dot(v.expiresAt))
 
 export const companyFailureLine = (error: unknown) => (error instanceof ApiError ? (COMPANY_ERROR_LINES[error.code] ?? null) : null)
 

@@ -18,4 +18,4 @@ export const extraPageCount = (pageCount: number | null) => Math.max((pageCount 
 
 export const pageCounter = (pageCount: number) => `1 / ${pageCount}`
 
-export const previewLabel = (name: string) => `${name}${T.previewSuffix}`
+export const previewLabel = (name: string) => T.preview(name)

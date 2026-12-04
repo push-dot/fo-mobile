@@ -15,3 +15,13 @@ vi.mock('react-native-unistyles', async () => {
     withUnistyles: (component: unknown) => component,
   }
 })
+
+vi.mock('expo', () => ({ reloadAppAsync: vi.fn(async () => undefined) }))
+
+vi.mock('expo-secure-store', () => ({
+  getItem: () => null,
+  setItem: () => undefined,
+  getItemAsync: async () => null,
+  setItemAsync: async () => undefined,
+  deleteItemAsync: async () => undefined,
+}))
