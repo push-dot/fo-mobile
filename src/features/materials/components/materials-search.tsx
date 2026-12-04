@@ -36,6 +36,7 @@ const MaterialsSearch = ({ value, onChange }: MaterialsSearchProps) => {
               onChangeText={onChange}
               placeholder={SEARCH_PLACEHOLDER}
               placeholderTextColor={c.t3}
+              accessibilityRole="search"
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"

@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
 import { assetUrl } from '@/shared/infrastructure'
+import { useImageFailed } from '@/shared/hooks/use-image-failed'
 import { givenName } from '@/shared/utils'
 import { avatarTextSize } from '../utils'
 import type { AvatarProps } from '../types'
@@ -12,9 +13,10 @@ const Avatar = ({
   name,
   url,
   size = AVATAR_LAYOUT.defaultSize,
-}: AvatarProps) =>
-  url ? (
-    <Image source={{ uri: assetUrl(url) }} style={styles.image(size)} cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
+}: AvatarProps) => {
+  const [failed, fail] = useImageFailed(url)
+  return url && !failed ? (
+    <Image source={{ uri: assetUrl(url) }} style={styles.image(size)} cachePolicy="memory-disk" onError={fail} accessibilityIgnoresInvertColors />
   ) : (
     <View style={styles.fallback(size)}>
       <Text weight="700" style={styles.initial(size)}>
@@ -22,6 +24,7 @@ const Avatar = ({
       </Text>
     </View>
   )
+}
 
 const styles = StyleSheet.create((theme) => ({
   image: (size: number) => ({ width: size, height: size, borderRadius: size / 2 }),

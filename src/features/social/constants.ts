@@ -69,6 +69,7 @@ export const CATEGORY_NONE = localized({ ko: '고르지 않음', en: 'None' })
 export const CATEGORY_PICK = localized({ ko: '골라 주세요', en: 'Choose one' })
 export const TITLE_PLACEHOLDER = localized({ ko: '제목을 입력해 주세요', en: 'Enter a title' })
 export const BODY_PLACEHOLDER = localized({ ko: '나누고 싶은 이야기를 적어 주세요', en: 'Write what you’d like to share' })
+export const PHOTO_LABEL = localized<(index: number) => string>({ ko: (index) => `사진 ${index}`, en: (index) => `Photo ${index}` })
 export const PHOTO_REMOVE = localized<(index: number) => string>({ ko: (index) => `사진 ${index} 빼기`, en: (index) => `Remove photo ${index}` })
 
 export const PHOTO_ADD = localized<(count: number, max: number) => string>({ ko: (count, max) => `사진 추가, ${count}/${max}`, en: (count, max) => `Add photo, ${count}/${max}` })
@@ -122,3 +123,5 @@ export const POST_LIST_SKELETON_LAYOUT = {
 export const ACTION_ICON = { bookmark: 'bookmark' } as const
 
 export const ACTION_SYMBOL = { link: 'link' } as const
+
+export const IMAGE_LABEL = localized({ ko: '첨부 사진', en: 'Attached photo' })

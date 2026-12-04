@@ -6,6 +6,7 @@ import { brandColor, cardCareerLabel } from '@push/shared'
 import { hitSlopTo, photo, useColors } from '@/theme'
 import { assetUrl } from '@/shared/infrastructure'
 import { Icon, Text } from '@/shared/components'
+import { useImageFailed } from '@/shared/hooks/use-image-failed'
 import { BOOKMARK_ACTION, JOB_CARD, JOB_CARD_GRADIENT, TITLE_JOINER, JOB_CARD_LAYOUT } from '../constants'
 import { bookmarkLabel, cardMediaHeight, companyInitial, shade } from '../utils/card'
 import type { JobCardProps } from '../types'
@@ -15,6 +16,7 @@ const JobCard = ({ posting: p, width = JOB_CARD.width, onPress, onPressIn, onBoo
   const c = useColors()
   const brand = brandColor(p.company)
   const label = bookmarkLabel(p.bookmarked)
+  const [failed, fail] = useImageFailed(p.imageUrl)
   return (
     <Pressable
       accessibilityRole="button"
@@ -28,8 +30,8 @@ const JobCard = ({ posting: p, width = JOB_CARD.width, onPress, onPressIn, onBoo
       style={styles.card(width)}
     >
       <View style={styles.media(cardMediaHeight(width))}>
-        {p.imageUrl ? (
-          <Image source={{ uri: assetUrl(p.imageUrl) }} recyclingKey={p.id} style={styles.cover} contentFit="cover" cachePolicy="memory-disk" />
+        {p.imageUrl && !failed ? (
+          <Image source={{ uri: assetUrl(p.imageUrl) }} recyclingKey={p.id} style={styles.cover} contentFit="cover" cachePolicy="memory-disk" onError={fail} />
         ) : (
           <>
             <LinearGradient colors={[brand, shade(brand)]} start={JOB_CARD_GRADIENT.start} end={JOB_CARD_GRADIENT.end} style={styles.cover} />

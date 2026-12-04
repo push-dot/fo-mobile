@@ -3,14 +3,14 @@ import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Text } from '@/shared/components'
 import { onAccent } from '@/theme'
-import { COMPOSE_IMAGE, MAX_IMAGES, PHOTO_ADD, PHOTO_REMOVE, COMPOSE_IMAGE_STRIP_LAYOUT } from '../constants'
+import { COMPOSE_IMAGE, MAX_IMAGES, PHOTO_ADD, PHOTO_LABEL, PHOTO_REMOVE, COMPOSE_IMAGE_STRIP_LAYOUT } from '../constants'
 import type { ComposeImageStripProps } from '../types'
 
 const ComposeImageStrip = ({ images, canAdd, onAdd, onRemove }: ComposeImageStripProps) => (
   <View style={styles.images}>
     {images.map((a, i) => (
       <View key={a.uri}>
-        <Image source={a.uri} contentFit="cover" style={styles.image} accessibilityIgnoresInvertColors />
+        <Image source={a.uri} contentFit="cover" style={styles.image} accessibilityLabel={PHOTO_LABEL(i + 1)} accessibilityIgnoresInvertColors />
         <Pressable accessibilityRole="button" accessibilityLabel={PHOTO_REMOVE(i + 1)} onPress={() => onRemove(a.uri)} hitSlop={COMPOSE_IMAGE_STRIP_LAYOUT.pressableHitSlop} style={styles.remove}>
           <Icon name="x" size={COMPOSE_IMAGE_STRIP_LAYOUT.xIconSize} color={onAccent} />
         </Pressable>
