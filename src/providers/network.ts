@@ -4,15 +4,19 @@ import { useEffect } from 'react'
 import { showToast } from '@/shared/stores/toast-store'
 import { OFFLINE_TOAST } from './constants'
 
-export const isOnline = (state: Pick<NetInfoState, 'isConnected' | 'isInternetReachable'>) => state.isConnected !== false && state.isInternetReachable !== false
+export const isOnline = (state: Pick<NetInfoState, 'isConnected'>) => state.isConnected !== false
+
+let online = true
+
+export const handleNetworkState = (state: Pick<NetInfoState, 'isConnected'>) => {
+  const next = isOnline(state)
+  onlineManager.setOnline(next)
+  if (online && !next) showToast({ message: OFFLINE_TOAST, tone: 'error', alert: true })
+  online = next
+}
 
 export const useNetworkStatus = () =>
   useEffect(() => {
-    let online = true
-    return NetInfo.addEventListener((state) => {
-      const next = isOnline(state)
-      onlineManager.setOnline(next)
-      if (online && !next) showToast({ message: OFFLINE_TOAST, tone: 'error', alert: true })
-      online = next
-    })
+    NetInfo.configure({ reachabilityShouldRun: () => false })
+    return NetInfo.addEventListener(handleNetworkState)
   }, [])

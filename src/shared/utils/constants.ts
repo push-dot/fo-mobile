@@ -32,3 +32,8 @@ export const TEXT_WIDTH_SEMIBOLD: readonly number[] = [226, 357, 546, 580, 580, 
 export const TEXT_WIDTH_SEMIBOLD_OTHER = { '·': 583, '›': 318 }
 
 export const TEXT_WIDTH_WIDE = 920
+
+export const REDACTED_EMAIL = '[email]'
+export const REDACTED_NUMBER = '[number]'
+export const REDACTED_SECRET = '[secret]'
+export const STACK_FRAME_START = /\n\s+at\s/

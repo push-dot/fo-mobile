@@ -5,9 +5,12 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { queryClient, useAppStateFocus, useNetworkStatus, useSessionCacheReset } from '@/providers'
 import { FlowStateProvider, ToastHost, noSelectionGrant } from '@/shared/components'
+import { installErrorReporting } from '@/shared/infrastructure/error-reporting'
 import { useSessionBootstrap, useSignedIn } from '@/features/auth'
 import { SplashGate } from '@/features/home'
 import { DesignThemeProvider, useThemeBootstrap, useThemeMode } from '@/theme'
+
+installErrorReporting()
 
 const RootLayout = () => {
   const ready = useSessionBootstrap()
