@@ -118,7 +118,7 @@ maestro test .maestro/sign-in.yaml
 
 ## CI/배포
 
-`.github/workflows/ci.yml`은 PR과 `develop`·`main` push, `workflow_dispatch`에서 돌아갑니다. 워크플로는 [push-fe](https://github.com/push-dot/push-fe)를 받고(기본 `develop`), `apps/fo-web` 서브모듈을 초기화한 뒤, 검사 대상 커밋을 `apps/fo-mobile`에 둡니다. 이어서 push-fe 루트에서 `pnpm install --frozen-lockfile`, `pnpm audit --audit-level high`와 `pnpm exec turbo run typecheck lint test --filter=@push/fo-mobile...`를 실행합니다. `@push/fo-mobile`에는 `build` 스크립트가 없어서 이 워크플로는 빌드하지 않습니다.
+`.github/workflows/ci.yml`은 PR과 `develop`·`main` push, `workflow_dispatch`에서 돌아갑니다. 워크플로는 [push-fe](https://github.com/push-dot/push-fe)를 받고(기본 `develop`), `apps/fo-web` 서브모듈을 초기화한 뒤, 검사 대상 커밋을 `apps/fo-mobile`에 둡니다. 이어서 push-fe 루트에서 `pnpm install --frozen-lockfile`, 운영 의존성만 보는 `pnpm audit --prod --audit-level high`(실패해도 빌드는 통과하고 경고만 남김)와 `pnpm exec turbo run typecheck lint test --filter=@push/fo-mobile...`를 실행합니다. `@push/fo-mobile`에는 `build` 스크립트가 없어서 이 워크플로는 빌드하지 않습니다.
 
 의존성이 바뀌었는데 잠금 파일이 없으면 frozen install이 실패합니다. 그때는 위의 `push-fe-ref` 줄을 사용합니다. 이 저장소에는 스토어 제출 워크플로가 없습니다.
 
