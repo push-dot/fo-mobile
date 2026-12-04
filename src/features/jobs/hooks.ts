@@ -28,7 +28,7 @@ import type { FilterKey, Filters } from './types'
 import { applyBody, listQuery } from './api/schemas'
 import { splitApplyDocs } from './utils/apply-doc'
 import { contactFailureLine, movedToast, phoneTaken, takenCopy } from './utils/contact'
-import { countLabel, formatCount } from './utils/filters'
+import { formatCount } from './utils/filters'
 import { initialSido, regionRows } from './utils/regions'
 import { skillGroups } from './utils/skills'
 
@@ -271,7 +271,7 @@ export const useJobFilterDraft = (kind: FilterKey | null) => {
     router.back()
   }
 
-  return { draft, setDraft, label: total === undefined ? SHOW_POSTINGS : countLabel(SHOW_POSTINGS_COUNT, formatCount(total)), apply }
+  return { draft, setDraft, label: total === undefined ? SHOW_POSTINGS : SHOW_POSTINGS_COUNT(formatCount(total)), apply }
 }
 
 export const useJobList = () => {

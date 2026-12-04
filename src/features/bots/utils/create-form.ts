@@ -1,3 +1,4 @@
+import { formatMonthDay } from '@/shared/utils'
 import { BOT_COLORS, EN_DASH, PLAN_ORDER, BOT_TEXT as T } from '../constants'
 import type { BotColor, BotLimit, CreateAction, CreateForm, CreatePhase, ExistingBotRef, LinkCheck, LinkFoundPosting, PostingChoice, PostingFacts, PostingMetaOptions, PostingPick, LimitCopy } from '../types'
 
@@ -81,11 +82,11 @@ export const failCreate = (form: CreateForm, reason: 'limit' | 'error'): CreateF
   return { ...form, phase: { kind: 'error', posting } }
 }
 
-const countLabel = (max: number | null): string => (max === null ? T.unlimited : `${max}${T.count}`)
+const countLabel = (max: number | null): string => (max === null ? T.unlimited : T.count(max))
 
 export const limitCopy = (limit: BotLimit): LimitCopy => ({
-  title: limit.max === null ? T.limitUnlimitedTitle : `${T.limitTitleHead}${limit.max}${T.limitTitleTail}`,
-  body: limit.max === null ? T.limitUnlimitedBody : `${T.limitBodyHead}${limit.max}${T.limitBodyTail}`,
+  title: limit.max === null ? T.limitUnlimitedTitle : T.limitTitle(limit.max),
+  body: limit.max === null ? T.limitUnlimitedBody : T.limitBody(limit.max),
   rows: PLAN_ORDER.map((plan) => ({
     plan,
     value: countLabel(limit.table[plan]),
@@ -95,15 +96,15 @@ export const limitCopy = (limit: BotLimit): LimitCopy => ({
 
 const deadlineLine = (deadline: Date | null): string => {
   if (!deadline) return T.always
-  return `${T.deadline}${deadline.getMonth() + 1}${T.month}${deadline.getDate()}${T.day}`
+  return T.closesOn(formatMonthDay(deadline))
 }
 
 const careerLine = (min: number | null, max: number | null): string | null => {
   if (min === null) return null
   if (min === 0 && (max === null || max === 0)) return T.newcomer
-  if (max === null) return `${T.career}${min}${T.yearsOrMore}`
-  if (max === min) return min === 0 ? T.newcomer : `${T.career}${min}${T.years}`
-  return `${T.career}${min}${EN_DASH}${max}${T.years}`
+  if (max === null) return T.careerAtLeast(min)
+  if (max === min) return min === 0 ? T.newcomer : T.careerYears(String(min))
+  return T.careerYears(`${min}${EN_DASH}${max}`)
 }
 
 export const postingMeta = (facts: PostingFacts, options?: PostingMetaOptions): string => {

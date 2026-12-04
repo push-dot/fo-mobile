@@ -1,4 +1,4 @@
-import { localized } from '@/shared/i18n'
+import { localized, plural } from '@/shared/i18n'
 import type { Href } from 'expo-router'
 import type { MenuAction } from '@/shared/components'
 import { materialsPath, postingPath } from '@/shared/navigation/routes'
@@ -173,7 +173,7 @@ export const COLOR_A11Y = localized({ ko: 'Bot 색 바꾸기', en: 'Change Bot c
 export const DONE_LABEL = localized({ ko: '적용', en: 'Apply' })
 export const DELETE_ROW = localized({ ko: 'Bot 삭제', en: 'Delete Bot' })
 export const DELETE_BODY = localized({ ko: '기록이 지워지고 되돌릴 수 없어요.', en: 'Its history will be erased. This can’t be undone.' })
-export const COMPANIES_ROW = localized({ ko: '회사', en: 'Company' })
+export const COMPANIES_ROW = localized({ ko: '회사', en: 'Companies' })
 export const NOTIFY_LABEL = localized({ ko: '알림', en: 'Notifications' })
 export const POSTING_LABEL = localized({ ko: '공고', en: 'Posting' })
 export const FIT_LABEL = localized({ ko: '적합도', en: 'Fit' })
@@ -227,55 +227,45 @@ export const NEW_FIELD_SHADOW = {
 } as const
 
 export const BOT_TEXT = {
-  am: localized({ ko: '오전', en: 'AM' }),
-  pm: localized({ ko: '오후', en: 'PM' }),
-  hourUnit: localized({ ko: '시', en: '' }),
-  weekly: localized({ ko: '매주 ', en: 'Every ' }),
-  weekday: localized({ ko: '요일 ', en: ' ' }),
+  weeklyAt: localized<(weekday: string, hour: string) => string>({ ko: (weekday, hour) => `매주 ${weekday}요일 ${hour}`, en: (weekday, hour) => `Every ${weekday} at ${hour}` }),
+  cadenceAt: localized<(cadence: string, hour: string) => string>({ ko: (cadence, hour) => `${cadence} ${hour}`, en: (cadence, hour) => `${cadence} at ${hour}` }),
   daily: localized({ ko: '매일', en: 'Daily' }),
   weekdays: localized({ ko: '평일', en: 'Weekdays' }),
   busySkipped: localized({ ko: 'Bot이 다른 일을 하고 있어서 이번에는 건너뛰었어요', en: 'Skipped this time because the Bot was busy with another task' }),
   runFailed: localized({ ko: '지난번에 실행하지 못했어요', en: 'Couldn’t run last time' }),
-  scheduleLimitHead: localized({ ko: '예약은 ', en: 'You can schedule up to ' }),
-  scheduleLimitTail: localized({ ko: '개까지 만들 수 있어요', en: ' tasks' }),
+  scheduleLimit: localized<(limit: number) => string>({ ko: (limit) => `예약은 ${limit}개까지 만들 수 있어요`, en: (limit) => `You can schedule up to ${limit} ${plural(limit, 'task')}` }),
   consentRequired: localized({ ko: 'Bot을 쓰려면 동의가 필요해요', en: 'Bots need your consent to work' }),
   scheduleFailed: localized({ ko: '예약하지 못했어요. 잠시 뒤에 다시 해 주세요.', en: 'Couldn’t schedule it. Please try again in a moment.' }),
-  count: localized({ ko: '개', en: '' }),
-  month: localized({ ko: '월 ', en: '/' }),
-  day: localized({ ko: '일', en: '' }),
-  deadlineTail: localized({ ko: ' 마감', en: ' deadline' }),
-  deleteConfirm: localized({ ko: ' Bot을 삭제할까요?', en: ': delete this Bot?' }),
-  allowedTail: localized({ ko: ' 허용', en: ' allowed' }),
-  color: localized({ ko: '색 ', en: 'Color ' }),
+  count: localized<(count: number) => string>({ ko: (count) => `${count}개`, en: (count) => String(count) }),
+  deadlineOn: localized<(date: string) => string>({ ko: (date) => `${date} 마감`, en: (date) => `Closes ${date}` }),
+  deleteConfirm: localized<(name: string) => string>({ ko: (name) => `${name} Bot을 삭제할까요?`, en: (name) => `Delete ${name} Bot?` }),
+  allowedOn: localized<(date: string) => string>({ ko: (date) => `${date} 허용`, en: (date) => `Allowed ${date}` }),
+  color: localized<(index: number) => string>({ ko: (index) => `색 ${index}`, en: (index) => `Color ${index}` }),
   unlimited: localized({ ko: '무제한', en: 'Unlimited' }),
   limitUnlimitedTitle: localized({ ko: 'Bot을 무제한으로 만들 수 있어요', en: 'You can create unlimited Bots' }),
-  limitTitleHead: localized({ ko: 'Bot을 ', en: 'You can create up to ' }),
-  limitTitleTail: localized({ ko: '개까지 만들 수 있어요', en: ' tasks' }),
+  limitTitle: localized<(max: number) => string>({ ko: (max) => `Bot을 ${max}개까지 만들 수 있어요`, en: (max) => `You can create up to ${max} ${plural(max, 'Bot')}` }),
   limitUnlimitedBody: localized({ ko: '지금 플랜은 Bot 수에 제한이 없어요.', en: 'Your plan has no limit on Bots.' }),
-  limitBodyHead: localized({ ko: '지금 플랜의 Bot ', en: 'You’re using all ' }),
-  limitBodyTail: localized({ ko: '개를 모두 쓰고 있어요.', en: ' Bots on your plan.' }),
+  limitBody: localized<(max: number) => string>({ ko: (max) => `지금 플랜의 Bot ${max}개를 모두 쓰고 있어요.`, en: (max) => (max === 1 ? 'You’re using the 1 Bot on your plan.' : `You’re using all ${max} Bots on your plan.`) }),
   always: localized({ ko: '상시 채용', en: 'Always open' }),
-  deadline: localized({ ko: '마감 ', en: 'Closes ' }),
+  closesOn: localized<(date: string) => string>({ ko: (date) => `마감 ${date}`, en: (date) => `Closes ${date}` }),
   newcomer: localized({ ko: '신입 가능', en: 'Entry level OK' }),
-  career: localized({ ko: '경력 ', en: 'Experience ' }),
-  years: localized({ ko: '년', en: ' yrs' }),
-  yearsOrMore: localized({ ko: '년 이상', en: '+ yrs' }),
+  careerYears: localized<(years: string) => string>({ ko: (years) => `경력 ${years}년`, en: (years) => `${years} yrs experience` }),
+  careerAtLeast: localized<(years: number) => string>({ ko: (years) => `경력 ${years}년 이상`, en: (years) => `${years}+ yrs experience` }),
   now: localized({ ko: '방금', en: 'Just now' }),
-  minutesAgo: localized({ ko: '분 전', en: 'm ago' }),
-  hoursAgo: localized({ ko: '시간 전', en: 'h ago' }),
+  minutesAgo: localized<(minutes: number) => string>({ ko: (minutes) => `${minutes}분 전`, en: (minutes) => `${minutes}m ago` }),
+  hoursAgo: localized<(hours: number) => string>({ ko: (hours) => `${hours}시간 전`, en: (hours) => `${hours}h ago` }),
   botPrefix: 'Bot ',
   yesterday: localized({ ko: '어제', en: 'Yesterday' }),
   botSuffix: ' Bot',
   heroUnread: localized({ ko: 'Push Bot 대화 열기, 새 활동 있음', en: 'Open Push Bot chat, new activity' }),
   hero: localized({ ko: 'Push Bot 대화 열기', en: 'Open Push Bot chat' }),
-  account: localized({ ko: '계정 · ', en: 'Account · ' }),
-  conversations: localized({ ko: '대화 ', en: 'Chats ' }),
+  account: localized<(name: string) => string>({ ko: (name) => `계정 · ${name}`, en: (name) => `Account · ${name}` }),
+  conversations: localized<(count: number) => string>({ ko: (count) => `대화 ${count}`, en: (count) => `Chats ${count}` }),
 } as const
 
 export const BOT_ERROR_COPY = {
   limitTitle: localized({ ko: 'Bot을 더 만들 수 없어요', en: 'Can’t create more Bots' }),
-  limitBodyMid: localized({ ko: '에서는 회사 Bot을 ', en: ' lets you create up to ' }),
-  limitBodyTail: localized({ ko: '개까지 만들 수 있어요.', en: ' company Bots.' }),
+  limitBodyOf: localized<(plan: string, limit: number) => string>({ ko: (plan, limit) => `${plan}에서는 회사 Bot을 ${limit}개까지 만들 수 있어요.`, en: (plan, limit) => `${plan} lets you create up to ${limit} company ${plural(limit, 'Bot')}.` }),
   limitBody: localized({ ko: '플랜에서 만들 수 있는 회사 Bot 수에 도달했어요.', en: 'You’ve reached the company Bot limit for your plan.' }),
   protected: { title: localized({ ko: '지울 수 없어요', en: 'Can’t delete' }), body: localized({ ko: 'Push Bot은 지울 수 없어요.', en: 'Push Bot can’t be deleted.' }) },
   conflict: { title: localized({ ko: '다시 열어 주세요', en: 'Please reopen it' }), body: localized({ ko: '다른 곳에서 먼저 바뀌었어요.', en: 'It was changed somewhere else first.' }) },
@@ -491,6 +481,5 @@ export const COLOR_ROW_LAYOUT = { rowGap: 6, hitWidth: 44, hitHeight: 44 }
 
 export const SCHEDULE_ROW_LAYOUT = { textNumberOfLines: 2, bodyGap: 2 }
 
-export const SCHEDULE_HALF_DAY_HOURS = 12
 
 export const ACTION_ICON = { add: 'plus', back: 'back', close: 'x' } as const

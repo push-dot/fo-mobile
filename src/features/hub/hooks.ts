@@ -9,7 +9,7 @@ import { useFilteredProfileCount, useFollow, useProfile, useProfileFeed, useSend
 import { FOLLOW, FOLLOWING, HUB_FILTER_ROUTE, OFFER_SENT, OFFER_SYMBOL, PEOPLE_TAB, PROPOSAL_ROUTE, PROPOSAL_TITLE, SHARE, SHARE_SYMBOL, SHOW_PROFILES, SHOW_PROFILES_COUNT } from './constants'
 import { useHubFilterStore } from './stores'
 import type { ProfileBarState, ProfileViewer, SheetFilters } from './types'
-import { countLabel, filterSummary } from './utils/filters'
+import { filterSummary } from './utils/filters'
 import { offerState, viewerCanOffer } from './utils/offer-state'
 import { profileShareMessage } from './utils/share-message'
 
@@ -43,7 +43,7 @@ export const useHubFilterDraft = () => {
     setSheet(draft)
     router.back()
   }
-  return { draft, setDraft, sent, label: total === undefined ? SHOW_PROFILES : countLabel(SHOW_PROFILES_COUNT, total), apply }
+  return { draft, setDraft, sent, label: total === undefined ? SHOW_PROFILES : SHOW_PROFILES_COUNT(total), apply }
 }
 
 export const useProposal = (userId: string | undefined) => {

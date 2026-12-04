@@ -11,6 +11,7 @@ import ListSkeleton from './list-skeleton'
 import ListTitle from './list-title'
 import Logo from './logo'
 import Row from './row'
+import { LOCALE } from '@/shared/i18n'
 
 const ActivityApplications = () => {
   const { data, isLoading } = useAppliedApplications()
@@ -34,7 +35,7 @@ const ActivityApplications = () => {
                 {a.title}
               </Text>
               <Text v="c1" color="t3" numberOfLines={1}>
-                {a.company} · {monthDay(a.appliedAt ?? a.createdAt)}
+                {a.company} · {monthDay(a.appliedAt ?? a.createdAt, LOCALE)}
               </Text>
             </View>
             <Badge label={badge.label} solid={badge.solid} />

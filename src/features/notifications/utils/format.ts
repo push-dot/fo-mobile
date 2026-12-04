@@ -24,8 +24,8 @@ export const timeLabel = (iso: string, now: Date) => {
   const days = daysAgo(t, now)
   if (days === 0) {
     if (min < 1) return T.now
-    if (min < MINUTES_PER_HOUR) return `${min}${T.minutes}`
-    if (min < RELATIVE_HOURS_UNTIL_MIN) return `${Math.floor(min / MINUTES_PER_HOUR)}${T.hours}`
+    if (min < MINUTES_PER_HOUR) return T.minutes(min)
+    if (min < RELATIVE_HOURS_UNTIL_MIN) return T.hours(Math.floor(min / MINUTES_PER_HOUR))
     return formatClock(t.getHours(), t.getMinutes())
   }
   if (days === 1) return T.yesterday
@@ -41,4 +41,4 @@ export const groupLabel = (iso: string, now: Date): NotificationGroup => {
 export const notificationA11y = (n: NotificationA11yFields, unreadPrefix: string, now: Date) =>
   `${n.readAt ? '' : unreadPrefix}${notificationTitle(n)}, ${n.body}, ${timeLabel(n.createdAt, now)}`
 
-export const notificationsBellLabel = (unread: number) => (unread ? `${NOTIFICATIONS_TITLE} ${unread}${T.count}` : NOTIFICATIONS_TITLE)
+export const notificationsBellLabel = (unread: number) => (unread ? T.bell(unread) : NOTIFICATIONS_TITLE)

@@ -26,6 +26,6 @@ export const creditBanner = (input: CreditBannerInput): CreditBannerInfo | null 
   const first = CREDIT_BANNER_COPY.spent
   if (input.plan === undefined) return { lines: [first], action: null }
   if (input.plan === 'ULTRA') return { lines: [first], action: input.paymentsEnabled ? 'credits' : null }
-  const lines = input.refillAt ? [first, `${formatMonthDay(input.refillAt)}${CREDIT_BANNER_COPY.refill}`] : [first]
+  const lines = input.refillAt ? [first, CREDIT_BANNER_COPY.refill(formatMonthDay(input.refillAt))] : [first]
   return { lines, action: input.paymentsEnabled ? 'plan' : null }
 }

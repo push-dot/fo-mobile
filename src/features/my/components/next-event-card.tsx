@@ -14,8 +14,7 @@ const NextEventCard = ({ applicationId }: NextEventCardProps) => {
     <View style={styles.next}>
       <View style={styles.calendar}>
         <Text v="tab" weight="400" color="t3">
-          {d.getMonth() + 1}
-          {STAGE_TRACKER_COPY.month}
+          {STAGE_TRACKER_COPY.month(d.getMonth() + 1)}
         </Text>
         <Text v="b2" weight="700" style={styles.calendarDay}>
           {d.getDate()}

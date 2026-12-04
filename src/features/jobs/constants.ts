@@ -1,4 +1,4 @@
-import { CAREER_YEARS, EMPLOYMENT_TYPES, JOB_CATEGORIES, localized } from '@/shared/i18n'
+import { CAREER_YEARS, EMPLOYMENT_TYPES, JOB_CATEGORIES, localized, plural } from '@/shared/i18n'
 import { spacing } from '@push/design-system'
 import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
 import { hitSlopTo } from '@/theme/hit-target'
@@ -72,19 +72,34 @@ export const CONTACT_TAKEN_CLOSE = localized({ ko: '닫기', en: 'Close' })
 export const CONTACT_CODE_INVALID = localized({ ko: '인증번호가 맞지 않아요', en: 'That code doesn’t match' })
 export const CONTACT_CODE_EXPIRED = localized({ ko: '인증번호 시간이 지났어요. 다시 받아 주세요', en: 'The code expired. Please get a new one' })
 export const CONTACT_TRY_AGAIN = localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' })
-export const CONTACT_MAIL_SENT_SUFFIX = localized({ ko: '로 인증번호를 보냈어요', en: ': code sent' })
-export const CONTACT_COOLDOWN_SUFFIX = localized({ ko: '초 뒤에 다시 받을 수 있어요', en: 's until you can request again' })
-export const MOVED_TEMPLATE = { documents: localized({ ko: '서류 ', en: 'Moved ' }), files: localized({ ko: '개와 파일 ', en: ' documents and ' }), tail: localized({ ko: '개를 옮겼어요', en: ' files' }) } as const
+export const CONTACT_MAIL_SENT = localized<(email: string) => string>({ ko: (email) => `${email}로 인증번호를 보냈어요`, en: (email) => `We sent a code to ${email}` })
+export const CONTACT_COOLDOWN = localized<(sec: number) => string>({ ko: (sec) => `${sec}초 뒤에 다시 받을 수 있어요`, en: (sec) => `You can request again in ${sec}s` })
+export const MOVED_TEMPLATE = localized<(documents: number, files: number) => string>({ ko: (documents, files) => `서류 ${documents}개와 파일 ${files}개를 옮겼어요`, en: (documents, files) => `Moved ${documents} ${plural(documents, 'document')} and ${files} ${plural(files, 'file')}` })
 
 export const EMPTY: Filters = { category: [], skills: [], careerYears: [], location: [], employmentType: [] }
 export const DEFAULT_SORT: PostingSort = 'latest'
 export const SIDOS = ['서울', '경기', '인천', '부산', '대전', '원격', '대구', '광주', '울산', '세종', '강원', '제주'] as const
 export const REMOTE_SIDO = '원격'
-export const SIDO_ALL_SUFFIX = localized({ ko: ' 전체', en: ' (all)' })
+export const SIDO_EN: Readonly<Record<string, string>> = {
+  서울: 'Seoul',
+  경기: 'Gyeonggi',
+  인천: 'Incheon',
+  부산: 'Busan',
+  대전: 'Daejeon',
+  원격: 'Remote',
+  대구: 'Daegu',
+  광주: 'Gwangju',
+  울산: 'Ulsan',
+  세종: 'Sejong',
+  강원: 'Gangwon',
+  제주: 'Jeju',
+}
+export const SIDO_LABEL = localized<(sido: string) => string>({ ko: (sido) => sido, en: (sido) => SIDO_EN[sido] ?? sido })
+export const SIDO_ALL = localized<(sido: string) => string>({ ko: (sido) => `${sido} 전체`, en: (sido) => `All of ${sido}` })
 export const MAX_REGIONS = 5
 export const REGION_ROW = { height: 46, gap: spacing[1], sidoWidth: 112 } as const
 export const COUNT_LOCALE = 'en-US'
-export const MORE_SUFFIX = localized({ ko: ' 외 ', en: ' +' })
+export const MORE_LABEL = localized<(first: string, more: number) => string>({ ko: (first, more) => `${first} 외 ${more}`, en: (first, more) => `${first} +${more}` })
 export const TITLE_JOINER = ' · '
 
 export const BOOKMARK_KEYS = [QUERY_KEYS.postings.all, QUERY_KEYS.search.postings, QUERY_KEYS.me.bookmarks] as const
@@ -93,7 +108,7 @@ export const CONTACT_ROUTE = '/contact'
 export const JOB_FILTER_ROUTE = '/job-filter'
 export const PORTFOLIO_KIND = 'PORTFOLIO'
 export const AI_ORIGIN = 'AI'
-export const MONTH_DAY = { month: localized({ ko: '월 ', en: '/' }), day: localized({ ko: '일', en: '' }) } as const
+
 
 export const BOOKMARK_LABEL = localized({ ko: '북마크', en: 'Bookmarks' })
 export const UNBOOKMARK_LABEL = localized({ ko: '북마크 해제', en: 'Remove bookmark' })
@@ -111,10 +126,10 @@ export const CLOSE_LABEL = localized({ ko: '닫기', en: 'Close' })
 export const JOBS_TITLE = localized({ ko: '채용공고', en: 'Jobs' })
 export const SEARCH_LABEL = localized({ ko: '검색', en: 'Search' })
 export const ALL_LABEL = localized({ ko: '전체', en: 'All' })
-export const SORT_PREFIX = localized({ ko: '정렬, ', en: 'Sort, ' })
+export const SORT_LABEL = localized<(sort: string) => string>({ ko: (sort) => `정렬, ${sort}`, en: (sort) => `Sort, ${sort}` })
 export const SHOW_POSTINGS = localized({ ko: '공고 보기', en: 'View posting' })
-export const SHOW_POSTINGS_COUNT = { head: localized({ ko: '공고 ', en: 'View ' }), tail: localized({ ko: '개 보기', en: ' postings' }) } as const
-export const POSTINGS_COUNT = { head: localized({ ko: '공고 ', en: 'View ' }), tail: localized({ ko: '개', en: '' }) } as const
+export const SHOW_POSTINGS_COUNT = localized<(count: string) => string>({ ko: (count) => `공고 ${count}개 보기`, en: (count) => `Show ${count} ${count === '1' ? 'posting' : 'postings'}` })
+export const POSTINGS_COUNT = localized<(count: string) => string>({ ko: (count) => `공고 ${count}개`, en: (count) => `${count} ${count === '1' ? 'posting' : 'postings'}` })
 export const POSTINGS_LOAD_FAILED = [localized({ ko: '공고를 불러오지 못했어요.', en: 'Couldn’t load postings.' }), localized({ ko: '잠시 후 다시 열어 주세요.', en: 'Please reopen in a moment.' })] as const
 export const RESET_LABEL = localized({ ko: '초기화', en: 'Reset' })
 export const SKILL_SEARCH_PLACEHOLDER = localized({ ko: '기술 검색', en: 'Search skills' })

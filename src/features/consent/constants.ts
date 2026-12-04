@@ -15,7 +15,7 @@ export const CONSENT_SAVE_FAILED_BODY = localized({ ko: '잠시 뒤에 다시 �
 
 export const MARKETING_FAILED = localized({ ko: '알림 수신 설정을 바꾸지 못했어요', en: 'Couldn’t change notification settings' })
 
-export const MARKETING_RESULT_COPY = { year: localized({ ko: '년 ', en: '-' }), month: localized({ ko: '월 ', en: '/' }), day: localized({ ko: '일', en: '' }), lead: localized({ ko: ', Push 혜택·이벤트 알림을 ', en: ', you chose to ' }), on: localized({ ko: '받기로', en: 'receive' }), off: localized({ ko: '받지 않기로', en: 'not receive' }), tail: localized({ ko: ' 했어요', en: ' Push offers and event notifications' }) } as const
+export const MARKETING_RESULT_COPY = localized<(date: string, on: boolean) => string>({ ko: (date, on) => `${date}, Push 혜택·이벤트 알림을 ${on ? '받기로' : '받지 않기로'} 했어요`, en: (date, on) => `On ${date}, you chose to ${on ? 'receive' : 'stop receiving'} Push offers and event notifications` })
 
 export const MARKETING_COPY = {
   label: localized({ ko: '혜택·이벤트 알림', en: 'Offers and events' }),

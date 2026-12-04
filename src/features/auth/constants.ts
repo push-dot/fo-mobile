@@ -30,7 +30,7 @@ export const PHONE_TITLE = localized({ ko: '휴대폰 번호를 입력해 주세
 export const PHONE_BODY = localized({ ko: '지원 결과와 면접 일정을 알려 드릴 번호예요.\n다른 사람에게는 보이지 않아요.', en: 'We’ll send application results and interview schedules here.\nOthers can’t see it.' })
 export const SEND_CODE = localized({ ko: '인증번호 받기', en: 'Get code' })
 export const OTP_TITLE = localized({ ko: '인증번호를 입력해 주세요', en: 'Enter the code' })
-export const OTP_SENT_SUFFIX = localized({ ko: '로 6자리 번호를 보냈어요.', en: ': we sent a 6-digit code.' })
+export const OTP_SENT_PARTS = localized<readonly [string, string]>({ ko: ['', '로 6자리 번호를 보냈어요.'], en: ['We sent a 6-digit code to ', '.'] })
 export const CHANGE_NUMBER = localized({ ko: '번호 바꾸기', en: 'Change number' })
 export const CONFIRM = localized({ ko: '확인', en: 'OK' })
 export const OTP_INVALID = localized({ ko: '인증번호가 맞지 않아요. 다시 확인해 주세요.', en: 'That code doesn’t match. Please check it again.' })
@@ -58,7 +58,7 @@ export const TERM_ROWS = [
 ] as const
 
 export const TERMS_AGREE = localized({ ko: '동의하기', en: 'Agree' })
-export const TERMS_DETAIL_SUFFIX = localized({ ko: '자세히 보기', en: 'View details' })
+export const TERMS_DETAIL_LABEL = localized<(term: string) => string>({ ko: (term) => `${term} 자세히 보기`, en: (term) => `View ${term} details` })
 
 export const APP_LEGAL_DOCUMENTS = legalDocuments(LEGAL_OPERATOR, 'app')
 
@@ -80,8 +80,8 @@ export const LEGAL_TITLE = localized({ ko: '약관 및 정책', en: 'Terms and p
 
 export const COOLDOWN_FALLBACK_SEC = 168
 export const SECOND_MS = 1000
-export const COUNTDOWN_SUFFIX = localized({ ko: ' 후에 다시 받을 수 있어요', en: ' until you can request again' })
-export const LOGIN_FAILED_SUFFIX = localized({ ko: ' 로그인에 실패했어요', en: ' sign-in failed' })
+export const COUNTDOWN_LABEL = localized<(time: string) => string>({ ko: (time) => `${time} 후에 다시 받을 수 있어요`, en: (time) => `You can request again in ${time}` })
+export const LOGIN_FAILED = localized<(provider: string) => string>({ ko: (provider) => `${provider} 로그인에 실패했어요`, en: (provider) => `${provider} sign-in failed` })
 export const NATIONAL_DIGITS = 11
 export const KOREAN_MOBILE = /^01[016789]\d{7,8}$/
 export const NON_DIGIT = /\D/g
@@ -95,7 +95,7 @@ export const OTP_INPUT_LABEL = localized({ ko: '인증번호', en: 'Verification
 export const PHONE_INPUT_LABEL = localized({ ko: '휴대폰 번호', en: 'Phone number' })
 export const PHONE_PLACEHOLDER = '010-1234-5678'
 export const PHONE_INPUT_MAX = 13
-export const OPERATOR_PREFIX = localized({ ko: ' · 운영자 ', en: ' · Operator ' })
+export const OPERATOR_LINE = localized<(effective: string, operator: string) => string>({ ko: (effective, operator) => `${effective} · 운영자 ${operator}`, en: (effective, operator) => `${effective} · Operator ${operator}` })
 export const OPERATOR_DOCUMENTS: readonly string[] = ['termsOfService', 'privacyPolicy']
 export const ORDERED_BULLET = '•'
 

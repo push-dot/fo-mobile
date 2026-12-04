@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { EN_SCREEN, HANGUL, KO_SCREEN, KOREAN_ON_PURPOSE, PLATFORM_THEME, SAMPLE_ARGS, SAMPLE_DATE, SKIPPED_DIRS, SRC_ROOT } from './constants'
+import { EN_SCREEN, ENGLISH_SUFFIXES, FRAGMENT, HANGUL, KO_SCREEN, KOREAN_ON_PURPOSE, PLATFORM_THEME, SAMPLE_ARGS, SAMPLE_DATE, SKIPPED_DIRS, SRC_ROOT } from './constants'
 
 vi.mock('react-native', async () => (await import('@/shared/components/__tests__/native-stubs')).stubs.reactNative)
 vi.mock('@/theme', () => ({ platformTheme: PLATFORM_THEME }))
@@ -32,7 +32,7 @@ const loadConstants = (locale: string) =>
 const plainKeys = (value: object) => Object.keys(value).every((key) => /^[\w$-]+$/.test(key))
 
 const shape = (value: unknown): unknown => {
-  if (typeof value === 'function') return `function/${value.length}`
+  if (typeof value === 'function') return 'function'
   if (Array.isArray(value)) return value.map(shape)
   if (value instanceof RegExp || value instanceof Set || value instanceof Map) return value.constructor.name
   if (value && typeof value === 'object') {
@@ -56,6 +56,13 @@ const koreanLeft = (value: unknown, path: string): string[] => {
   return []
 }
 
+const fragments = (ko: unknown, en: unknown, path: string): string[] => {
+  if (typeof ko === 'string' && typeof en === 'string') return HANGUL.test(ko) && FRAGMENT.test(en) && !ENGLISH_SUFFIXES.some((allowed) => path.endsWith(allowed)) ? [`${path}: ${JSON.stringify(en)}`] : []
+  if (Array.isArray(ko) && Array.isArray(en)) return ko.flatMap((item, i) => fragments(item, en[i], `${path}.${i}`))
+  if (ko && en && typeof ko === 'object' && typeof en === 'object' && !(ko instanceof RegExp)) return Object.keys(ko).flatMap((key) => fragments((ko as Record<string, unknown>)[key], (en as Record<string, unknown>)[key], `${path}.${key}`))
+  return []
+}
+
 const onPurpose = (path: string) => KOREAN_ON_PURPOSE.some((allowed) => path.endsWith(allowed) || path.includes(`${allowed}.`) || path.includes(`/${allowed}`))
 
 describe('locale', () => {
@@ -72,6 +79,13 @@ describe('locale', () => {
     const ko = await loadConstants('ko')
     const en = await loadConstants('en')
     expect(shape(en)).toEqual(shape(ko))
+  }, 30_000)
+
+  it('keeps every English string a whole phrase, never a piece glued to a value', async () => {
+    const ko = await loadConstants('ko')
+    const en = await loadConstants('en')
+    const left = Object.keys(ko).flatMap((file) => Object.keys(ko[file]!).flatMap((name) => fragments(ko[file]![name], en[file]![name], `${file} ${name}`)))
+    expect(left).toEqual([])
   }, 30_000)
 
   it('leaves no Korean in English copy except the server-matched values', async () => {

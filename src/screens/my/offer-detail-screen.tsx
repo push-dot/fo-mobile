@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import { profilePath } from '@/shared/navigation/routes'
 import type { OfferDetailScreenProps } from './types'
 import { OFFER_DETAIL_SCREEN_LAYOUT, ACTION_ICON } from './constants'
+import { LOCALE } from '@/shared/i18n'
 
 const OfferDetailScreen = ({ id, box: hint = 'received' }: OfferDetailScreenProps) => {
   const openPostingBot = useOpenPostingBot()
@@ -84,7 +85,7 @@ const OfferDetailScreen = ({ id, box: hint = 'received' }: OfferDetailScreenProp
           </Text>
         </View>
         <Text v="c1" color="t3" style={styles.meta}>
-          {monthDay(o.createdAt)} {clock(o.createdAt)} · {box === 'received' ? OFFER_DETAIL_COPY.received : OFFER_DETAIL_COPY.sent}
+          {monthDay(o.createdAt, LOCALE)} {clock(o.createdAt)} · {box === 'received' ? OFFER_DETAIL_COPY.received : OFFER_DETAIL_COPY.sent}
         </Text>
 
         {p ? <OfferPostingCard posting={p} /> : null}

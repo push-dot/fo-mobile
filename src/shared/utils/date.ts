@@ -6,6 +6,8 @@ export const formatYearMonth = (year: number, month: number) => F.yearMonth(year
 
 export const formatFullDate = (d: Date) => F.fullDate(d.getFullYear(), d.getMonth() + 1, d.getDate())
 
+export const formatNumericDate = (d: Date) => F.numericDate(d.getFullYear(), d.getMonth() + 1, d.getDate())
+
 export const formatClock = (hour: number, minute: number) => F.clock(hour >= 12, hour % 12 || 12, String(minute).padStart(2, '0'))
 
 export const formatHour = (hour: number) => F.hour(hour >= 12, hour % 12 || 12)
@@ -40,15 +42,15 @@ export const clampMonth = (d: Date, min?: Date, max?: Date) => {
 export const calendarDate = (d: Date, now: Date) =>
   d.getFullYear() === now.getFullYear()
     ? formatMonthDay(d)
-    : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`
+    : formatNumericDate(d)
 
 export const timeAgo = (iso: string, now: Date) => {
   const d = new Date(iso)
   const diff = Math.max(0, now.getTime() - d.getTime())
   if (diff < MIN) return TIME_AGO.now
-  if (diff < HOUR) return `${Math.floor(diff / MIN)}${TIME_AGO.minutes}`
-  if (diff < DAY) return `${Math.floor(diff / HOUR)}${TIME_AGO.hours}`
+  if (diff < HOUR) return TIME_AGO.minutes(Math.floor(diff / MIN))
+  if (diff < DAY) return TIME_AGO.hours(Math.floor(diff / HOUR))
   if (diff < 2 * DAY) return TIME_AGO.yesterday
-  if (diff < 7 * DAY) return `${Math.floor(diff / DAY)}${TIME_AGO.days}`
+  if (diff < 7 * DAY) return TIME_AGO.days(Math.floor(diff / DAY))
   return calendarDate(d, now)
 }

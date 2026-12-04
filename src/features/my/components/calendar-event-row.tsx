@@ -5,6 +5,7 @@ import { Text } from '@/shared/components'
 import { CALENDAR_COPY, CALENDAR_EVENT_ROW_LAYOUT } from '../constants'
 import type { CalendarEventRowProps } from '../types'
 import { clock, dday, eventSubline, eventTypeLabel } from '../utils'
+import { LOCALE } from '@/shared/i18n'
 
 const CalendarEventRow = ({ e, today }: CalendarEventRowProps) => {
   const deadline = e.type === 'DEADLINE'
@@ -14,7 +15,7 @@ const CalendarEventRow = ({ e, today }: CalendarEventRowProps) => {
       <View style={styles.bar} />
       <View style={styles.body}>
         <Text v="c2" weight="700" color="t3">
-          {deadline ? `${CALENDAR_COPY.deadline} · ${monthDay(e.startsAt)}` : eventTypeLabel(e.type)}
+          {deadline ? `${CALENDAR_COPY.deadline} · ${monthDay(e.startsAt, LOCALE)}` : eventTypeLabel(e.type)}
         </Text>
         <Text v="b1" weight="700" numberOfLines={1}>
           {e.title}

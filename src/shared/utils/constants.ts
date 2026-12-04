@@ -6,24 +6,32 @@ export const DAY = 24 * HOUR
 
 export const WEEKDAYS = localized({ ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] })
 export const FIRST_YEAR = 1970
-export const TIME_AGO = { now: localized({ ko: '방금 전', en: 'Just now' }), minutes: localized({ ko: '분 전', en: 'm ago' }), hours: localized({ ko: '시간 전', en: 'h ago' }), yesterday: localized({ ko: '어제', en: 'Yesterday' }), days: localized({ ko: '일 전', en: 'd ago' }) } as const
-export const MERIDIEM = { am: localized({ ko: '오전', en: 'AM' }), pm: localized({ ko: '오후', en: 'PM' }) } as const
-export const DATE_UNIT = { year: localized({ ko: '년', en: '' }), month: localized({ ko: '월', en: '/' }), day: localized({ ko: '일', en: '' }) } as const
+export const TIME_AGO = {
+  now: localized({ ko: '방금 전', en: 'Just now' }),
+  minutes: localized<(n: number) => string>({ ko: (n) => `${n}분 전`, en: (n) => `${n}m ago` }),
+  hours: localized<(n: number) => string>({ ko: (n) => `${n}시간 전`, en: (n) => `${n}h ago` }),
+  yesterday: localized({ ko: '어제', en: 'Yesterday' }),
+  days: localized<(n: number) => string>({ ko: (n) => `${n}일 전`, en: (n) => `${n}d ago` }),
+} as const
+const koMeridiem = (pm: boolean) => (pm ? '오후' : '오전')
+const enMeridiem = (pm: boolean) => (pm ? 'PM' : 'AM')
 export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 export const DATE_FORMAT = localized<DateFormat>({
   ko: {
     monthDay: (month, day) => `${month}월 ${day}일`,
     yearMonth: (year, month) => `${year}년 ${month}월`,
     fullDate: (year, month, day) => `${year}년 ${month}월 ${day}일`,
-    clock: (pm, hour, minute) => `${pm ? '오후' : '오전'} ${hour}:${minute}`,
-    hour: (pm, hour) => `${pm ? '오후' : '오전'} ${hour}시`,
+    numericDate: (year, month, day) => `${year}. ${month}. ${day}.`,
+    clock: (pm, hour, minute) => `${koMeridiem(pm)} ${hour}:${minute}`,
+    hour: (pm, hour) => `${koMeridiem(pm)} ${hour}시`,
   },
   en: {
     monthDay: (month, day) => `${MONTH_NAMES[month - 1]} ${day}`,
     yearMonth: (year, month) => `${MONTH_NAMES[month - 1]} ${year}`,
     fullDate: (year, month, day) => `${MONTH_NAMES[month - 1]} ${day}, ${year}`,
-    clock: (pm, hour, minute) => `${hour}:${minute} ${pm ? 'PM' : 'AM'}`,
-    hour: (pm, hour) => `${hour} ${pm ? 'PM' : 'AM'}`,
+    numericDate: (year, month, day) => `${MONTH_NAMES[month - 1]} ${day}, ${year}`,
+    clock: (pm, hour, minute) => `${hour}:${minute} ${enMeridiem(pm)}`,
+    hour: (pm, hour) => `${hour} ${enMeridiem(pm)}`,
   },
 })
 
@@ -34,6 +42,8 @@ export const MIN_SHEET_SCROLL = 96
 
 export const WORD_JOINER = '\u2060'
 export const HANGUL_RANGE = '가-힣'
+export const HANGUL_SYLLABLE = { base: 0xac00, last: 11171, finals: 28 } as const
+export const OBJECT_PARTICLES = { eul: '을', reul: '를' } as const
 export const LATIN_RANGE = 'A-Za-z0-9'
 export const HANGUL_FULL_NAME = new RegExp(`^[${HANGUL_RANGE}]{3}$`)
 

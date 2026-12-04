@@ -1,5 +1,5 @@
 import type { Attachment } from '@/features/bots'
-import { displayName } from '@/shared/utils'
+import { displayName, formatMonthDay } from '@/shared/utils'
 import { BATCHIM, DAY_MS, LINK_LABEL, PROFILE_HOSTS, ROW_COPY, SECTION_OF, SOON_DAYS } from '../constants'
 import type { MadeBy, Material, MaterialKind, MaterialRowView, MaterialsPage, MaterialSubFns } from '../types'
 
@@ -10,8 +10,6 @@ export const hasBatchim = (word: string) => {
   return code >= 0 && code <= BATCHIM.last && code % BATCHIM.finals !== 0
 }
 
-export const monthDay = (d: Date) => `${d.getMonth() + 1}${C.monthSuffix}${d.getDate()}${C.daySuffix}`
-
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 
 export const daysBetween = (from: Date, to: Date) => Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS)
@@ -19,13 +17,13 @@ export const daysBetween = (from: Date, to: Date) => Math.round((startOfDay(to) 
 export const deadlineLabel = (deadline: Date | null, now: Date): string => {
   if (deadline === null) return C.alwaysOpen
   const left = daysBetween(now, deadline)
-  return left >= 0 && left <= SOON_DAYS ? `${C.deadline}${monthDay(deadline)}${C.dDay}${left}${C.closeParen}` : `${C.deadline}${monthDay(deadline)}`
+  return left >= 0 && left <= SOON_DAYS ? C.closesSoon(formatMonthDay(deadline), left) : C.closesOn(formatMonthDay(deadline))
 }
 
 export const madeByLabel = (madeBy: MadeBy): string => {
   if (madeBy.by === 'user') return C.byUser
   if (madeBy.bot === null) return C.byBot
-  return madeBy.bot.kind === 'push' ? `${madeBy.bot.name}${C.madeSuffix}` : `${madeBy.bot.name}${C.botMadeSuffix}`
+  return madeBy.bot.kind === 'push' ? C.madeByPush(madeBy.bot.name) : C.madeByBot(madeBy.bot.name)
 }
 
 const bareHost = (url: string) =>
@@ -47,10 +45,10 @@ export const materialTitle = (m: Material): string =>
   m.kind === 'posting' ? `${m.company}${C.joiner}${m.title}` : m.kind === 'link' ? hostOf(m.url) : m.kind === 'file' ? displayName(m.title) : m.title
 
 const SUB: MaterialSubFns = {
-  file: (m) => `${monthDay(m.updatedAt)}${C.joiner}${madeByLabel(m.madeBy)}`,
-  document: (m) => `${C.pushProfile}${C.joiner}${monthDay(m.updatedAt)}`,
-  posting: (m, now) => `${C.posting}${C.joiner}${deadlineLabel(m.deadline, now)}${C.joiner}${C.bookmark} ${monthDay(m.bookmarkedAt)}`,
-  link: (m) => `${C.link}${C.joiner}${LINK_LABEL[m.linkKind]}${C.joiner}${monthDay(m.addedAt)} ${C.added}`,
+  file: (m) => `${formatMonthDay(m.updatedAt)}${C.joiner}${madeByLabel(m.madeBy)}`,
+  document: (m) => `${C.pushProfile}${C.joiner}${formatMonthDay(m.updatedAt)}`,
+  posting: (m, now) => `${C.posting}${C.joiner}${deadlineLabel(m.deadline, now)}${C.joiner}${C.bookmarkedOn(formatMonthDay(m.bookmarkedAt))}`,
+  link: (m) => `${C.link}${C.joiner}${LINK_LABEL[m.linkKind]}${C.joiner}${C.addedOn(formatMonthDay(m.addedAt))}`,
 }
 
 export const materialRow = (m: Material, now: Date): MaterialRowView => ({

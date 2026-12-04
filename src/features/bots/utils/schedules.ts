@@ -8,8 +8,8 @@ export const hourLabel = (hour: number) => formatHour(hour)
 export const hourItems = () => DAY_HOURS.map((hour) => ({ key: String(hour), label: hourLabel(hour) }))
 
 export const scheduleTiming = ({ cadence, hour, weekday }: Pick<BotSchedule, 'cadence' | 'hour' | 'weekday'>) => {
-  if (cadence === 'WEEKLY') return `${T.weekly}${WEEKDAY_NAMES[weekday ?? 1]}${T.weekday}${hourLabel(hour)}`
-  return `${cadence === 'DAILY' ? T.daily : T.weekdays} ${hourLabel(hour)}`
+  if (cadence === 'WEEKLY') return T.weeklyAt(WEEKDAY_NAMES[weekday ?? 1]!, hourLabel(hour))
+  return T.cadenceAt(cadence === 'DAILY' ? T.daily : T.weekdays, hourLabel(hour))
 }
 
 export const scheduleErrorLine = (code: string | null) => {
@@ -20,11 +20,11 @@ export const scheduleErrorLine = (code: string | null) => {
 export const scheduleSaveError = (e: unknown) => {
   const code = e instanceof ApiError ? e.code : undefined
   const limit = e instanceof ApiError ? e.details?.limit : undefined
-  if (code === 'SCHEDULE_LIMIT') return `${T.scheduleLimitHead}${Number.isInteger(limit) ? limit : SCHEDULE_LIMIT_DEFAULT}${T.scheduleLimitTail}`
+  if (code === 'SCHEDULE_LIMIT') return T.scheduleLimit(Number.isInteger(limit) ? Number(limit) : SCHEDULE_LIMIT_DEFAULT)
   return (code && SCHEDULE_ERROR_COPY[code]) ?? T.scheduleFailed
 }
 
-export const schedulesValue = (count: number | null) => (count === null ? '' : `${count}${T.count}`)
+export const schedulesValue = (count: number | null) => (count === null ? '' : T.count(count))
 
 export const schedulesView = (q: SchedulesQueryState): SchedulesView => {
   if (q.count !== null && q.count > 0) return 'list'

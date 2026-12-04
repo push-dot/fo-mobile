@@ -1,4 +1,4 @@
-import { localized } from '@/shared/i18n'
+import { localized, plural } from '@/shared/i18n'
 export { POST_CATEGORIES } from '@/shared/i18n'
 
 export const MAX_COMMENT = 1000
@@ -43,14 +43,14 @@ export const WRITE_LABEL = localized({ ko: '글쓰기', en: 'Write' })
 export const RETRY_LABEL = localized({ ko: '다시 시도', en: 'Try again' })
 export const FEED_FAILED = localized({ ko: '글을 불러오지 못했어요', en: 'Couldn’t load posts' })
 export const FEED_EMPTY = localized({ ko: '아직 올라온 글이 없어요', en: 'No posts yet' })
-export const COMMENT_PREFIX = localized({ ko: '댓글 ', en: 'Comments ' })
-export const VIEWS_PREFIX = localized({ ko: ' · 조회 ', en: ' · Views ' })
+export const COMMENT_COUNT = localized<(count: number) => string>({ ko: (count) => `댓글 ${count}`, en: (count) => `${count} ${plural(count, 'comment')}` })
+export const VIEWS_COUNT = localized<(count: number) => string>({ ko: (count) => `조회 ${count}`, en: (count) => `${count} ${plural(count, 'view')}` })
 export const JOINER = ' · '
 export const REPLY_LABEL = localized({ ko: '답글 달기', en: 'Reply' })
 export const COMMENT_LABEL = localized({ ko: '댓글', en: 'Comments' })
 export const COMMENT_PLACEHOLDER = localized({ ko: '댓글을 남겨 주세요', en: 'Leave a comment' })
 export const REPLY_PLACEHOLDER = localized({ ko: '답글을 남겨 주세요', en: 'Leave a reply' })
-export const REPLYING_SUFFIX = localized({ ko: '님에게 답글 남기는 중', en: ': replying' })
+export const REPLYING_TO = localized<(name: string) => string>({ ko: (name) => `${name}님에게 답글 남기는 중`, en: (name) => `Replying to ${name}` })
 export const CANCEL_REPLY = localized({ ko: '답글 취소', en: 'Cancel reply' })
 export const COMMENT_FAILED = { title: localized({ ko: '댓글을 남기지 못했어요', en: 'Couldn’t post the comment' }), body: localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' }) } as const
 export const POST_FAILED = { title: localized({ ko: '글을 올리지 못했어요', en: 'Couldn’t publish the post' }), body: localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' }) } as const
@@ -64,14 +64,14 @@ export const COMPOSE_TITLE = localized({ ko: '새 글', en: 'New post' })
 export const PUBLISH_LABEL = localized({ ko: '게시', en: 'Post' })
 export const CLOSE_LABEL = localized({ ko: '닫기', en: 'Close' })
 export const CATEGORY_LABEL = localized({ ko: '카테고리', en: 'Category' })
-export const CATEGORY_PREFIX = localized({ ko: '카테고리, ', en: 'Category, ' })
+export const CATEGORY_A11Y = localized<(category: string) => string>({ ko: (category) => `카테고리, ${category}`, en: (category) => `Category, ${category}` })
 export const CATEGORY_NONE = localized({ ko: '고르지 않음', en: 'None' })
 export const CATEGORY_PICK = localized({ ko: '골라 주세요', en: 'Choose one' })
 export const TITLE_PLACEHOLDER = localized({ ko: '제목을 입력해 주세요', en: 'Enter a title' })
 export const BODY_PLACEHOLDER = localized({ ko: '나누고 싶은 이야기를 적어 주세요', en: 'Write what you’d like to share' })
-export const PHOTO_PREFIX = localized({ ko: '사진 ', en: 'Photo ' })
-export const PHOTO_REMOVE_SUFFIX = localized({ ko: ' 빼기', en: ': remove' })
-export const PHOTO_ADD_PREFIX = localized({ ko: '사진 추가, ', en: 'Add photo, ' })
+export const PHOTO_REMOVE = localized<(index: number) => string>({ ko: (index) => `사진 ${index} 빼기`, en: (index) => `Remove photo ${index}` })
+
+export const PHOTO_ADD = localized<(count: number, max: number) => string>({ ko: (count, max) => `사진 추가, ${count}/${max}`, en: (count, max) => `Add photo, ${count}/${max}` })
 
 export const PARAGRAPH_BREAK = /\n{2,}/
 export const FEED_ITEM_SIZE = 220

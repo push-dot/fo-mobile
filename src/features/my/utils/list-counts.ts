@@ -1,7 +1,7 @@
 import { POSTS_DEFAULT_VIEW, POSTS_VIEWS, MY_TEXT as T } from '../constants'
 import type { ActivityList, PagedTotal, PostsView } from '../types'
 
-export const peopleCount = (count: number) => `${count}${T.unitPeople}`
+export const peopleCount = (count: number) => T.people(count)
 
 export const listTotal = (data: PagedTotal | undefined, fallback: number) => data?.page.total ?? fallback
 

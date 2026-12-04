@@ -5,7 +5,7 @@ import type { BotId } from '@/features/bots'
 import { applyEvent, emptyChat } from '../utils/reducer'
 import { fromStream } from '../api/schemas'
 import { framesOf, hang, scripted } from './frames'
-import { QS_COPY, STATUS_COPY } from '../constants'
+import { STATUS_COPY } from '../constants'
 import { ONE_CHAT_TEXT } from './constants'
 import type { TextRow, TypedRow, Wire } from './types'
 
@@ -102,14 +102,14 @@ beforeEach(() => {
 describe('one chat per bot', () => {
   it('stores a chat under the id the server returns for push', async () => {
     botApi.bots.transcript.mockResolvedValue({
-      data: [turn('t1', [token(QS_COPY.weekPrefix, 1)], ONE_CHAT_TEXT.closingThisWeek)],
+      data: [turn('t1', [token(ONE_CHAT_TEXT.thisWeek, 1)], ONE_CHAT_TEXT.closingThisWeek)],
       page: { nextCursor: null, hasMore: false },
       live: null,
     })
     const key = await openBot('push')
     expect(key).toBe('b-push')
     expect(engine.chat('push')).toBeUndefined()
-    expect(chat('b-push').items).toMatchObject([{ type: 'user', text: ONE_CHAT_TEXT.closingThisWeek }, { type: 'agentText', id: 't1:1', text: QS_COPY.weekPrefix }])
+    expect(chat('b-push').items).toMatchObject([{ type: 'user', text: ONE_CHAT_TEXT.closingThisWeek }, { type: 'agentText', id: 't1:1', text: ONE_CHAT_TEXT.thisWeek }])
   })
 
   it('opens the same bot twice without loading the transcript again', async () => {

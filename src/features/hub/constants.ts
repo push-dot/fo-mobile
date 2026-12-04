@@ -1,4 +1,4 @@
-import { localized } from '@/shared/i18n'
+import { localized, plural } from '@/shared/i18n'
 import type { SkeletonRowsShape } from '@/shared/components'
 import { hitSlopTo } from '@/theme/hit-target'
 import { type } from '@/theme/tokens'
@@ -40,7 +40,7 @@ export const HUB_FILTER_ROUTE = '/hub-filter'
 export const PEOPLE_TAB = 'people'
 
 export const NEWCOMER = localized({ ko: '신입', en: 'Entry level' })
-export const TENURE_SUFFIX = localized({ ko: '년차', en: ' yrs' })
+export const TENURE_LABEL = localized<(years: number) => string>({ ko: (years) => `${years}년차`, en: (years) => `${years} ${plural(years, 'yr')}` })
 export const JOINER = ' · '
 export const HUB_TITLE = localized({ ko: '허브', en: 'Hub' })
 export const ALL_LABEL = localized({ ko: '전체', en: 'All' })
@@ -52,10 +52,10 @@ export const RESET_LABEL = localized({ ko: '초기화', en: 'Reset' })
 export const PROFILE_LOAD_FAILED = localized({ ko: '프로필을 불러오지 못했어요.', en: 'Couldn’t load profiles.' })
 export const NO_PROFILES = [localized({ ko: '조건에 맞는 프로필이 없어요.', en: 'No profiles match your filters.' })] as const
 export const SHOW_PROFILES = localized({ ko: '프로필 보기', en: 'View profile' })
-export const SHOW_PROFILES_COUNT = { head: localized({ ko: '프로필 ', en: 'Profiles ' }), tail: localized({ ko: '개 보기', en: ' postings' }) } as const
+export const SHOW_PROFILES_COUNT = localized<(count: number) => string>({ ko: (count) => `프로필 ${count}개 보기`, en: (count) => `Show ${count} ${plural(count, 'profile')}` })
 export const FILTER_GROUPS = { tenure: localized({ ko: '재직 기간', en: 'Tenure' }), status: localized({ ko: '커리어 상태', en: 'Career status' }), explore: localized({ ko: '탐색', en: 'Explore' }) } as const
 export const PROPOSAL_TITLE = localized({ ko: '제안하기', en: 'Send offer' })
-export const PROPOSAL_TO_SUFFIX = localized({ ko: ' 님에게', en: ': to' })
+export const PROPOSAL_TO = localized<(name: string) => string>({ ko: (name) => `${name} 님에게`, en: (name) => `To ${name}` })
 export const PROPOSAL_MESSAGE = localized({ ko: '메시지', en: 'Message' })
 export const PROPOSAL_PLACEHOLDER = localized({ ko: '어떤 이야기를 나누고 싶은지 적어 주세요', en: 'Write what you’d like to talk about' })
 export const PROPOSAL_SEND = localized({ ko: '제안 보내기', en: 'Send offer' })

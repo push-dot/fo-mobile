@@ -1,6 +1,8 @@
-import { localized } from '@/shared/i18n'
+import { LOCALE, localized, plural } from '@/shared/i18n'
+import { MONTH_NAMES } from '@/shared/utils/constants'
+import { withObjectParticle } from '@/shared/utils/korean'
 import type { ApplicationStage, MyPostsSort, Settings, Tone } from '@push/api-client'
-import { LEGAL_OPERATOR, OFFER_MENU_COPY, businessLines } from '@push/shared'
+import { LEGAL_OPERATOR, OFFER_MENU_COPIES, businessLines } from '@push/shared'
 import { TOAST_CTA_OFFSET, TOAST_MS } from '@/shared/components/constants'
 import type { ThemeChoice } from '@/theme'
 import { palette, radius, spacing, type as fontScale } from '@/theme/tokens'
@@ -319,20 +321,7 @@ export const OFFER_BLOCKED_COMPOSER = localized({ ko: '이 대화에는 더 이�
 export const OFFER_ARCHIVED_NOTE = localized({ ko: '보관한 제안은 받은 제안 목록과 알림에서 빠져요. 열어서 보관을 풀 수 있어요.', en: 'Archived offers are removed from your offers list and notifications. Open one to unarchive it.' })
 export const OFFER_ARCHIVED_ROW = localized({ ko: '보관한 제안', en: 'Archived offers' })
 export const OFFER_ARCHIVED_BADGE = localized({ ko: '보관함', en: 'Archive' })
-const OFFER_COPY = localized({
-  ko: OFFER_MENU_COPY,
-  en: {
-    profile: 'View hub profile',
-    archive: 'Archive offer',
-    unarchive: 'Unarchive',
-    report: 'Report',
-    block: 'Block',
-    archived: 'Offer archived',
-    undo: 'Undo',
-    reported: 'Report received',
-    failed: 'Please try again in a moment.',
-  },
-})
+const OFFER_COPY = OFFER_MENU_COPIES[LOCALE]
 export const OFFER_FAILED = OFFER_COPY.failed
 export const OFFER_UNDO = OFFER_COPY.undo
 export const PROFILE_COUNT_BOX = { following: 'following', followers: 'followers', posts: 'mine' } as const
@@ -477,7 +466,6 @@ export const DOCS_TAB_COPY = {
   uploading: localized({ ko: '올리는 중', en: 'Uploading' }),
   cancel: localized({ ko: '취소', en: 'Cancel' }),
   more: localized({ ko: '더 보기', en: 'More' }),
-  fitOutOf: localized({ ko: '적합도 10점 만점에', en: 'Fit out of 10' }),
 } as const
 
 export const DOCS_PUSH_PREVIEW = 3
@@ -498,7 +486,7 @@ export const PROFILE_TAB_COPY = {
   emptySkills: localized({ ko: '아직 등록한 기술이 없어요.', en: 'No skills added yet.' }),
 } as const
 
-export const STAGE_TRACKER_COPY = { applied: localized({ ko: '지원', en: 'Applied' }), month: localized({ ko: '월', en: '' }) } as const
+export const STAGE_TRACKER_COPY = { appliedOn: localized<(date: string) => string>({ ko: (date) => `${date} 지원`, en: (date) => `Applied ${date}` }), month: localized<(month: number) => string>({ ko: (month) => `${month}월`, en: (month) => MONTH_NAMES[month - 1] ?? String(month) }) } as const
 
 export const CALENDAR_COPY = {
   openCalendar: localized({ ko: '달력 열기', en: 'Open calendar' }),
@@ -702,6 +690,12 @@ export const LEAD_FADE_STEPS = 8
 export const LEAD_HIDDEN_BELOW = 0.25
 export const SCROLL_THROTTLE = 16
 
+export const LOCALE_RESTART = {
+  title: localized({ ko: '언어를 바꿀까요?', en: 'Change the language?' }),
+  body: localized({ ko: '앱을 다시 시작해서 고른 언어로 보여 드려요.', en: 'The app will restart in the language you chose.' }),
+  confirm: localized({ ko: '바꾸기', en: 'Change' }),
+} as const
+
 export const SETTINGS_PICK_COPY = { apply: localized({ ko: '적용', en: 'Apply' }) } as const
 export const SETTINGS_PICK_KEY = { locale: 'locale', career: 'careerStatusVisibility', contact: 'contactVisibility', tone: 'defaultTone' } as const
 
@@ -764,61 +758,52 @@ export const POSTS_DEFAULT_SORT: MyPostsSort = 'latest'
 export const MY_POSTS_COPY = { more: localized({ ko: '더 보기', en: 'More' }) } as const
 
 export const MY_TEXT = {
-  nim: localized({ ko: ' 님', en: '' }),
-  unitCount: localized({ ko: '개', en: '' }),
-  unitPeople: localized({ ko: '명', en: '' }),
-  unitScore: localized({ ko: '점', en: ' pts' }),
-  year: localized({ ko: '년', en: '' }),
-  month: localized({ ko: '월', en: '/' }),
-  day: localized({ ko: '일', en: '' }),
-  weekday: localized({ ko: '요일', en: '' }),
-  am: localized({ ko: '오전', en: 'AM' }),
-  pm: localized({ ko: '오후', en: 'PM' }),
   today: localized({ ko: '오늘', en: 'Today' }),
   tomorrow: localized({ ko: '내일', en: 'Tomorrow' }),
   now: localized({ ko: '현재', en: 'Present' }),
-  closed: localized({ ko: '마감', en: 'Deadline' }),
+  closed: localized({ ko: '마감', en: 'Closed' }),
   newcomer: localized({ ko: '신입', en: 'Entry level' }),
-  tenureSuffix: localized({ ko: '년차', en: ' yrs' }),
-  declineBody: localized({ ko: '에게 이번 제안은 정중히 거절한다고 전해요.', en: ': let them know I’m politely declining this offer.' }),
-  replyPlaceholder: localized({ ko: '에게 답장을 써 주세요.', en: ': write your reply.' }),
   accepted: localized({ ko: '수락함', en: 'Accepted' }),
   declined: localized({ ko: '거절함', en: 'Declined' }),
   newOffer: localized({ ko: '새 제안', en: 'New offer' }),
   read: localized({ ko: '읽음', en: 'Read' }),
   unread: localized({ ko: '읽지 않음', en: 'Not read' }),
-  deleteDocBody: localized({ ko: ' 서류에서 지워요. 이 서류로 지원한 기록은 남아요.', en: ' will be removed from your documents. Applications you sent with it will stay.' }),
-  blocked: localized({ ko: ' 차단', en: ': block' }),
-  careerDeleteBody: localized({ ko: ' 경력을 프로필에서 지워요.', en: ' will be removed from your profile.' }),
-  hideFrom: localized({ ko: ' 사람에게 숨기기', en: ': hide from these people' }),
-  tone: localized({ ko: '말투 ', en: 'Tone: ' }),
-  theme: localized({ ko: ' 테마', en: ' theme' }),
   unverified: localized({ ko: '인증 전', en: 'Not verified' }),
   expired: localized({ ko: '만료', en: 'Expired' }),
-  verifiedOn: localized({ ko: ' 인증 · ', en: ' verified · until ' }),
-  until: localized({ ko: '까지', en: '' }),
   hideNoteUnverified: localized({ ko: '회사 메일로 인증하면 같은 회사 사람에게 더 정확하게 숨길 수 있어요.', en: 'Verify with your work email to hide from coworkers more accurately.' }),
   hideNoteOn: localized({ ko: '지금 다니는 회사 사람에게는 커리어 상태가 보이지 않아요.', en: 'People at your current company can’t see your career status.' }),
-  previewSuffix: localized({ ko: ' 서류 미리보기', en: ' document preview' }),
-  skillAdd: localized({ ko: ' 추가', en: ': add' }),
-  mySkills: localized({ ko: '내 기술 ', en: 'My skills ' }),
-  postingSent: localized({ ko: ' 님이 공고를 보냈어요', en: ' sent you a posting' }),
-  calendarCount: localized({ ko: ', 일정 ', en: ', events ' }),
-  receivedOffers: localized({ ko: '받은 제안 ', en: 'Offers received ' }),
-  fitScore: localized({ ko: '적합도 ', en: 'Fit ' }),
-  blockConfirm: localized({ ko: ' 님을 차단할까요?', en: ': block this person?' }),
-  seeAll: localized({ ko: ' 전체 보기 ›', en: ': see all ›' }),
-  followerSee: localized({ ko: '팔로워 ', en: 'Followers ' }),
-  see: localized({ ko: ' 보기 ›', en: ' ›' }),
-  commentedSee: localized({ ko: '댓글 단 글 ', en: 'Commented posts ' }),
-  pushSeeAll: localized({ ko: '전체 ', en: 'See all ' }),
-  pushSeeAllTail: localized({ ko: ' 보기', en: '' }),
-  sourceLink: localized({ ko: '원문 보기 · ', en: 'View original · ' }),
-  sourceSite: localized({ ko: ' 채용 사이트', en: ' careers site' }),
-  whoProfile: localized({ ko: ' 허브 프로필 보기', en: ': view hub profile' }),
-  postingBubble: localized({ ko: '함께 보낸 공고 ', en: 'Posting sent together ' }),
-  particleEul: localized({ ko: '을', en: '' }),
-  particleReul: localized({ ko: '를', en: '' }),
+  count: localized<(count: number) => string>({ ko: (count) => `${count}개`, en: (count) => String(count) }),
+  people: localized<(count: number) => string>({ ko: (count) => `${count}명`, en: (count) => `${count} ${plural(count, 'person', 'people')}` }),
+  score: localized<(score: string) => string>({ ko: (score) => `${score}점`, en: (score) => `${score} pts` }),
+  fitScore: localized<(score: string) => string>({ ko: (score) => `적합도 ${score}점`, en: (score) => `Fit ${score} pts` }),
+  fitOutOf: localized<(score: string) => string>({ ko: (score) => `적합도 10점 만점에 ${score}점`, en: (score) => `Fit ${score} out of 10` }),
+  tenure: localized<(years: number) => string>({ ko: (years) => `${years}년차`, en: (years) => `${years} ${plural(years, 'yr')}` }),
+  dayTitle: localized<(date: string, weekday: string) => string>({ ko: (date, weekday) => `${date} ${weekday}요일`, en: (date, weekday) => `${weekday}, ${date}` }),
+  declineBody: localized<(sender: string) => string>({ ko: (sender) => `${sender} 님에게 이번 제안은 정중히 거절한다고 전해요.`, en: (sender) => `Tell ${sender} you’re politely declining this offer.` }),
+  replyPlaceholder: localized<(name: string) => string>({ ko: (name) => `${name} 님에게 답장을 써 주세요.`, en: (name) => `Write your reply to ${name}.` }),
+  deleteDocBody: localized<(name: string) => string>({ ko: (name) => `${withObjectParticle(name)} 서류에서 지워요. 이 서류로 지원한 기록은 남아요.`, en: (name) => `${name} will be removed from your documents. Applications you sent with it will stay.` }),
+  blockedOn: localized<(date: string) => string>({ ko: (date) => `${date} 차단`, en: (date) => `Blocked ${date}` }),
+  careerDeleteBody: localized<(name: string) => string>({ ko: (name) => `${name} 경력을 프로필에서 지워요.`, en: (name) => `${name} will be removed from your profile.` }),
+  hideFrom: localized<(company: string) => string>({ ko: (company) => `${company} 사람에게 숨기기`, en: (company) => `Hide from people at ${company}` }),
+  toneRow: localized<(tone: string) => string>({ ko: (tone) => `말투 ${tone}`, en: (tone) => `Tone: ${tone}` }),
+  themeRow: localized<(theme: string) => string>({ ko: (theme) => `${theme} 테마`, en: (theme) => `${theme} theme` }),
+  verifiedPeriod: localized<(from: string, to: string) => string>({ ko: (from, to) => `${from} 인증 · ${to}까지`, en: (from, to) => `Verified ${from} · until ${to}` }),
+  preview: localized<(name: string) => string>({ ko: (name) => `${name} 서류 미리보기`, en: (name) => `${name} document preview` }),
+  skillAdd: localized<(skill: string) => string>({ ko: (skill) => `${skill} 추가`, en: (skill) => `Add ${skill}` }),
+  mySkills: localized<(count: number) => string>({ ko: (count) => `내 기술 ${count}개`, en: (count) => `My skills ${count}` }),
+  postingSent: localized<(sender: string) => string>({ ko: (sender) => `${sender} 님이 공고를 보냈어요`, en: (sender) => `${sender} sent you a posting` }),
+  dayCell: localized<(title: string, count: number) => string>({ ko: (title, count) => `${title}, 일정 ${count}개`, en: (title, count) => `${title}, ${count} ${plural(count, 'event')}` }),
+  receivedOffers: localized<(count: number) => string>({ ko: (count) => `받은 제안 ${count}개`, en: (count) => `${count} ${plural(count, 'offer')} received` }),
+  blockedRow: localized<(count: number) => string>({ ko: (count) => `차단한 사람 ${count}명`, en: (count) => `Blocked people (${count})` }),
+  blockConfirm: localized<(name: string) => string>({ ko: (name) => `${name} 님을 차단할까요?`, en: (name) => `Block ${name}?` }),
+  followSeeAll: localized<(count: number) => string>({ ko: (count) => `${count}명 전체 보기 ›`, en: (count) => `See all ${count} ›` }),
+  followerSee: localized<(count: number) => string>({ ko: (count) => `팔로워 ${count}명 보기 ›`, en: (count) => `See ${count} ${plural(count, 'follower')} ›` }),
+  postsSeeAll: localized<(count: number) => string>({ ko: (count) => `${count}개 전체 보기 ›`, en: (count) => `See all ${count} ›` }),
+  commentedSee: localized<(count: number) => string>({ ko: (count) => `댓글 단 글 ${count}개 보기 ›`, en: (count) => `See ${count} commented ${plural(count, 'post')} ›` }),
+  pushSeeAll: localized<(count: number) => string>({ ko: (count) => `전체 ${count}개 보기`, en: (count) => `See all ${count}` }),
+  sourceLink: localized<(company: string) => string>({ ko: (company) => `원문 보기 · ${company} 채용 사이트`, en: (company) => `View original · ${company} careers site` }),
+  whoProfile: localized<(name: string) => string>({ ko: (name) => `${name} 허브 프로필 보기`, en: (name) => `View ${name}’s hub profile` }),
+  postingBubble: localized<(company: string, title: string) => string>({ ko: (company, title) => `함께 보낸 공고 ${company} ${title}`, en: (company, title) => `Posting sent together: ${company} ${title}` }),
 } as const
 
 export const HUB_SECTION_ALIASES = {
@@ -830,15 +815,11 @@ export const HUB_SECTION_ALIASES = {
 export const HUB_SECTION_ORDER = ['intro', 'careers', 'skills', 'headline'] as const
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 export const NOT_SENT_STAGES = new Set<ApplicationStage>(['DISCOVERED', 'PREPARING', 'READY'])
-export const HANGUL_START = 0xac00
-export const HANGUL_LAST = 11171
-export const HANGUL_FINALS = 28
 export const FAILED_JOB = ['FAILED', 'DEAD']
 export const SOURCE_FAILED = 'FAILED'
 export const SKILL_SUGGESTION_LIMIT = 3
 export const STEP_STAGES: readonly (readonly ApplicationStage[])[] = [[], ['SCREENING'], ['INTERVIEW'], ['OFFER', 'ACCEPTED', 'REJECTED', 'WITHDRAWN']]
 export const AVATAR_TEXT_RATIO = 0.31
-export const CLOCK_HALF_DAY = 12
 export const DDAY_PREFIX = 'D-'
 export const DDAY_TODAY = 'D-Day'
 export const OFFER_BLOCKED_CODE = 'BLOCKED'

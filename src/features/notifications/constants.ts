@@ -1,9 +1,10 @@
-import { localized } from '@/shared/i18n'
+import { localized, plural } from '@/shared/i18n'
 import type { SkeletonRowsShape } from '@/shared/components'
 import { botChatPath, offerDetailPath, postingPath, postPath, ROUTES } from '@/shared/navigation/routes'
 import type { NotificationHref, NotificationTarget } from './types'
 
 export const NOTIFICATION_PAGE_LIMIT = 50
+export const NOTIFICATION_CHANNEL_NAME = localized({ ko: '알림', en: 'Notifications' })
 export const NOTIFICATIONS_TITLE = localized({ ko: '알림', en: 'Notifications' })
 export const NOTIFICATION_EMPTY = localized({ ko: '아직 받은 알림이 없어요.', en: 'No notifications yet.' })
 export const NOTIFICATION_ERROR = localized({ ko: '알림을 불러오지 못했어요. 잠시 후 다시 열어 주세요.', en: 'Couldn’t load notifications. Please reopen in a moment.' })
@@ -23,11 +24,10 @@ export const NOTIFICATION_SKELETON: SkeletonRowsShape = {
   ],
 }
 
-export const TIME_LABEL_COPY = { now: localized({ ko: '방금', en: 'Just now' }), minutes: localized({ ko: '분 전', en: 'm ago' }), hours: localized({ ko: '시간 전', en: 'h ago' }), am: localized({ ko: '오전', en: 'AM' }), pm: localized({ ko: '오후', en: 'PM' }), yesterday: localized({ ko: '어제', en: 'Yesterday' }), month: localized({ ko: '월', en: '/' }), day: localized({ ko: '일', en: '' }), count: localized({ ko: '개', en: '' }) } as const
+export const TIME_LABEL_COPY = { now: localized({ ko: '방금', en: 'Just now' }), minutes: localized<(n: number) => string>({ ko: (n) => `${n}분 전`, en: (n) => `${n}m ago` }), hours: localized<(n: number) => string>({ ko: (n) => `${n}시간 전`, en: (n) => `${n}h ago` }), yesterday: localized({ ko: '어제', en: 'Yesterday' }), bell: localized<(unread: number) => string>({ ko: (unread) => `알림 ${unread}개`, en: (unread) => `${unread} unread ${plural(unread, 'notification')}` }) } as const
 
 export const DAY_MS = 86_400_000
 export const WEEK_DAYS = 7
-export const HALF_DAY_HOURS = 12
 export const MINUTE_MS = 60_000
 export const MINUTES_PER_HOUR = 60
 export const RELATIVE_HOURS_UNTIL_MIN = 180
@@ -51,4 +51,3 @@ export const NOTIFICATION_ROW_LAYOUT = { rowGap: 14, rowPaddingVertical: 14, dot
 
 export const NOTIFICATIONS_EMPTY_LAYOUT = { skeletonWidth: 40, skeletonHeight: 12, errorMarginTop: 40 }
 
-export const CLOCK_MINUTE_WIDTH = 2

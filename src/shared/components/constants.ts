@@ -1,3 +1,4 @@
+import { MONTH_NAMES } from '@/shared/utils/constants'
 import { localized } from '@/shared/i18n'
 import { spacing } from '@push/design-system'
 import { hitSlopTo } from '@/theme/hit-target'
@@ -40,8 +41,8 @@ export const RETRY_LABEL = localized({ ko: '다시 시도', en: 'Try again' })
 export const RESET_LABEL = localized({ ko: '초기화', en: 'Reset' })
 export const SEE_ALL_LABEL = localized({ ko: '전체 보기', en: 'See all' })
 export const SCREEN_FAILED = localized({ ko: '화면을 불러오지 못했어요', en: 'Couldn’t load the screen' })
-export const YEAR_SUFFIX = localized({ ko: '년', en: '' })
-export const MONTH_SUFFIX = localized({ ko: '월', en: '' })
+export const YEAR_LABEL = localized<(year: number | undefined) => string>({ ko: (year) => `${year}년`, en: (year) => String(year) })
+export const MONTH_LABEL = localized<(month: number) => string>({ ko: (month) => `${month}월`, en: (month) => MONTH_NAMES[month - 1] ?? String(month) })
 export const PICKER_LABEL = { year: localized({ ko: '연도', en: 'Year' }), month: localized({ ko: '월', en: 'Month' }) } as const
 export const DATE_FIELD_HEIGHT = 48
 export const TEXT_FIELD_HEIGHT = { slim: 40, compact: 48, regular: 56 } as const

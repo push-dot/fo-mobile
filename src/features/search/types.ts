@@ -10,7 +10,7 @@ export type SearchItem = Posting | Profile | Post
 
 export type SearchTabList = { data?: { pages: { page: { total?: number } }[] }; isPlaceholderData: boolean }
 
-export type SearchChip = { key: SearchTab; label: string; unit: string; count: number | undefined }
+export type SearchChip = { key: SearchTab; label: string; amount: (count: string) => string; count: number | undefined }
 
 export type RecentSearches = { terms: string[]; add: (t: string) => void; remove: (t: string) => void; clear: () => void }
 
@@ -49,6 +49,6 @@ export type SearchCountsResponse = DataEnvelope<Partial<Record<keyof SearchCount
 
 export type LabeledOption<K extends string = string> = { key: K; label: string }
 
-export type SearchTabMeta = LabeledOption<SearchTab> & { unit: string }
+export type SearchTabMeta = LabeledOption<SearchTab> & { amount: (count: string) => string }
 
 export type TransitionEndEvent = { data?: { closing?: boolean } }

@@ -1,4 +1,5 @@
-import { localized } from '@/shared/i18n'
+import { localized, plural } from '@/shared/i18n'
+import { withObjectParticle } from '@/shared/utils/korean'
 import type { AccessMode, A2uiResultActionId, ChatIntent, LinkKind } from '@push/api-client'
 import { spacing } from '@/theme/tokens'
 import type { Colors, MascotColor } from '@/theme/types'
@@ -29,9 +30,8 @@ export const AWAITING_TEXT = { approval: localized({ ko: '확인을 기다리고
 
 export const QUEUE_BUSY_COPY = {
   plain: localized({ ko: '지금 요청이 많아요. 잠시 뒤에 다시 보내 주세요.', en: 'We’re getting a lot of requests. Please send it again in a moment.' }),
-  busyPrefix: localized({ ko: '지금 요청이 많아요.', en: 'We’re getting a lot of requests.' }),
-  billingPrefix: localized({ ko: '결제 정보를 정리하고 있어요.', en: 'We’re updating your billing info.' }),
-  retrySuffix: localized({ ko: '초 뒤에 다시 보내 주세요.', en: 's.' }),
+  busy: localized<(sec: number) => string>({ ko: (sec) => `지금 요청이 많아요. ${sec}초 뒤에 다시 보내 주세요.`, en: (sec) => `We’re getting a lot of requests. Please send it again in ${sec}s.` }),
+  billing: localized<(sec: number) => string>({ ko: (sec) => `결제 정보를 정리하고 있어요. ${sec}초 뒤에 다시 보내 주세요.`, en: (sec) => `We’re updating your billing info. Please send it again in ${sec}s.` }),
 } as const
 export const TRY_LATER = localized({ ko: '잠시 뒤에 다시 해 주세요.', en: 'Please try again in a moment.' })
 export const DISCONNECT_REASON = localized({ ko: '연결이 끊겼어요', en: 'Disconnected' })
@@ -96,7 +96,7 @@ export const QUICK_STARTS: QuickStart[] = [
     title: localized({ ko: '마감 임박 공고 정리', en: 'Sum up closing postings' }), description: '',
   },
   {
-    key: 'status', label: localized({ ko: '지원 현황 정리', en: 'Sum up applications' }), icon: 'qs-status', layout: 'status', multi: true, action: { countSuffix: localized({ ko: '개 정리하기', en: ' · Sum up' }) },
+    key: 'status', label: localized({ ko: '지원 현황 정리', en: 'Sum up applications' }), icon: 'qs-status', layout: 'status', multi: true, action: { countLabel: localized<(count: number) => string>({ ko: (count) => `${count}개 정리하기`, en: (count) => `Sum up ${count}` }) },
     title: localized({ ko: '어떤 지원을 정리할까요?', en: 'Which applications should I sum up?' }), description: localized({ ko: '단계별로 지금 상황과 다음에 할 일을 정리해요.', en: 'I’ll lay out where each stage stands and what to do next.' }),
   },
   {
@@ -143,14 +143,14 @@ export const CALENDAR_ASKS = localized<Readonly<Record<string, readonly [string,
   },
 })
 
-export const WEEK_ASK = { title: localized({ ko: '이번 주 일정 정리', en: 'Sum up this week’s schedule' }), plain: localized({ ko: '이번 주 일정을 정리해 주세요', en: 'Sum up my schedule for this week' }), countPrefix: localized({ ko: '이번 주 일정', en: 'Sum up my' }), countSuffix: localized({ ko: '건을 정리해 주세요', en: ' events this week' }) } as const
+export const WEEK_ASK = { title: localized({ ko: '이번 주 일정 정리', en: 'Sum up this week’s schedule' }), plain: localized({ ko: '이번 주 일정을 정리해 주세요', en: 'Sum up my schedule for this week' }), count: localized<(events: number) => string>({ ko: (events) => `이번 주 일정 ${events}건을 정리해 주세요`, en: (events) => `Sum up my ${events} ${plural(events, 'event')} this week` }) } as const
 
 export const READ_OFF_CODE = 'FILES_READ_OFF'
 export const READ_OFF_TEXT = localized({ ko: '내 자료 읽기가 꺼져 있어서 마이 › 서류와 북마크 공고를 읽을 수 없어요. 서류를 직접 첨부하거나, 설정에서 내 자료 읽기를 켜 주세요.', en: 'Reading your files is off, so I can’t read My › Documents or bookmarked postings. Attach a document yourself, or turn on file reading in Settings.' })
 export const READ_OFF_ATTACH = localized({ ko: '서류 첨부', en: 'Attach document' })
 export const READ_OFF_SETTINGS = localized({ ko: '설정 열기', en: 'Open Settings' })
 
-export const APPLY_COPY = { to: localized({ ko: '에 바로 지원해 줘', en: ': apply to it now' }), plain: localized({ ko: '바로 지원해 줘', en: 'Apply now' }) } as const
+export const APPLY_COPY = { to: localized<(company: string) => string>({ ko: (company) => `${company}에 바로 지원해 줘`, en: (company) => `Apply to ${company} now` }), plain: localized({ ko: '바로 지원해 줘', en: 'Apply now' }) } as const
 export const SAVE_RETRY_TEXT = localized({ ko: '내 서류에 저장해 줘', en: 'Save it to my documents' })
 
 export const UNDO_LABEL = localized({ ko: '되돌리기', en: 'Undo' })
@@ -191,8 +191,7 @@ export const QS_COPY = {
   copiedLink: localized({ ko: '복사한 링크', en: 'Copied link' }),
   urlPlaceholder: 'https://',
   linkLabel: localized({ ko: '공고 링크', en: 'Posting link' }),
-  weekPrefix: localized({ ko: '이번 주', en: 'This week' }),
-  weekUnit: localized({ ko: '건', en: '' }),
+  weekCount: localized<(events: number) => string>({ ko: (events) => `이번 주 ${events}건`, en: (events) => `${events} this week` }),
 } as const
 
 export const BACK_LABEL = localized({ ko: '뒤로', en: 'Back' })
@@ -205,11 +204,11 @@ export const ACCOUNT_COPY = {
   title: localized({ ko: '계정', en: 'Account' }),
   role: localized({ ko: '희망 직무', en: 'Desired role' }),
   tenure: localized({ ko: '연차', en: 'Experience' }),
-  tenureUnit: localized({ ko: '년차', en: ' yrs' }),
+  tenureYears: localized<(years: number) => string>({ ko: (years) => `${years}년차`, en: (years) => `${years} yrs` }),
   talk: localized({ ko: '대화', en: 'Chats' }),
   tone: localized({ ko: '말투', en: 'Tone' }),
   access: localized({ ko: '실행 방식', en: 'Run mode' }),
-  usagePrefix: localized({ ko: '이번 달 사용량', en: 'Usage this month' }),
+  usage: localized<(percent: string) => string>({ ko: (percent) => `이번 달 사용량 ${percent}`, en: (percent) => `${percent} used this month` }),
 } as const
 
 export const PLANS = [
@@ -229,7 +228,7 @@ export const PLAN_COPY = {
 
 export const USAGE_COPY = {
   thisMonth: localized({ ko: '이번 달', en: 'This month' }),
-  refillSuffix: localized({ ko: '에 다시 채워져요.', en: ' refill.' }),
+  refill: localized<(day: string) => string>({ ko: (day) => `${day}에 다시 채워져요.`, en: (day) => `Refills on ${day}.` }),
 } as const
 
 export const USAGE_GROW_MS = 150
@@ -310,7 +309,7 @@ export const MATERIAL_PICKER_COPY = {
   pickFile: localized({ ko: '파일에서 고르기', en: 'Choose from files' }),
   pasteLink: localized({ ko: '링크 붙여넣기', en: 'Paste link' }),
   insert: localized({ ko: '넣기', en: 'Add' }),
-  addSuffix: localized({ ko: '개 추가', en: ' · Add' }),
+  addCount: localized<(count: number) => string>({ ko: (count) => `${count}개 추가`, en: (count) => `Add ${count}` }),
   urlPlaceholder: 'https://',
   linkLabel: localized({ ko: '링크', en: 'Links' }),
 } as const
@@ -331,7 +330,7 @@ export const QUICK_START_ROW_LABEL = localized({ ko: '빠른 시작', en: 'Quick
 
 export const UNDONE_TEXT = localized({ ko: '되돌렸어요', en: 'Undone' })
 
-export const MENTION_EMPTY = { open: '“', close: localized({ ko: '”에 맞는 항목이 없어요', en: '”' }) } as const
+export const MENTION_EMPTY = localized<(query: string) => string>({ ko: (query) => `“${query}”에 맞는 항목이 없어요`, en: (query) => `Nothing matches “${query}”` })
 
 export const MENTION_MARK_SIZE = 36
 
@@ -344,7 +343,7 @@ export const FIND_COPY = {
 
 export const CREDIT_ACTION_LABEL = { plan: localized({ ko: '플랜 업그레이드', en: 'Upgrade plan' }), credits: localized({ ko: '크레딧 구매', en: 'Buy credits' }) } as const
 
-export const NEW_MESSAGES = { prefix: localized({ ko: '새 메시지', en: 'New messages' }), unit: localized({ ko: '개', en: '' }) } as const
+export const NEW_MESSAGES = localized<(count: number) => string>({ ko: (count) => `새 메시지 ${count}개`, en: (count) => `${count} new ${plural(count, 'message')}` })
 
 export const MENTION_APPEAR_MS = 250
 
@@ -431,11 +430,11 @@ export const APPEAR = {
   fade: { ms: 250, dy: 10, scale: 1 },
 } as const
 
-export const CREDIT_BANNER_COPY = { spent: localized({ ko: '사용량을 모두 썼어요', en: 'You’ve used up your usage' }), refill: localized({ ko: '에 채워져요', en: ' refill' }), month: localized({ ko: '월', en: '/' }), day: localized({ ko: '일', en: '' }) } as const
+export const CREDIT_BANNER_COPY = { spent: localized({ ko: '사용량을 모두 썼어요', en: 'You’ve used up your usage' }), refill: localized<(day: string) => string>({ ko: (day) => `${day}에 채워져요`, en: (day) => `Refills on ${day}` }) } as const
 
 export const A2UI_MISSING_TOKENS = 'A2UI theme is missing colour tokens:'
 
-export const AGO_COPY = { now: localized({ ko: '방금', en: 'Just now' }), minutes: localized({ ko: '분 전', en: 'm ago' }), hours: localized({ ko: '시간 전', en: 'h ago' }), yesterday: localized({ ko: '어제', en: 'Yesterday' }), month: localized({ ko: '월', en: '/' }), day: localized({ ko: '일', en: '' }) } as const
+export const AGO_COPY = { now: localized({ ko: '방금', en: 'Just now' }), minutes: localized<(n: number) => string>({ ko: (n) => `${n}분 전`, en: (n) => `${n}m ago` }), hours: localized<(n: number) => string>({ ko: (n) => `${n}시간 전`, en: (n) => `${n}h ago` }), yesterday: localized({ ko: '어제', en: 'Yesterday' }) } as const
 
 export const MINUTE_MS = 60_000
 
@@ -468,19 +467,21 @@ export const MATERIAL_CHANGE_COPY = {
 
 export const BOT_COPY = {
   suffix: 'Bot',
-  askSuffix: localized({ ko: '에게 물어보기', en: 'Ask ' }),
-  hello: localized({ ko: '안녕하세요.', en: 'Hi.' }),
-  itIs: localized({ ko: '이에요.', en: ' here.' }),
-  postingBasis: localized({ ko: ' 공고를 기준으로 서류를 챙길게요.', en: ' I’ll prepare your documents for this posting.' }),
-  companyPrefix: localized({ ko: '이 회사', en: 'this company' }),
-  whatFirst: localized({ ko: '무엇부터 할까요?', en: 'Where should we start?' }),
+  ask: localized<(bot: string) => string>({ ko: (bot) => `${bot}에게 물어보기`, en: (bot) => `Ask ${bot}` }),
+  companyGreeting: localized<(bot: string, posting?: string | null) => string>({
+    ko: (bot, posting) => `안녕하세요. ${bot}이에요. ${posting ? `${posting} 공고를 기준으로 서류를 챙길게요. ` : ''}무엇부터 할까요?`,
+    en: (bot, posting) => `Hi, I’m ${bot}. ${posting ? `I’ll prepare your documents for the ${posting} posting. ` : ''}Where should we start?`,
+  }),
+  threadGreeting: localized<(bot: string, posting?: string | null) => string>({
+    ko: (bot, posting) => `안녕하세요. ${bot}이에요.${posting ? ` 이 회사 ${posting} 공고를 기준으로 서류를 챙길게요.` : ''}`,
+    en: (bot, posting) => `Hi, I’m ${bot}.${posting ? ` I’ll prepare your documents for this company’s ${posting} posting.` : ''}`,
+  }),
   pushGreeting: localized({ ko: '안녕하세요. Push Bot이에요. 공고 찾기부터 서류, 지원까지 함께 챙길게요. 무엇부터 할까요?', en: 'Hi, I’m Push Bot. I’ll help with everything from finding postings to documents and applying. Where should we start?' }),
-  chipPrefix: localized({ ko: '이', en: '' }),
-  chipSuffix: localized({ ko: '로 무엇을 할까요?', en: ': what should I do with it?' }),
+  chip: localized<(noun: string) => string>({ ko: (noun) => `이 ${noun}로 무엇을 할까요?`, en: (noun) => `What should I do with this ${noun.toLowerCase()}?` }),
   working: localized({ ko: '작업 중에도 말할 수 있어요', en: 'You can talk while I work' }),
 } as const
 
-export const CHIP_NOUN = { document: localized({ ko: '서류', en: 'Documents' }), posting: localized({ ko: '공고', en: 'Posting' }), link: localized({ ko: '링크', en: 'Links' }), file: localized({ ko: '서류', en: 'Documents' }) } as const
+export const CHIP_NOUN = { document: localized({ ko: '서류', en: 'Document' }), posting: localized({ ko: '공고', en: 'Posting' }), link: localized({ ko: '링크', en: 'Link' }), file: localized({ ko: '서류', en: 'Document' }) } as const
 
 const TRASH = { systemImage: 'trash', icon: 'delete', destructive: true } as const
 
@@ -503,7 +504,7 @@ export const HEADER_MENU_COPY = {
     cancel: localized({ ko: '취소', en: 'Cancel' }),
     confirm: localized({ ko: '삭제', en: 'Delete' }),
   },
-  deleteTitleSuffix: localized({ ko: '을 삭제할까요?', en: '?' }),
+  deleteTitle: localized<(bot: string) => string>({ ko: (bot) => `${bot}을 삭제할까요?`, en: (bot) => `Delete ${bot}?` }),
 } as const
 
 export const PLAN_REQUIRED_COPY = { open: localized({ ko: '플랜을 올리면 쓸 수 있어요.', en: 'Upgrade your plan to use this.' }), bare: localized({ ko: '지금 플랜에서는 쓸 수 없어요.', en: 'Not available on your current plan.' }) } as const
@@ -518,7 +519,7 @@ export const CONSENT_ASK_KIND = 'push'
 
 export const HEADER_PILL = { max: 210, maxXl: 220, mascot: 32, padLeft: 6, padRight: 14 } as const
 
-export const HEADER_PILL_COPY = { more: localized({ ko: '더 보기', en: 'More' }), botHome: localized({ ko: 'Bot 홈', en: 'Bot home' }), profileSuffix: localized({ ko: '프로필 보기', en: 'View profile' }) } as const
+export const HEADER_PILL_COPY = { more: localized({ ko: '더 보기', en: 'More' }), botHome: localized({ ko: 'Bot 홈', en: 'Bot home' }), profile: localized<(bot: string) => string>({ ko: (bot) => `${bot} 프로필 보기`, en: (bot) => `View ${bot} profile` }) } as const
 
 export const HEADER_PILL_ICONS = { botHome: 'line.3.horizontal', back: 'chevron.left' } as const
 
@@ -551,8 +552,7 @@ export const STATUS_COPY = {
   stopDropped: localized({ ko: '중지했어요. 고치던 내용은 반영하지 않았어요.', en: 'Stopped. Edits in progress weren’t applied.' }),
   errorSentence: localized({ ko: '작업 중 문제가 생겼어요.', en: 'Something went wrong during the task.' }),
   errorRetry: localized({ ko: '다시 해 볼까요?', en: 'Want to try again?' }),
-  min: localized({ ko: '분', en: 'm' }),
-  sec: localized({ ko: '초', en: 's' }),
+  elapsed: localized<(minutes: number, seconds: number) => string>({ ko: (minutes, seconds) => (minutes ? `${minutes}분 ${seconds}초` : `${seconds}초`), en: (minutes, seconds) => (minutes ? `${minutes}m ${seconds}s` : `${seconds}s`) }),
   storedThinking: ['생각 중', '생각하는 중…'],
 } as const
 
@@ -569,11 +569,11 @@ export const APPLY_SUFFIX = '에 바로 지원하기'
 
 export const REVIEW_TITLE = localized({ ko: 'Push 프로필', en: 'Push profile' })
 
-export const COUNT_UNIT = { items: localized({ ko: '개', en: '' }), cases: localized({ ko: '건', en: '' }) } as const
+export const COUNT_UNIT = { items: localized<(count: number) => string>({ ko: (count) => `${count}개`, en: (count) => String(count) }), cases: localized<(count: number) => string>({ ko: (count) => `${count}건`, en: (count) => String(count) }) } as const
 
 export const TONE_AS_IS = 'as_is'
 
-export const TONE_COPY = { suffix: localized({ ko: '말투', en: 'Tone' }), asIs: localized({ ko: '그대로', en: 'As is' }) } as const
+export const TONE_COPY = { label: localized<(tone: string) => string>({ ko: (tone) => `${tone} 말투`, en: (tone) => `${tone} tone` }), asIs: localized({ ko: '그대로', en: 'As is' }) } as const
 
 export const QS_DATA_COPY = {
   recent: localized({ ko: '최근 본 공고', en: 'Recently viewed' }),
@@ -602,35 +602,32 @@ export const COMPANY_QUICK_STARTS = ['fit', 'gap', 'boost', 'exp'] as const
 export const LOCAL_DRAFT = 'local'
 
 export const QS_PROMPT = {
-  linkTitle: localized({ ko: ' 공고 맞춤', en: ' posting match' }),
-  linkMid: localized({ ko: ' 공고에 맞춰 ', en: ': tailor my ' }),
-  linkTail: localized({ ko: ' 고쳐 주세요', en: ' to this posting' }),
+  linkTitle: localized<(host: string) => string>({ ko: (host) => `${host} 공고 맞춤`, en: (host) => `${host} posting match` }),
+  link: localized<(url: string, doc?: string) => string>({ ko: (url, doc) => `${url} 공고에 맞춰 ${withObjectParticle(doc)} 고쳐 주세요`, en: (url, doc) => `Tailor my ${doc ?? 'document'} to the posting at ${url}` }),
   matchTitle: localized({ ko: '나에게 맞는 공고', en: 'Postings for me' }),
-  matchTail: localized({ ko: ' 조건으로 공고를 찾아 주세요', en: ': find postings with these filters' }),
-  matchOption: localized({ ko: '. 적합도 7점 이상인 공고만 보여 주세요', en: '. Only show postings with a fit of 7 or higher' }),
-  gapTitle: localized({ ko: ' 부족한 점', en: ' gaps' }),
-  gapTail: localized({ ko: ' 공고 요건에 비해 내 프로필에서 부족한 점을 알려 주세요', en: ': tell me what my profile is missing for this posting' }),
-  fitTitle: localized({ ko: ' 적합도', en: ' fit' }),
-  fitTail: localized({ ko: ' 공고와 내 프로필을 비교해서 적합도와 부족한 점을 알려 주세요', en: ': compare this posting with my profile and tell me my fit and gaps' }),
-  boostTitle: localized({ ko: ' 점수 올리기', en: ' score boost' }),
-  boostMid: localized({ ko: ' 공고에 맞춰 ', en: ': tailor my ' }),
-  boostTail: localized({ ko: ' 점수를 올려 주세요', en: ': raise the score of my document' }),
+  match: localized<(filters: string, fitOnly: boolean) => string>({
+    ko: (filters, fitOnly) => `${filters} 조건으로 공고를 찾아 주세요${fitOnly ? '. 적합도 7점 이상인 공고만 보여 주세요' : ''}`,
+    en: (filters, fitOnly) => `Find postings matching ${filters}${fitOnly ? '. Only show postings with a fit of 7 or higher' : ''}`,
+  }),
+  gapTitle: localized<(company: string | undefined) => string>({ ko: (company) => `${company} 부족한 점`, en: (company) => `${company} gaps` }),
+  gap: localized<(company: string | undefined, title: string | undefined) => string>({ ko: (company, title) => `${company} ${title} 공고 요건에 비해 내 프로필에서 부족한 점을 알려 주세요`, en: (company, title) => `Tell me what my profile is missing for the ${company} ${title} posting` }),
+  fitTitle: localized<(company: string | undefined) => string>({ ko: (company) => `${company} 적합도`, en: (company) => `${company} fit` }),
+  fit: localized<(company: string | undefined, title: string | undefined) => string>({ ko: (company, title) => `${company} ${title} 공고와 내 프로필을 비교해서 적합도와 부족한 점을 알려 주세요`, en: (company, title) => `Compare the ${company} ${title} posting with my profile and tell me my fit and gaps` }),
+  boostTitle: localized<(company: string | undefined) => string>({ ko: (company) => `${company} 점수 올리기`, en: (company) => `${company} score boost` }),
+  boost: localized<(company: string | undefined, title: string | undefined, doc: string) => string>({ ko: (company, title, doc) => `${company} ${title} 공고에 맞춰 ${doc} 점수를 올려 주세요`, en: (company, title, doc) => `Raise the score of my ${doc} for the ${company} ${title} posting` }),
   deadlineTitle: localized({ ko: '마감 임박 공고 정리', en: 'Sum up closing postings' }),
   deadlineAsk: localized({ ko: '북마크한 공고 중 일주일 안에 마감되는 공고와 준비할 일을 알려 주세요', en: 'Tell me which bookmarked postings close within a week and what to prepare' }),
   statusTitle: localized({ ko: '지원 현황 정리', en: 'Sum up applications' }),
-  statusTail: localized({ ko: ' 지원 현황을 정리하고 다음에 할 일을 알려 주세요', en: ': sum up these applications and tell me what to do next' }),
+  status: localized<(companies: string) => string>({ ko: (companies) => `${companies} 지원 현황을 정리하고 다음에 할 일을 알려 주세요`, en: (companies) => `Sum up my applications to ${companies} and tell me what to do next` }),
   hubTitle: localized({ ko: '허브 프로필 다듬기', en: 'Polish hub profile' }),
-  hubHead: localized({ ko: '허브 프로필의 ', en: 'Polish these parts of my hub profile: ' }),
-  hubTail: localized({ ko: ' 다듬어 주세요', en: '' }),
-  expTitle: localized({ ko: ' 프로젝트', en: ' project' }),
-  expTail: localized({ ko: '을 보여 줄 작은 프로젝트를 기획해 주세요', en: ': plan a small project that shows this' }),
-  replyTitle: localized({ ko: ' 님 제안 답장', en: ' offer reply' }),
-  replyMid: localized({ ko: ' 님의 제안 “', en: '’s offer “' }),
-  replyTail: localized({ ko: '”에 보낼 답장 초안을 써 주세요', en: '”: draft a reply' }),
-  coffeeTitle: localized({ ko: ' 님께 커피챗', en: ' coffee chat' }),
-  coffeeTail: localized({ ko: ' 님에게 보낼 커피챗 제안 글을 써 주세요', en: ': write a coffee chat request to them' }),
-  postOpen: '“',
-  postTail: localized({ ko: '” 커리어 글 초안을 써 주세요', en: '”: draft a career post' }),
+  hub: localized<(parts: string) => string>({ ko: (parts) => `허브 프로필의 ${withObjectParticle(parts)} 다듬어 주세요`, en: (parts) => `Polish these parts of my hub profile: ${parts}` }),
+  expTitle: localized<(topic: string) => string>({ ko: (topic) => `${topic} 프로젝트`, en: (topic) => `${topic} project` }),
+  exp: localized<(topic: string) => string>({ ko: (topic) => `${topic}을 보여 줄 작은 프로젝트를 기획해 주세요`, en: (topic) => `Plan a small project that shows ${topic}` }),
+  replyTitle: localized<(name: string | undefined) => string>({ ko: (name) => `${name} 님 제안 답장`, en: (name) => `Reply to ${name}’s offer` }),
+  reply: localized<(name: string | undefined, offer: string | undefined) => string>({ ko: (name, offer) => `${name} 님의 제안 “${offer}”에 보낼 답장 초안을 써 주세요`, en: (name, offer) => `Draft a reply to ${name}’s offer “${offer}”` }),
+  coffeeTitle: localized<(name: string | undefined) => string>({ ko: (name) => `${name} 님께 커피챗`, en: (name) => `Coffee chat with ${name}` }),
+  coffee: localized<(name: string | undefined) => string>({ ko: (name) => `${name} 님에게 보낼 커피챗 제안 글을 써 주세요`, en: (name) => `Write a coffee chat request to ${name}` }),
+  post: localized<(topic: string) => string>({ ko: (topic) => `“${topic}” 커리어 글 초안을 써 주세요`, en: (topic) => `Draft a career post about “${topic}”` }),
 } as const
 
 export const QUEUED_STATUS_TEXT = '대기 중'
@@ -639,9 +636,9 @@ export const QUEUE_STATUS_PREFIX = '순서를 기다리는 중'
 
 export const QUEUE_AHEAD_PATTERN = /앞에 작업 (\d+)개/
 
-export const QUEUE_AHEAD_COPY = { head: localized({ ko: ' · 앞에 작업 ', en: ' · Tasks ahead: ' }), tail: localized({ ko: '개', en: '' }) } as const
+export const QUEUE_AHEAD_COPY = localized<(status: string, ahead: number) => string>({ ko: (status, ahead) => `${status} · 앞에 작업 ${ahead}개`, en: (status, ahead) => `${status} · ${ahead} ahead` })
 
-export const OBJECT_PARTICLE = { eul: localized({ ko: '을', en: '' }), reul: localized({ ko: '를', en: '' }) } as const
+
 
 export const BOT_GREETS: Readonly<Record<BotKind, boolean>> = { push: false, company: true }
 
@@ -663,7 +660,7 @@ export const MARK_RADIUS = 4
 
 export const MENTION_LIST = { reserve: 56 + 8 + 97, minHeight: 160 } as const
 
-export const HANGUL = { last: /[가-힣]$/, base: 0xac00, jongCount: 28 } as const
+
 
 export const MINUTES_PER = { hour: 60, day: 60 * 24 } as const
 
