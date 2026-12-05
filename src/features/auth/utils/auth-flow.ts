@@ -2,12 +2,12 @@ import { ApiError } from '@push/api-client'
 import type { LoginProvider, OtpResendSlot, PhoneAuthFailure } from '../types'
 import {
   COOLDOWN_FALLBACK_SEC,
-  COUNTDOWN_SUFFIX,
+  COUNTDOWN_LABEL,
   COUNTRY_CODE,
   COUNTRY_PREFIX,
   FAILURE_BODY,
   KOREAN_MOBILE,
-  LOGIN_FAILED_SUFFIX,
+  LOGIN_FAILED,
   NATIONAL_DIGITS,
   NON_DIGIT,
   OAUTH_CODE_PARAM,
@@ -29,7 +29,7 @@ export const formatCountdown = (totalSeconds: number) => {
   return `${minutes}:${String(rest).padStart(OTP_TIMER.secondsWidth, '0')}`
 }
 
-export const countdownLabel = (totalSeconds: number) => `${formatCountdown(totalSeconds)}${COUNTDOWN_SUFFIX}`
+export const countdownLabel = (totalSeconds: number) => COUNTDOWN_LABEL(formatCountdown(totalSeconds))
 
 export const otpDigits = (value: string) => value.replace(NON_DIGIT, '').slice(0, OTP_LENGTH)
 
@@ -61,7 +61,7 @@ export const mapPhoneAuthError = (error: unknown): PhoneAuthFailure => {
 export const showAppleButton = (platform: string, available: boolean) => platform === 'ios' && available
 
 export const loginFailureCopy = (provider: LoginProvider) => ({
-  title: `${PROVIDER_LABEL[provider]}${LOGIN_FAILED_SUFFIX}`,
+  title: LOGIN_FAILED(PROVIDER_LABEL[provider]),
   body: FAILURE_BODY,
 })
 

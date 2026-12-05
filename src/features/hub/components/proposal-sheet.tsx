@@ -2,7 +2,7 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Avatar, SheetScroll, Text, TextField } from '@/shared/components'
 import { givenName } from '@/shared/utils'
-import { PROPOSAL_AVATAR, PROPOSAL_MAX, PROPOSAL_MESSAGE, PROPOSAL_PLACEHOLDER, PROPOSAL_TITLE, PROPOSAL_TO_SUFFIX, PROPOSAL_SHEET_LAYOUT } from '../constants'
+import { PROPOSAL_AVATAR, PROPOSAL_MAX, PROPOSAL_MESSAGE, PROPOSAL_PLACEHOLDER, PROPOSAL_TITLE, PROPOSAL_TO, PROPOSAL_SHEET_LAYOUT } from '../constants'
 import type { ProposalSheetProps } from '../types'
 
 const ProposalSheet = ({ name, subtitle, message, error, maxHeight, onScrollLayout, onMessage, onError }: ProposalSheetProps) => (
@@ -15,8 +15,7 @@ const ProposalSheet = ({ name, subtitle, message, error, maxHeight, onScrollLayo
         <Avatar initial={givenName(name)} size={PROPOSAL_AVATAR} />
         <View style={styles.flex}>
           <Text v="b1" weight="700">
-            {name}
-            {PROPOSAL_TO_SUFFIX}
+            {PROPOSAL_TO(name)}
           </Text>
           <Text v="c1" color="t3">
             {subtitle}

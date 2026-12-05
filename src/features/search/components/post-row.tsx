@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import { postInfo } from '@/features/social'
 import { Highlight, Icon, Text } from '@/shared/components'
 import { postPath } from '@/shared/navigation/routes'
-import { COMMENT_PREFIX, POST_ROW_LAYOUT } from '../constants'
+import { COMMENT_COUNT, POST_ROW_LAYOUT } from '../constants'
 import type { PostRowProps } from '../types'
 
 const PostRow = ({ p, q, onOpen }: PostRowProps) => {
@@ -26,8 +26,7 @@ const PostRow = ({ p, q, onOpen }: PostRowProps) => {
       <View style={styles.meta}>
         <Icon name="chat" size={POST_ROW_LAYOUT.chatIconSize} color="t3" />
         <Text v="c1" color="t3">
-          {COMMENT_PREFIX}
-          {p.commentCount}
+          {COMMENT_COUNT(p.commentCount)}
         </Text>
       </View>
     </Pressable>

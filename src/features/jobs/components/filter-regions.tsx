@@ -1,6 +1,6 @@
 import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
-import { REGION_LIST_HEIGHT, REGION_ROW, SIDOS } from '../constants'
+import { REGION_LIST_HEIGHT, REGION_ROW, SIDO_LABEL, SIDOS } from '../constants'
 import { useRegionRows } from '../hooks'
 import type { FilterRegionsProps } from '../types'
 import { formatCount } from '../utils/filters'
@@ -12,7 +12,7 @@ const FilterRegions = ({ draft, onToggle, maxHeight = REGION_LIST_HEIGHT, onLayo
     <View style={styles.row(Math.min(REGION_LIST_HEIGHT, maxHeight))} onLayout={onLayout}>
       <ScrollView style={styles.sidos} contentContainerStyle={styles.sidoList} nestedScrollEnabled>
         {SIDOS.map((s) => (
-          <FilterRow key={s} label={s} on={s === sido} count="" onPress={() => setSido(s)} />
+          <FilterRow key={s} label={SIDO_LABEL(s)} on={s === sido} count="" onPress={() => setSido(s)} />
         ))}
       </ScrollView>
       <ScrollView style={styles.flex} contentContainerStyle={styles.list} nestedScrollEnabled>

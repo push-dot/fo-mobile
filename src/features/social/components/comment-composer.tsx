@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import { Composer } from '@/features/chat'
 import { composerPadding, Icon, Text } from '@/shared/components'
 import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height'
-import { CANCEL_REPLY, COMMENT_LABEL, COMMENT_PLACEHOLDER, MAX_COMMENT, REPLY_PLACEHOLDER, REPLYING_SUFFIX, COMMENT_COMPOSER_LAYOUT } from '../constants'
+import { CANCEL_REPLY, COMMENT_LABEL, COMMENT_PLACEHOLDER, MAX_COMMENT, REPLY_PLACEHOLDER, REPLYING_TO, COMMENT_COMPOSER_LAYOUT } from '../constants'
 import { useCommentComposer } from '../hooks'
 import type { CommentComposerProps } from '../types'
 
@@ -17,8 +17,7 @@ const CommentComposer = ({ postId, replyTo, onClearReply, inputRef }: CommentCom
       {replyTo ? (
         <View style={styles.reply}>
           <Text v="c1" color="t3" style={styles.replyText}>
-            {replyTo.name}
-            {REPLYING_SUFFIX}
+            {REPLYING_TO(replyTo.name)}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={CANCEL_REPLY} onPress={onClearReply} hitSlop={COMMENT_COMPOSER_LAYOUT.pressableHitSlop}>
             <Icon name="x" size={COMMENT_COMPOSER_LAYOUT.xIconSize} color="t3" />

@@ -5,7 +5,7 @@ import { TEST_COPY } from '../__tests__/constants'
 
 describe('TABS', () => {
   it('counts people in the person unit and the rest in the item unit', () => {
-    expect(TABS.map((t) => t.unit)).toEqual(TEST_COPY.tabUnits)
+    expect(TABS.map((t) => t.amount(''))).toEqual(TEST_COPY.tabUnits)
   })
 })
 

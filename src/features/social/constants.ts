@@ -1,11 +1,12 @@
-export { POST_CATEGORIES } from '@push/api-client'
+import { localized, plural } from '@/shared/i18n'
+export { POST_CATEGORIES } from '@/shared/i18n'
 
 export const MAX_COMMENT = 1000
 export const TITLE_MAX = 100
 export const BODY_MAX = 5000
-export const TITLE_LABEL = '제목'
-export const TITLE_HINT = '1–100자'
-export const BODY_LABEL = '본문'
+export const TITLE_LABEL = localized({ ko: '제목', en: 'Title' })
+export const TITLE_HINT = localized({ ko: '1–100자', en: '1–100 characters' })
+export const BODY_LABEL = localized({ ko: '본문', en: 'Body' })
 export const MAX_IMAGES = 4
 export const FEED_SKELETON_CARDS = 3
 export const MAX_BYTES = 10 * 1024 * 1024
@@ -19,16 +20,16 @@ export const POST_IMAGE_OPTIONS = {
   quality: 0.85,
 }
 export const SAVE_COPY = {
-  save: '저장',
-  unsave: '저장 해제',
-  saved: '저장했어요',
-  unsaved: '저장을 해제했어요',
-  view: '보기',
-  undo: '되돌리기',
-  failed: '잠시 후 다시 시도해 주세요',
+  save: localized({ ko: '저장', en: 'Save' }),
+  unsave: localized({ ko: '저장 해제', en: 'Unsave' }),
+  saved: localized({ ko: '저장했어요', en: 'Saved' }),
+  unsaved: localized({ ko: '저장을 해제했어요', en: 'Unsaved' }),
+  view: localized({ ko: '보기', en: 'View' }),
+  undo: localized({ ko: '되돌리기', en: 'Undo' }),
+  failed: localized({ ko: '잠시 후 다시 시도해 주세요', en: 'Please try again in a moment' }),
 } as const
 export const SAVE_SYMBOL = { on: 'bookmark.fill', off: 'bookmark' } as const
-export const COMPANY_BADGE = '기업'
+export const COMPANY_BADGE = localized({ ko: '기업', en: 'Company' })
 
 
 export const POST_ROUTE = '/posts/[id]'
@@ -36,41 +37,42 @@ export const COMPOSE_ROUTE = '/(app)/(stack)/compose'
 export const SAVED_BOX = 'saved'
 export const POSTS_TAB = 'posts'
 
-export const SOCIAL_TITLE = '소셜'
-export const SEARCH_LABEL = '검색'
-export const WRITE_LABEL = '글쓰기'
-export const RETRY_LABEL = '다시 시도'
-export const FEED_FAILED = '글을 불러오지 못했어요'
-export const FEED_EMPTY = '아직 올라온 글이 없어요'
-export const COMMENT_PREFIX = '댓글 '
-export const VIEWS_PREFIX = ' · 조회 '
+export const SOCIAL_TITLE = localized({ ko: '소셜', en: 'Social' })
+export const SEARCH_LABEL = localized({ ko: '검색', en: 'Search' })
+export const WRITE_LABEL = localized({ ko: '글쓰기', en: 'Write' })
+export const RETRY_LABEL = localized({ ko: '다시 시도', en: 'Try again' })
+export const FEED_FAILED = localized({ ko: '글을 불러오지 못했어요', en: 'Couldn’t load posts' })
+export const FEED_EMPTY = localized({ ko: '아직 올라온 글이 없어요', en: 'No posts yet' })
+export const COMMENT_COUNT = localized<(count: number) => string>({ ko: (count) => `댓글 ${count}`, en: (count) => `${count} ${plural(count, 'comment')}` })
+export const VIEWS_COUNT = localized<(count: number) => string>({ ko: (count) => `조회 ${count}`, en: (count) => `${count} ${plural(count, 'view')}` })
 export const JOINER = ' · '
-export const REPLY_LABEL = '답글 달기'
-export const COMMENT_LABEL = '댓글'
-export const COMMENT_PLACEHOLDER = '댓글을 남겨 주세요'
-export const REPLY_PLACEHOLDER = '답글을 남겨 주세요'
-export const REPLYING_SUFFIX = '님에게 답글 남기는 중'
-export const CANCEL_REPLY = '답글 취소'
-export const COMMENT_FAILED = { title: '댓글을 남기지 못했어요', body: '잠시 후 다시 시도해 주세요.' } as const
-export const POST_FAILED = { title: '글을 올리지 못했어요', body: '잠시 후 다시 시도해 주세요.' } as const
-export const IMAGE_REJECTED = { title: '올릴 수 없는 사진이 있어요', body: 'JPG, PNG, WEBP, HEIC 사진만 장당 10MB까지 올릴 수 있어요.' } as const
-export const POST_NOT_FOUND = '게시물을 찾을 수 없어요'
-export const MORE_LABEL = '더 보기'
-export const SHARE_LABEL = '공유하기'
-export const COPY_LINK_LABEL = '링크 복사'
-export const LINK_COPIED = '링크를 복사했어요'
-export const COMPOSE_TITLE = '새 글'
-export const PUBLISH_LABEL = '게시'
-export const CLOSE_LABEL = '닫기'
-export const CATEGORY_LABEL = '카테고리'
-export const CATEGORY_PREFIX = '카테고리, '
-export const CATEGORY_NONE = '고르지 않음'
-export const CATEGORY_PICK = '골라 주세요'
-export const TITLE_PLACEHOLDER = '제목을 입력해 주세요'
-export const BODY_PLACEHOLDER = '나누고 싶은 이야기를 적어 주세요'
-export const PHOTO_PREFIX = '사진 '
-export const PHOTO_REMOVE_SUFFIX = ' 빼기'
-export const PHOTO_ADD_PREFIX = '사진 추가, '
+export const REPLY_LABEL = localized({ ko: '답글 달기', en: 'Reply' })
+export const COMMENT_LABEL = localized({ ko: '댓글', en: 'Comments' })
+export const COMMENT_PLACEHOLDER = localized({ ko: '댓글을 남겨 주세요', en: 'Leave a comment' })
+export const REPLY_PLACEHOLDER = localized({ ko: '답글을 남겨 주세요', en: 'Leave a reply' })
+export const REPLYING_TO = localized<(name: string) => string>({ ko: (name) => `${name}님에게 답글 남기는 중`, en: (name) => `Replying to ${name}` })
+export const CANCEL_REPLY = localized({ ko: '답글 취소', en: 'Cancel reply' })
+export const COMMENT_FAILED = { title: localized({ ko: '댓글을 남기지 못했어요', en: 'Couldn’t post the comment' }), body: localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' }) } as const
+export const POST_FAILED = { title: localized({ ko: '글을 올리지 못했어요', en: 'Couldn’t publish the post' }), body: localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' }) } as const
+export const IMAGE_REJECTED = { title: localized({ ko: '올릴 수 없는 사진이 있어요', en: 'Some photos can’t be uploaded' }), body: localized({ ko: 'JPG, PNG, WEBP, HEIC 사진만 장당 10MB까지 올릴 수 있어요.', en: 'Only JPG, PNG, WEBP, and HEIC photos up to 10MB each can be uploaded.' }) } as const
+export const POST_NOT_FOUND = localized({ ko: '게시물을 찾을 수 없어요', en: 'Post not found' })
+export const MORE_LABEL = localized({ ko: '더 보기', en: 'More' })
+export const SHARE_LABEL = localized({ ko: '공유하기', en: 'Share' })
+export const COPY_LINK_LABEL = localized({ ko: '링크 복사', en: 'Copy link' })
+export const LINK_COPIED = localized({ ko: '링크를 복사했어요', en: 'Link copied' })
+export const COMPOSE_TITLE = localized({ ko: '새 글', en: 'New post' })
+export const PUBLISH_LABEL = localized({ ko: '게시', en: 'Post' })
+export const CLOSE_LABEL = localized({ ko: '닫기', en: 'Close' })
+export const CATEGORY_LABEL = localized({ ko: '카테고리', en: 'Category' })
+export const CATEGORY_A11Y = localized<(category: string) => string>({ ko: (category) => `카테고리, ${category}`, en: (category) => `Category, ${category}` })
+export const CATEGORY_NONE = localized({ ko: '고르지 않음', en: 'None' })
+export const CATEGORY_PICK = localized({ ko: '골라 주세요', en: 'Choose one' })
+export const TITLE_PLACEHOLDER = localized({ ko: '제목을 입력해 주세요', en: 'Enter a title' })
+export const BODY_PLACEHOLDER = localized({ ko: '나누고 싶은 이야기를 적어 주세요', en: 'Write what you’d like to share' })
+export const PHOTO_LABEL = localized<(index: number) => string>({ ko: (index) => `사진 ${index}`, en: (index) => `Photo ${index}` })
+export const PHOTO_REMOVE = localized<(index: number) => string>({ ko: (index) => `사진 ${index} 빼기`, en: (index) => `Remove photo ${index}` })
+
+export const PHOTO_ADD = localized<(count: number, max: number) => string>({ ko: (count, max) => `사진 추가, ${count}/${max}`, en: (count, max) => `Add photo, ${count}/${max}` })
 
 export const PARAGRAPH_BREAK = /\n{2,}/
 export const FEED_ITEM_SIZE = 220
@@ -121,3 +123,5 @@ export const POST_LIST_SKELETON_LAYOUT = {
 export const ACTION_ICON = { bookmark: 'bookmark' } as const
 
 export const ACTION_SYMBOL = { link: 'link' } as const
+
+export const IMAGE_LABEL = localized({ ko: '첨부 사진', en: 'Attached photo' })

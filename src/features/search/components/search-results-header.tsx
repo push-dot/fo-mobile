@@ -23,8 +23,7 @@ const SearchResultsHeader = ({ q, chips, tab, onTab, loading, shown, total, more
       ) : shown ? (
         <View style={styles.summary}>
           <Text v="c1" weight="600" color="t3" numberOfLines={1} style={styles.flex}>
-            ‘{q}’ {active.label} {summaryCount(formatCount(total), more)}
-            {active.unit}
+            ‘{q}’ {active.label} {active.amount(summaryCount(formatCount(total), more))}
           </Text>
           {tab === 'postings' ? <SearchSortMenu sort={sort} onSort={onSort} /> : null}
         </View>

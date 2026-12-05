@@ -139,4 +139,3 @@ export type LabeledOption<K extends string = string> = { key: K; label: string }
 
 export type SectionCopy = { title: string; description: string }
 
-export type CountTemplate = { head: string; tail: string }

@@ -1,6 +1,6 @@
-import { MY_TEXT as T } from '../constants'
+import { formatYearMonth } from '@/shared/utils'
 
 export const ymLabel = (ym: string) => {
   const [y, m] = ym.split('-')
-  return `${y}${T.year} ${Number(m)}${T.month}`
+  return formatYearMonth(Number(y), Number(m))
 }

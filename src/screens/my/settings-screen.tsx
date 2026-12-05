@@ -38,6 +38,7 @@ import { SettingsGroup, SettingsRow, StatusNote, Switch } from '@/shared/compone
 import { useDeleteAccount, useSignOut } from '@/features/auth'
 import { openUrl } from '@/shared/infrastructure'
 import { useThemePreference } from '@/theme'
+import { LOCALE } from '@/shared/i18n'
 import { usePersonalPurchase } from '@/features/billing'
 import { consentTurnedOff, useGrantConsent } from '@/features/chat'
 import { MARKETING_COPY, useMarketingConsent, useReferenceToggle } from '@/features/consent'
@@ -75,7 +76,7 @@ const SettingsScreen = () => {
       </SettingsGroup>
 
       <SettingsGroup title={SETTINGS_GROUPS.general} note={SETTINGS_GROUPS.generalNote}>
-        <SettingsRow label={LANGS.find((l) => l.key === s.locale)?.label ?? ''} picker onPress={pick('locale')} />
+        <SettingsRow label={LANGS.find((l) => l.key === LOCALE)?.label ?? ''} picker onPress={pick('locale')} />
         <SettingsRow label={themeRowLabel(THEME_CHOICES.find((t) => t.key === theme)?.label ?? '')} picker onPress={pick('theme')} />
       </SettingsGroup>
 

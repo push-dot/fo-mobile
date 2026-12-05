@@ -1,11 +1,11 @@
-import { EMPLOYMENT_TYPES } from '@push/api-client'
+import { EMPLOYMENT_TYPES } from '@/shared/i18n'
 import { fileSize } from '@push/shared'
 import type { BotId, BotRef } from '@/features/bots'
-import { formatTime, isXlBoardText } from '@/shared/utils'
+import { formatMonthDay, formatTime, isXlBoardText } from '@/shared/utils'
 import { docPath, postingPath, pushDocPath } from '@/shared/navigation/routes'
 import { DELETE_COPY, FACT_LABEL, LINK_LABEL, MATERIAL_KINDS, MATERIALS_MODAL_ROUTE, NOUN, ROW_COPY, SEARCH_EMPTY_COPY, WEB_URL } from '../constants'
 import type { Fact, ListRow, ListSize, ListView, MadeBy, Material, MaterialFactFns, MaterialKind, MaterialOf, MaterialRouteFns, MaterialsQueryState, MaterialTab, MaterialTarget, NavState, SendContext } from '../types'
-import { daysBetween, hasBatchim, hostOf, materialTitle, monthDay } from './material-row'
+import { daysBetween, hasBatchim, hostOf, materialTitle } from './material-row'
 
 const C = ROW_COPY
 const F = FACT_LABEL
@@ -32,7 +32,7 @@ export const listView = (list: MaterialsQueryState, tab: MaterialTab, q: string)
 export const searchEmptyTitle = (q: string) => {
   const word = q.trim()
   const S = SEARCH_EMPTY_COPY
-  return `${S.open}${word}${S.close}${hasBatchim(word) ? S.and : S.andVowel}${S.tail}`
+  return S(word, hasBatchim(word))
 }
 
 export const sendContextOf = (forBot: string | undefined): SendContext => (forBot ? { from: 'bot', botId: forBot as BotId } : { from: 'home' })
@@ -44,23 +44,23 @@ const madeByFact = (madeBy: MadeBy): string | null => (madeBy.by === 'user' ? C.
 const deadlineFact = (m: MaterialOf<'posting'>, now: Date): string => {
   if (m.deadline === null) return C.alwaysOpen
   const left = daysBetween(now, m.deadline)
-  return m.closed || left < 0 ? `${monthDay(m.deadline)}${C.closed}` : `${monthDay(m.deadline)} ${C.dDay}${left}${C.closeParen}`
+  return m.closed || left < 0 ? C.closedOn(formatMonthDay(m.deadline)) : `${formatMonthDay(m.deadline)} ${C.dDay}${left}${C.closeParen}`
 }
 
 const careerOf = (min: number | null, max: number | null): string | null => {
   if (min === null && max === null) return null
   if (!min && !max) return C.newcomer
-  return max ? `${min ?? 0}–${max}${C.years}` : `${min}${C.yearsOrMore}`
+  return max ? C.years(`${min ?? 0}–${max}`) : C.yearsOrMore(min ?? 0)
 }
 
 const facts = (rows: [string, string | null][]): Fact[] => rows.flatMap(([label, value]) => (value ? [{ label, value }] : []))
 
-const edited = (d: Date) => `${monthDay(d)} ${formatTime(d)}`
+const edited = (d: Date) => `${formatMonthDay(d)} ${formatTime(d)}`
 
 const FACTS: MaterialFactFns = {
   file: (m, usedBy) =>
     facts([
-      [F.kind, [m.pages === null ? null : `${m.pages}${C.pages}`, fileSize(m.bytes)].filter(Boolean).join(C.joiner)],
+      [F.kind, [m.pages === null ? null : C.pages(m.pages), fileSize(m.bytes)].filter(Boolean).join(C.joiner)],
       [F.madeAt, madeByFact(m.madeBy)],
       [F.edited, edited(m.updatedAt)],
       [F.usedIn, usedBy.map(botName).join(', ')],
@@ -77,13 +77,13 @@ const FACTS: MaterialFactFns = {
       [F.deadline, deadlineFact(m, now)],
       [F.career, [careerOf(m.careerMin, m.careerMax), EMPLOYMENT_TYPES.find((t) => t.key === m.employmentType)?.label ?? null].filter(Boolean).join(C.joiner)],
       [F.location, m.location],
-      [F.bookmark, monthDay(m.bookmarkedAt)],
+      [F.bookmark, formatMonthDay(m.bookmarkedAt)],
     ]),
   link: (m) =>
     facts([
       [F.address, hostOf(m.url)],
       [F.kind, LINK_LABEL[m.linkKind]],
-      [F.added, monthDay(m.addedAt)],
+      [F.added, formatMonthDay(m.addedAt)],
     ]),
 }
 
@@ -96,10 +96,10 @@ export const deleteCopy = (m: Material) => {
   const noun = NOUN[m.kind]
   const D = DELETE_COPY
   return {
-    title: `${D.open}${title}${D.close}${hasBatchim(title) ? D.object : D.objectVowel}${D.ask}`,
+    title: D.title(title, hasBatchim(title)),
     body: D.body,
-    done: `${noun}${D.done}`,
-    failed: `${noun}${D.failed}`,
+    done: D.done(noun),
+    failed: D.failed(noun),
   }
 }
 

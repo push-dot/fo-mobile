@@ -10,6 +10,7 @@ import { DOCS_TAB_COPY, DOC_RETRY_HEIGHT, DOC_ROW_HIT, INGEST_TEXT, RETRY_LABEL,
 import { useFileMenu } from '../hooks'
 import type { DocRowProps } from '../types'
 import Row from './row'
+import { LOCALE } from '@/shared/i18n'
 
 const DocRow = ({ doc, live }: DocRowProps) => {
   const { reading, failed } = useIngestState(doc.jobId, live, doc.status)
@@ -25,7 +26,7 @@ const DocRow = ({ doc, live }: DocRowProps) => {
         <View style={styles.meta}>
           <Text v="c1" color="t3">
             {fileSize(doc.size)}
-            {doc.createdAt ? ` · ${monthDay(doc.createdAt)}` : ''}
+            {doc.createdAt ? ` · ${monthDay(doc.createdAt, LOCALE)}` : ''}
             {reading || failed ? ' · ' : ''}
           </Text>
           {reading && !failed ? (

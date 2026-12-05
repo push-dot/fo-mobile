@@ -1,0 +1,10 @@
+appId: app.push.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Google로 시작하기"
+- assertVisible: "GitHub로 시작하기"
+- assertVisible: "휴대폰 번호로 시작하기"
+- tapOn: "휴대폰 번호로 시작하기"
+- assertVisible: "휴대폰 번호를 입력해 주세요"
+- assertVisible: "인증번호 받기"

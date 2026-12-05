@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import { POPULAR_TITLE, RANK_SUFFIX, SEARCH_POPULAR_LAYOUT } from '../constants'
+import { POPULAR_TITLE, RANK_LABEL, SEARCH_POPULAR_LAYOUT } from '../constants'
 import type { SearchPopularProps } from '../types'
 
 const SearchPopular = ({ terms, onPick }: SearchPopularProps) => (
@@ -13,7 +13,7 @@ const SearchPopular = ({ terms, onPick }: SearchPopularProps) => (
     ) : null}
     <View style={styles.grid}>
       {terms.map(({ term }, i) => (
-        <Pressable key={term} accessibilityRole="button" accessibilityLabel={`${i + 1}${RANK_SUFFIX}${term}`} onPress={() => onPick(term)} style={styles.item}>
+        <Pressable key={term} accessibilityRole="button" accessibilityLabel={RANK_LABEL(i + 1, term)} onPress={() => onPick(term)} style={styles.item}>
           <Text v="b1" weight="700" style={styles.rank}>
             {i + 1}
           </Text>

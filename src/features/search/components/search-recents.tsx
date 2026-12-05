@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Text } from '@/shared/components'
-import { RECENT_CLEAR, RECENT_TITLE, REMOVE_SUFFIX, SEARCH_RECENTS_LAYOUT } from '../constants'
+import { RECENT_CLEAR, RECENT_TITLE, REMOVE_LABEL, SEARCH_RECENTS_LAYOUT } from '../constants'
 import type { SearchRecentsProps } from '../types'
 
 const SearchRecents = ({ terms, onSearch, onRemove, onClear }: SearchRecentsProps) => (
@@ -24,7 +24,7 @@ const SearchRecents = ({ terms, onSearch, onRemove, onClear }: SearchRecentsProp
             {t}
           </Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${t}${REMOVE_SUFFIX}`} onPress={() => onRemove(t)} style={styles.remove}>
+        <Pressable accessibilityRole="button" accessibilityLabel={REMOVE_LABEL(t)} onPress={() => onRemove(t)} style={styles.remove}>
           <Icon name="x" size={SEARCH_RECENTS_LAYOUT.xIconSize} color="t4" />
         </Pressable>
       </View>

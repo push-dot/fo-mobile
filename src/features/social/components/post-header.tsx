@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Text } from '@/shared/components'
-import { AVATAR_SIZE, COMMENT_PREFIX, IMAGE_GRID, PARAGRAPH_BREAK, POST_HEADER_LAYOUT } from '../constants'
+import { AVATAR_SIZE, COMMENT_COUNT, IMAGE_GRID, PARAGRAPH_BREAK, POST_HEADER_LAYOUT } from '../constants'
 import AuthorRow from './author-row'
 import Band from './band'
 import ImageGrid from './image-grid'
@@ -21,8 +21,7 @@ const PostHeader = ({ post }: PostHeaderProps) => (
     <ImageGrid urls={post.imageUrls} row={IMAGE_GRID.detailRow} />
     <Band style={styles.band} />
     <Text v="h3">
-      {COMMENT_PREFIX}
-      {post.commentCount}
+      {COMMENT_COUNT(post.commentCount)}
     </Text>
   </View>
 )

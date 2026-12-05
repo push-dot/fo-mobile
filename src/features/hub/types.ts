@@ -59,4 +59,3 @@ export type LabeledOption<K extends string = string> = { key: K; label: string }
 
 export type ProfileViewer = { id: string | null; user: ViewerUser; verified: boolean }
 
-export type CountTemplate = { head: string; tail: string }

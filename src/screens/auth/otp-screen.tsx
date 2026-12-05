@@ -7,7 +7,7 @@ import {
   CONFIRM,
   FIELD_GAP,
   OTP_NOTICE,
-  OTP_SENT_SUFFIX,
+  OTP_SENT_PARTS,
   OTP_TITLE,
   OtpBoxes,
   OtpCells,
@@ -77,10 +77,11 @@ const OtpScreen = () => {
           {OTP_TITLE}
         </Text>
         <Text v="b2" color="t2" style={styles.subtitle}>
+          {OTP_SENT_PARTS[0]}
           <Text v="b2" weight="700" style={styles.tabular}>
             {otp.display}
           </Text>
-          {OTP_SENT_SUFFIX}
+          {OTP_SENT_PARTS[1]}
         </Text>
         <View style={styles.cells}>
           <OtpCells value={otp.code} error={otp.otpError === 'invalid'} onChange={otp.onCode} />

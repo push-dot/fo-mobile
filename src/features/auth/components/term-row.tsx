@@ -3,7 +3,7 @@ import { Icon, Text } from '@/shared/components'
 import TermCheckbox from './term-checkbox'
 import { StyleSheet } from 'react-native-unistyles'
 import { hitSlopTo } from '@/theme'
-import { TERM_CHECK, TERMS_DETAIL_SUFFIX } from '../constants'
+import { TERM_CHECK, TERMS_DETAIL_LABEL } from '../constants'
 import type { TermRowProps } from '../types'
 
 const TermRow = ({ label, badge, required, checked, onPress, onOpen }: TermRowProps) => (
@@ -26,7 +26,7 @@ const TermRow = ({ label, badge, required, checked, onPress, onOpen }: TermRowPr
     {onOpen ? (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label} ${TERMS_DETAIL_SUFFIX}`}
+        accessibilityLabel={TERMS_DETAIL_LABEL(label)}
         onPress={onOpen}
         hitSlop={hitSlopTo(TERM_CHECK.chevron, TERM_CHECK.chevron)}
         style={styles.chevron}

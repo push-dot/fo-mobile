@@ -10,7 +10,7 @@ export const toneMenu = (current: Tone | undefined, onPick: (tone: Tone) => void
 export const usagePercent = (credits: Account['credits'] | undefined) =>
   credits && credits.total > 0 ? Math.min(PERCENT_MAX, Math.max(0, Math.round((credits.used / credits.total) * PERCENT_MAX))) : null
 
-export const toneLabel = (tone?: ToneOption) => (tone && tone.key !== TONE_AS_IS ? `${tone.label} ${TONE_COPY.suffix}` : TONE_COPY.asIs)
+export const toneLabel = (tone?: ToneOption) => (tone && tone.key !== TONE_AS_IS ? TONE_COPY.label(tone.label) : TONE_COPY.asIs)
 
 export const currentRole = (profile?: RoleProfile) =>
   profile?.careers.find((c) => !c.endedOn)?.role ?? profile?.headline

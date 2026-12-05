@@ -3,5 +3,5 @@ import type { CareerName } from '../types'
 
 export const careerDeleteBody = (career: CareerName) => {
   const name = [career.company.trim(), career.role.trim()].filter(Boolean).join(' · ')
-  return `${name || CAREER_DELETE_FALLBACK}${T.careerDeleteBody}`
+  return T.careerDeleteBody(name || CAREER_DELETE_FALLBACK)
 }

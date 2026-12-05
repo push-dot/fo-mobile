@@ -8,10 +8,11 @@ import { PUSH_CARD_RADIUS, PUSH_CARD_WIDTH, PUSH_CARD_LAYOUT } from '../constant
 import type { PushCardProps } from '../types'
 import { pushCardLabel, pushCardLines } from '../utils'
 import FitRing from './fit-ring'
+import { LOCALE } from '@/shared/i18n'
 
 const PushCard = ({ doc, application }: PushCardProps) => {
   const lines = pushCardLines(doc, application)
-  const date = monthDay(doc.updatedAt)
+  const date = monthDay(doc.updatedAt, LOCALE)
   return (
     <Pressable
       accessibilityRole="button"

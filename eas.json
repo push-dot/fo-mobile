@@ -11,6 +11,7 @@
     "preview": {
       "extends": "base",
       "distribution": "internal",
+      "uploadSourceMaps": true,
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://push-be-staging.youngjoon568.workers.dev/api/v1"
       },
@@ -20,6 +21,7 @@
     },
     "production": {
       "extends": "base",
+      "uploadSourceMaps": true,
       "autoIncrement": true
     }
   },

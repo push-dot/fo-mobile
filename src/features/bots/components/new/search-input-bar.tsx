@@ -26,6 +26,7 @@ const SearchInputBar = ({ value, waiting, xl, onChange, onClose }: SearchInputBa
           accessibilityLabel={waiting ? LINK_CHECKING_LABEL : SEARCH_PLACEHOLDER}
           autoCapitalize="none"
           autoCorrect={false}
+          accessibilityRole="search"
           returnKeyType="search"
           allowFontScaling={!xl}
           style={[styles.input(xl ? NEW_FIELD_XL_FONT : null), fontFor('400')]}

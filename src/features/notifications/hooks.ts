@@ -14,6 +14,7 @@ import {
 } from '@/shared/infrastructure'
 import type { AppNotification } from '@push/api-client'
 import { useNotifications, useReadNotifications, useRegisterPushDevice, useRemovePushDevice } from './api/hooks'
+import { NOTIFICATION_CHANNEL_NAME } from './constants'
 import { usePushOpenStore } from './stores'
 import type { PushDevicePorts, PushPermission, PushPlatform, TokenClaim } from './types'
 import { hasUnread, notificationHref, notificationHrefFromPush, notificationRows, permissionSnapshotOf, pushPermissionOf, showNotificationSettings } from './utils'
@@ -169,8 +170,8 @@ export const usePushRegistration = () => {
   const remove = useRemovePushDevice().mutateAsync
   const device = usePushDeviceController({
     permission: async () => pushPermissionOf(permissionSnapshotOf(await readNotificationPermission())),
-    request: async () => pushPermissionOf(permissionSnapshotOf(await requestNotificationPermission())),
-    token: readPushToken,
+    request: async () => pushPermissionOf(permissionSnapshotOf(await requestNotificationPermission(NOTIFICATION_CHANNEL_NAME))),
+    token: () => readPushToken(NOTIFICATION_CHANNEL_NAME),
     platform: pushPlatform,
     register: (token, platform) => register({ token, platform }),
     remove,

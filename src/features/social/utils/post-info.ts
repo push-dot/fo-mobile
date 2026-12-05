@@ -1,6 +1,6 @@
 import type { Post } from '@push/api-client'
 import { timeAgo } from '@/shared/utils'
-import { JOINER, VIEWS_PREFIX } from '../constants'
+import { JOINER, VIEWS_COUNT } from '../constants'
 import { categoryLabel } from './category-label'
 import { postAuthor } from './post-author'
 
@@ -11,5 +11,5 @@ export const postInfo = (post: Pick<Post, 'author' | 'category' | 'createdAt'>, 
 
 export const authorLine = (post: Pick<Post, 'category' | 'createdAt' | 'viewCount'>, showViews: boolean, now: Date) => {
   const line = `${categoryLabel(post.category)}${JOINER}${timeAgo(post.createdAt, now)}`
-  return showViews ? `${line}${VIEWS_PREFIX}${post.viewCount}` : line
+  return showViews ? `${line}${JOINER}${VIEWS_COUNT(post.viewCount)}` : line
 }

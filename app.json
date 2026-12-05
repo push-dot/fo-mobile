@@ -42,11 +42,11 @@
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/NotoSansKR-Regular.ttf",
-            "./assets/fonts/NotoSansKR-Medium.ttf",
-            "./assets/fonts/NotoSansKR-SemiBold.ttf",
-            "./assets/fonts/NotoSansKR-Bold.ttf",
-            "./assets/fonts/NotoSansKR-ExtraBold.ttf"
+            "./assets/fonts/NotoSansKR-Regular.otf",
+            "./assets/fonts/NotoSansKR-Medium.otf",
+            "./assets/fonts/NotoSansKR-SemiBold.otf",
+            "./assets/fonts/NotoSansKR-Bold.otf",
+            "./assets/fonts/NotoSansKR-ExtraBold.otf"
           ]
         }
       ],
@@ -71,7 +71,8 @@
         }
       ],
       "./modules/push-a2ui/app.plugin.js",
-      "./plugins/tab-icons.js"
+      "./plugins/tab-icons.js",
+      "expo-observe"
     ],
     "scheme": "push",
     "experiments": {

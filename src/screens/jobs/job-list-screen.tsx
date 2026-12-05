@@ -12,9 +12,8 @@ import {
   POSTINGS_COUNT,
   PostingGrid,
   SEARCH_LABEL,
-  SORT_PREFIX,
+  SORT_LABEL,
   chipText,
-  countLabel,
   formatCount,
   isEmpty,
   useJobList,
@@ -43,10 +42,10 @@ const JobListScreen = () => {
       ) : (
         <View style={styles.meta}>
           <Text v="c1" weight="600" color="t3">
-            {jobs.total === undefined ? BLANK_LINE : countLabel(POSTINGS_COUNT, formatCount(jobs.total))}
+            {jobs.total === undefined ? BLANK_LINE : POSTINGS_COUNT(formatCount(jobs.total))}
           </Text>
           <Menu
-            accessibilityLabel={`${SORT_PREFIX}${jobs.sortLabel}`}
+            accessibilityLabel={SORT_LABEL(jobs.sortLabel)}
             actions={POSTING_SORTS.map((s) => ({ key: s.key, label: s.label, selected: s.key === sort, onPress: () => setSort(s.key) }))}
           >
             <View style={styles.sort}>

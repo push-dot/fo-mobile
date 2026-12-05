@@ -18,6 +18,7 @@ const FindBar = ({ query, label, onQuery, onStep, onClose }: FindBarProps) => {
         autoFocus
         value={query}
         onChangeText={onQuery}
+        accessibilityRole="search"
         returnKeyType="search"
         accessibilityLabel={FIND_COPY.label}
         placeholder={FIND_COPY.label}

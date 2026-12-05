@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Menu, Text } from '@/shared/components'
-import { SEARCH_SORTS, SORT_PREFIX, SEARCH_SORT_MENU_LAYOUT } from '../constants'
+import { SEARCH_SORTS, SORT_LABEL, SEARCH_SORT_MENU_LAYOUT } from '../constants'
 import type { SearchSortMenuProps } from '../types'
 
 const SearchSortMenu = ({ sort, onSort }: SearchSortMenuProps) => {
@@ -16,7 +16,7 @@ const SearchSortMenu = ({ sort, onSort }: SearchSortMenuProps) => {
       </View>
     )
   return (
-    <Menu accessibilityLabel={`${SORT_PREFIX}${label}`} actions={SEARCH_SORTS.map((s) => ({ key: s.key, label: s.label, selected: s.key === sort, onPress: () => onSort(s.key) }))}>
+    <Menu accessibilityLabel={SORT_LABEL(label)} actions={SEARCH_SORTS.map((s) => ({ key: s.key, label: s.label, selected: s.key === sort, onPress: () => onSort(s.key) }))}>
       <View style={[styles.row, styles.trigger]}>
         <Text v="c1" weight="600" color="t2">
           {label}

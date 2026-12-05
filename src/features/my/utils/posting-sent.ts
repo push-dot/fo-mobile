@@ -1,3 +1,3 @@
 import { MY_TEXT as T } from '../constants'
 
-export const postingSentLine = (sender: string) => `${sender}${T.postingSent}`
+export const postingSentLine = (sender: string) => T.postingSent(sender)

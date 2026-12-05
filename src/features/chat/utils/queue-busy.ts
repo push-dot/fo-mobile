@@ -1,8 +1,8 @@
 import { BILLING_LOCKED_REASON, QUEUE_BUSY_COPY } from '../constants'
 
-export const queueBusyText = (sec: number) => `${QUEUE_BUSY_COPY.busyPrefix} ${sec}${QUEUE_BUSY_COPY.retrySuffix}`
+export const queueBusyText = (sec: number) => QUEUE_BUSY_COPY.busy(sec)
 
-export const billingLockedText = (sec: number) => `${QUEUE_BUSY_COPY.billingPrefix} ${sec}${QUEUE_BUSY_COPY.retrySuffix}`
+export const billingLockedText = (sec: number) => QUEUE_BUSY_COPY.billing(sec)
 
 export const queueBusyMessage = (retryAfterSec?: number, reason?: unknown) => {
   if (retryAfterSec && reason === BILLING_LOCKED_REASON) return billingLockedText(retryAfterSec)

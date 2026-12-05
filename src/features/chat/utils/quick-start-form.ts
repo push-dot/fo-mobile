@@ -27,7 +27,7 @@ export const actionLabelOf = (qs: Pick<QuickStart, 'action' | 'layout'>, task: n
     ? qs.action
     : 'tasks' in qs.action
       ? CALENDAR_TASKS[task]
-      : `${count}${qs.action.countSuffix}`
+      : qs.action.countLabel(count)
 
 export const isListLayout = (layout: string) => QS_LIST_LAYOUTS.includes(layout)
 
@@ -51,7 +51,7 @@ const ROW_A11Y: Record<string, (on: boolean) => RowA11y> = {
 
 export const itemRowA11y = (layout: string, on: boolean): RowA11y => (ROW_A11Y[layout] ?? ((v) => ({ role: 'radio', state: { selected: v } })))(on)
 
-export const weekCountText = (n: number) => `${QS_COPY.weekPrefix} ${n}${QS_COPY.weekUnit}`
+export const weekCountText = (n: number) => QS_COPY.weekCount(n)
 
 export const addedChips = (chips: string[], typed: string) => (typed.trim() ? [...chips, typed.trim()] : chips)
 

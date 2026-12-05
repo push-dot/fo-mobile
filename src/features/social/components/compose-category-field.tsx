@@ -1,14 +1,14 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Menu, Text } from '@/shared/components'
-import { CATEGORY_LABEL, CATEGORY_NONE, CATEGORY_PICK, CATEGORY_PREFIX, POST_CATEGORIES, COMPOSE_CATEGORY_FIELD_LAYOUT } from '../constants'
+import { CATEGORY_LABEL, CATEGORY_NONE, CATEGORY_PICK, CATEGORY_A11Y, POST_CATEGORIES, COMPOSE_CATEGORY_FIELD_LAYOUT } from '../constants'
 import { categoryLabel } from '../utils/category-label'
 import type { ComposeCategoryFieldProps } from '../types'
 
 const ComposeCategoryField = ({ category, onPick }: ComposeCategoryFieldProps) => (
   <Menu
     stretch
-    accessibilityLabel={`${CATEGORY_PREFIX}${category ? categoryLabel(category) : CATEGORY_NONE}`}
+    accessibilityLabel={CATEGORY_A11Y(category ? categoryLabel(category) : CATEGORY_NONE)}
     actions={POST_CATEGORIES.flatMap((x) => (x.key ? [{ key: x.key, label: x.label, selected: x.key === category, onPress: () => onPick(x.key!) }] : []))}
   >
     <View style={styles.category}>

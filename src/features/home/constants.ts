@@ -1,3 +1,4 @@
+import { localized } from '@/shared/i18n'
 import type { Posting } from '@push/api-client'
 import { glow } from '@/theme/tokens'
 import type { SectionKind } from '@/features/jobs'
@@ -8,24 +9,24 @@ export const HOME_SECTION_KINDS = ['latest', 'deadline', 'popular'] as const sat
 export const HYDRATED_QUERY_UPDATED_AT = 0
 
 export const HOME_POSTING_LIMIT = 10
-export const SECTION_ERROR_LINES = ['공고를 불러오지 못했어요.', '잠시 후 다시 열어 주세요.'] as const
-export const SECTION_RETRY_LABEL = '다시 시도'
-export const SECTION_SEE_ALL_LABEL = '전체보기'
+export const SECTION_ERROR_LINES = [localized({ ko: '공고를 불러오지 못했어요.', en: 'Couldn’t load postings.' }), localized({ ko: '잠시 후 다시 열어 주세요.', en: 'Please reopen in a moment.' })] as const
+export const SECTION_RETRY_LABEL = localized({ ko: '다시 시도', en: 'Try again' })
+export const SECTION_SEE_ALL_LABEL = localized({ ko: '전체보기', en: 'See all' })
 export const SECTION_SKELETON_CARDS = 2
 export const HOME_SKELETON_SECTIONS = 2
 export const SECTION_SKELETON_CARD_WIDTH = 200
 export const SECTION_CARD_ESTIMATE = 200
 
-export const HOME_SEARCH_LABEL = '검색'
-export const BOOKMARKS_TITLE = '북마크'
-export const MY_ACTIVITY_TITLE = '내 활동'
+export const HOME_SEARCH_LABEL = localized({ ko: '검색', en: 'Search' })
+export const BOOKMARKS_TITLE = localized({ ko: '북마크', en: 'Bookmarks' })
+export const MY_ACTIVITY_TITLE = localized({ ko: '내 활동', en: 'My activity' })
 
 export const BOOKMARKS_PATH = '/bookmarks'
 export const MY_ACTIVITY_PATH = '/my-activity'
 export const SECTION_PATH_PREFIX = '/section/'
 
 export const SHORTCUTS: HomeShortcut[] = [
-  { label: '채용공고', icon: 'brief', glow: glow.ac, opacity: 0.3, href: ROUTES.jobs },
+  { label: localized({ ko: '채용공고', en: 'Jobs' }), icon: 'brief', glow: glow.ac, opacity: 0.3, href: ROUTES.jobs },
   { label: BOOKMARKS_TITLE, icon: 'bookmark', glow: glow.orange, opacity: 0.28, href: BOOKMARKS_PATH },
   { label: MY_ACTIVITY_TITLE, icon: 'chart', glow: glow.green, opacity: 0.26, href: MY_ACTIVITY_PATH },
 ]

@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { Icon, Text, WordClampText } from '@/shared/components'
-import { AVATAR_SIZE, COMMENT_PREFIX, IMAGE_GRID, POST_CARD_LAYOUT } from '../constants'
+import { AVATAR_SIZE, COMMENT_COUNT, IMAGE_GRID, POST_CARD_LAYOUT } from '../constants'
 import { useOpenPost } from '../hooks'
 import AuthorRow from './author-row'
 import ImageGrid from './image-grid'
@@ -22,8 +22,7 @@ const PostCard = ({ post }: PostCardProps) => {
       <View style={styles.meta}>
         <Icon name="chat" size={POST_CARD_LAYOUT.chatIconSize} color="t3" />
         <Text v="c1" color="t3" weight="600">
-          {COMMENT_PREFIX}
-          {post.commentCount}
+          {COMMENT_COUNT(post.commentCount)}
         </Text>
       </View>
     </Pressable>

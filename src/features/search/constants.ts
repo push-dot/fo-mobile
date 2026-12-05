@@ -1,3 +1,4 @@
+import { localized, plural } from '@/shared/i18n'
 import type { SkeletonRowsShape } from '@/shared/components'
 import type { LabeledOption, SearchSort, SearchTabMeta } from './types'
 
@@ -6,34 +7,34 @@ export const TRENDING_STALE_MS = 5 * 60_000
 export const SEARCH_PAGE_LIMIT = 20
 export const SEARCH_DEBOUNCE_MS = 250
 export const RECENT_SEARCH_LIMIT = 10
-export const SEARCH_ERROR_LINES = ['검색하지 못했어요.', '잠시 후 다시 시도해 주세요.'] as const
-export const SEARCH_RETRY_LABEL = '다시 시도'
-export const SEARCH_EMPTY = '검색 결과가 없어요'
+export const SEARCH_ERROR_LINES = [localized({ ko: '검색하지 못했어요.', en: 'Couldn’t search.' }), localized({ ko: '잠시 후 다시 시도해 주세요.', en: 'Please try again in a moment.' })] as const
+export const SEARCH_RETRY_LABEL = localized({ ko: '다시 시도', en: 'Try again' })
+export const SEARCH_EMPTY = localized({ ko: '검색 결과가 없어요', en: 'No results' })
 
 export const DEFAULT_SEARCH_SORT: SearchSort = 'relevance'
-export const SEARCH_SORTS: LabeledOption<SearchSort>[] = [{ key: 'relevance', label: '관련도순' }]
+export const SEARCH_SORTS: LabeledOption<SearchSort>[] = [{ key: 'relevance', label: localized({ ko: '관련도순', en: 'Relevance' }) }]
 
 export const TABS: SearchTabMeta[] = [
-  { key: 'postings', label: '공고', unit: '개' },
-  { key: 'people', label: '사람', unit: '명' },
-  { key: 'posts', label: '게시글', unit: '개' },
+  { key: 'postings', label: localized({ ko: '공고', en: 'Posting' }), amount: localized<(count: string) => string>({ ko: (count) => `${count}개`, en: (count) => count }) },
+  { key: 'people', label: localized({ ko: '사람', en: 'People' }), amount: localized<(count: string) => string>({ ko: (count) => `${count}명`, en: (count) => count }) },
+  { key: 'posts', label: localized({ ko: '게시글', en: 'Posts' }), amount: localized<(count: string) => string>({ ko: (count) => `${count}개`, en: (count) => count }) },
 ]
 
 export const SEARCH_COUNTS_PATH = 'search/counts'
 
-export const SEARCH_PLACEHOLDER = '회사, 직무, 기술 검색'
-export const SEARCH_INPUT_LABEL = '검색어'
-export const CLEAR_QUERY_LABEL = '검색어 지우기'
-export const RECENT_TITLE = '최근 검색'
-export const RECENT_CLEAR = '모두 지우기'
-export const REMOVE_SUFFIX = ' 지우기'
-export const POPULAR_TITLE = '지금 많이 찾는 검색어'
-export const RANK_SUFFIX = '위 '
-export const SORT_PREFIX = '정렬, '
-export const COMMENT_PREFIX = '댓글 '
+export const SEARCH_PLACEHOLDER = localized({ ko: '회사, 직무, 기술 검색', en: 'Search companies, roles, skills' })
+export const SEARCH_INPUT_LABEL = localized({ ko: '검색어', en: 'Search term' })
+export const CLEAR_QUERY_LABEL = localized({ ko: '검색어 지우기', en: 'Clear search' })
+export const RECENT_TITLE = localized({ ko: '최근 검색', en: 'Recent searches' })
+export const RECENT_CLEAR = localized({ ko: '모두 지우기', en: 'Clear all' })
+export const REMOVE_LABEL = localized<(term: string) => string>({ ko: (term) => `${term} 지우기`, en: (term) => `Remove ${term}` })
+export const POPULAR_TITLE = localized({ ko: '지금 많이 찾는 검색어', en: 'Trending searches' })
+export const RANK_LABEL = localized<(rank: number, term: string) => string>({ ko: (rank, term) => `${rank}위 ${term}`, en: (rank, term) => `No. ${rank} ${term}` })
+export const SORT_LABEL = localized<(sort: string | undefined) => string>({ ko: (sort) => `정렬, ${sort}`, en: (sort) => `Sort, ${sort}` })
+export const COMMENT_COUNT = localized<(count: number) => string>({ ko: (count) => `댓글 ${count}`, en: (count) => `${count} ${plural(count, 'comment')}` })
 export const MORE_MARK = '+'
-export const BOOKMARK_LABEL = '북마크'
-export const UNBOOKMARK_LABEL = '북마크 해제'
+export const BOOKMARK_LABEL = localized({ ko: '북마크', en: 'Bookmarks' })
+export const UNBOOKMARK_LABEL = localized({ ko: '북마크 해제', en: 'Remove bookmark' })
 
 export const SEARCH_ITEM_SIZE = 96
 export const LIST_BOTTOM = 32

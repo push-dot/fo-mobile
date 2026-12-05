@@ -1,32 +1,33 @@
 import { ALLOWED_ROW, ALWAYS_LABEL, COLOR_ROW, COMPANIES_ROW, DELETE_ROW, FIT_LABEL, MATERIALS_LABEL, NOTIFY_LABEL, POSTING_LABEL, REVOKE_LABEL, SCHEDULES_ROW, SITE_KIND, BOT_TEXT as T } from '../constants'
+import { formatMonthDay } from '@/shared/utils'
 import type { ProfileGroupsInput, ProfileRow } from '../types'
 import { schedulesValue } from './schedules'
 
 export const deadlineValue = (deadline: Date | null) =>
-  deadline === null ? ALWAYS_LABEL : `${deadline.getMonth() + 1}${T.month}${deadline.getDate()}${T.day}${T.deadlineTail}`
+  deadline === null ? ALWAYS_LABEL : T.deadlineOn(formatMonthDay(deadline))
 
 export const fitValue = (score: number) => String(score)
 
-export const materialValue = (count: number) => `${count}${T.count}`
+export const materialValue = (count: number) => T.count(count)
 
-export const companiesValue = (count: number) => `${count}${T.count}`
+export const companiesValue = (count: number) => T.count(count)
 
-export const companiesTitle = (count: number) => `${COMPANIES_ROW} ${count}${T.count}`
+export const companiesTitle = (count: number) => `${COMPANIES_ROW} ${T.count(count)}`
 
-export const deleteTitle = (name: string) => `${name}${T.deleteConfirm}`
+export const deleteTitle = (name: string) => T.deleteConfirm(name)
 
-export const allowedValue = (count: number) => `${count}${T.count}`
+export const allowedValue = (count: number) => T.count(count)
 
-export const allowedA11y = (count: number) => `${ALLOWED_ROW} ${count}${T.count}`
+export const allowedA11y = (count: number) => `${ALLOWED_ROW} ${T.count(count)}`
 
 export const allowedTitle = (count: number) => `${ALLOWED_ROW} ${count}`
 
 export const allowedLine = (at: Date, kind: keyof typeof SITE_KIND | 'other') =>
-  [`${at.getMonth() + 1}${T.month}${at.getDate()}${T.day}${T.allowedTail}`, kind === 'other' ? '' : SITE_KIND[kind]].filter((part) => part !== '').join(' · ')
+  [T.allowedOn(formatMonthDay(at)), kind === 'other' ? '' : SITE_KIND[kind]].filter((part) => part !== '').join(' · ')
 
 export const revokeA11y = (host: string) => `${host} ${REVOKE_LABEL}`
 
-export const colorA11y = (index: number) => `${T.color}${index + 1}`
+export const colorA11y = (index: number) => T.color(index + 1)
 
 export const profileGroups = (input: ProfileGroupsInput): ProfileRow[][] => {
   const facts: ProfileRow[] = []

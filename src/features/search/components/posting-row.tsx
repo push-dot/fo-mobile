@@ -8,6 +8,7 @@ import { onAccent } from '@/theme'
 import { postingPath } from '@/shared/navigation/routes'
 import { BOOKMARK_LABEL, POSTING_LOGO, UNBOOKMARK_LABEL, POSTING_ROW_LAYOUT } from '../constants'
 import type { PostingRowProps } from '../types'
+import { LOCALE } from '@/shared/i18n'
 
 const PostingRow = ({ p, q, onOpen }: PostingRowProps) => {
   const toggleBookmark = useToggleBookmark()
@@ -34,7 +35,7 @@ const PostingRow = ({ p, q, onOpen }: PostingRowProps) => {
           <Highlight text={p.title} q={q} weight="700" />
         </Text>
         <Text v="c1" color="t3" numberOfLines={1}>
-          {p.location} · {careerLabel(p)}
+          {p.location} · {careerLabel(p, LOCALE)}
         </Text>
       </View>
       <Pressable

@@ -1,7 +1,8 @@
-import { CAREER_STATUSES, JOB_CATEGORIES, type CareerStatus, type JobCategory, type Profile, type Tenure } from '@push/api-client'
+import type { CareerStatus, JobCategory, Profile, Tenure } from '@push/api-client'
+import { CAREER_STATUSES, JOB_CATEGORIES } from '@/shared/i18n'
 import { profilePath } from '@/shared/navigation/routes'
-import { JOINER, NEWCOMER, TENURE_BUCKET_MAX as MAX, TENURE_CHIPS, TENURE_SUFFIX } from '../constants'
-import type { CountTemplate, LabeledOption, SheetFilters, TenureChip } from '../types'
+import { JOINER, NEWCOMER, TENURE_BUCKET_MAX as MAX, TENURE_CHIPS, TENURE_LABEL } from '../constants'
+import type { LabeledOption, SheetFilters, TenureChip } from '../types'
 
 export const tenureOf = (years: number): Tenure =>
   years <= 0 ? '0' : years <= MAX.junior ? '1-2' : years <= MAX.mid ? '3-5' : years <= MAX.senior ? '6-9' : '10+'
@@ -29,7 +30,7 @@ export const categoryLabel = (k: JobCategory) => label(JOB_CATEGORIES, k)
 export const statusLabel = (k: CareerStatus) => label(CAREER_STATUSES, k)
 
 export const careerLine = (p: Pick<Profile, 'jobCategory' | 'tenureYears'>) =>
-  [p.jobCategory && categoryLabel(p.jobCategory), p.tenureYears == null ? null : p.tenureYears === 0 ? NEWCOMER : `${p.tenureYears}${TENURE_SUFFIX}`]
+  [p.jobCategory && categoryLabel(p.jobCategory), p.tenureYears == null ? null : p.tenureYears === 0 ? NEWCOMER : TENURE_LABEL(p.tenureYears)]
     .filter(Boolean)
     .join(JOINER)
 
@@ -37,6 +38,5 @@ export const toggleExplore = (f: SheetFilters, key: SheetFilters['explore']): Sh
 
 export const exploreLabel = (key: string, label: string, sent: number | undefined) => (key === 'offers' && sent !== undefined ? `${label} ${sent}` : label)
 
-export const countLabel = (template: CountTemplate, count: number) => `${template.head}${count}${template.tail}`
 
 export const profileWebPath = (id: string) => profilePath(encodeURIComponent(id))
