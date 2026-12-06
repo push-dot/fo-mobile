@@ -40,7 +40,23 @@ pnpm eas:build --platform ios --profile production
 ```text
 src/app/            Expo Router 라우트, 로그인 전 화면 포함
 src/screens/        화면 컴포넌트, 기능별 폴더로 분리
-src/features/       auth, billing, bots, chat, consent, home, hub, jobs, materials, my, notifications, search, social, sources, verification, web-detail
+src/features/
+  auth/             OAuth·휴대폰 OTP 로그인, 세션, 약관 동의
+  billing/          App Store·Play 구독과 크레딧 충전
+  bots/             Bot 목록·프로필, 회사 Bot과 설정
+  chat/             Bot 채팅 SSE, 승인 카드, 계정·기억
+  consent/          참고 자료·마케팅 동의 조회
+  home/             홈 섹션과 바로가기, 스냅샷 동기화
+  hub/              프로필 탐색·필터, 팔로우, 제안
+  jobs/             공고 목록·상세, 지원, 연락처 인증
+  materials/        자료함, 링크 추가, Bot 전송
+  my/               마이 프로필·서류·활동·설정
+  notifications/    APNs 등록, 알림함, 공지 배너
+  search/           공고·사람·게시글 통합 검색
+  social/           피드, 글쓰기, 댓글·좋아요·저장
+  sources/          업로드한 이력서 파일 소스 조회
+  verification/     재직·회사 인증 배지
+  web-detail/       fo-web 상세 WebView 예열·열기
 src/shared/         디자인 시스템, 내비게이션, i18n, API·저장소 인프라
 src/theme/          색·타이포·간격 토큰, Unistyles 설정
 src/dev/            개발 환경 설치 도우미 스크립트
