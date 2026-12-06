@@ -9,6 +9,11 @@ describe('notificationHref', () => {
     expect(notificationHref({ target: { kind: 'conversation', id: 'c1' } })).toBe('/(app)/(stack)/(tabs)/(bots)/bots')
   })
 
+  it('opens the terms and privacy policy for an operator notice, from the list and from a push', () => {
+    expect(notificationHref({ target: { kind: 'notice', id: 'terms-1.1' } })).toBe('/settings/legal')
+    expect(notificationHrefFromPush({ kind: 'notice', id: 'terms-1.1', url: 'https://push.example/terms' })).toBe('/settings/legal')
+  })
+
   it('opens my activity for calendar reminders and application stages', () => {
     expect(notificationHref({ target: { kind: 'calendar', id: 'e1' } })).toEqual({
       pathname: '/(app)/(stack)/(tabs)/(my)/my',

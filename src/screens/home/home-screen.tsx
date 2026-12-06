@@ -3,7 +3,7 @@ import { Platform, ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 import { HOME_SEARCH_LABEL, HOME_SECTION_KINDS, HOME_SKELETON_SECTIONS, Section, Shortcut, SHORTCUTS } from '@/features/home'
 import { SECTIONS, useToggleBookmark } from '@/features/jobs'
-import { notificationsBellLabel, useUnreadCount } from '@/features/notifications'
+import { NoticeBanner, notificationsBellLabel, useNoticeBanner, useUnreadCount } from '@/features/notifications'
 import { FloatingHeader, NativeTopBar, Wordmark } from '@/shared/components'
 import { useFloatingHeader } from '@/shared/hooks/use-floating-header'
 import { ROUTES } from '@/shared/navigation/routes'
@@ -11,6 +11,7 @@ import { HOME_SCREEN_LAYOUT, ACTION_ICON } from './constants'
 
 const HomeScreen = () => {
   const unread = useUnreadCount()
+  const banner = useNoticeBanner()
   const toggleBookmark = useToggleBookmark()
   const { scrolled, onHeight, onScroll, inset: floatingInset } = useFloatingHeader()
   const inset = Platform.OS === 'ios' ? 0 : floatingInset
@@ -22,6 +23,7 @@ const HomeScreen = () => {
         onScroll={onScroll}
         contentContainerStyle={styles.content(inset)}
       >
+        {banner.notice ? <NoticeBanner notice={banner.notice} onOpen={banner.open} onClose={banner.close} /> : null}
         <View style={styles.shortcuts}>
           {SHORTCUTS.map((s) => (
             <Shortcut key={s.label} {...s} />

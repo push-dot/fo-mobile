@@ -4,6 +4,10 @@ import { botChatPath, offerDetailPath, postingPath, postPath, ROUTES } from '@/s
 import type { NotificationHref, NotificationTarget } from './types'
 
 export const NOTIFICATION_PAGE_LIMIT = 50
+export const NOTICE_LEGAL_ROUTE = '/settings/legal'
+export const NOTICE_DISMISSED_KEY = 'push-notice-dismissed'
+export const NOTICE_ACTION_LABEL = localized({ ko: '변경 내용 보기', en: 'See changes' })
+export const NOTICE_CLOSE_LABEL = localized({ ko: '공지 닫기', en: 'Close notice' })
 export const NOTIFICATION_CHANNEL_NAME = localized({ ko: '알림', en: 'Notifications' })
 export const NOTIFICATIONS_TITLE = localized({ ko: '알림', en: 'Notifications' })
 export const NOTIFICATION_EMPTY = localized({ ko: '아직 받은 알림이 없어요.', en: 'No notifications yet.' })
@@ -43,6 +47,7 @@ export const NOTIFICATION_TARGET_HREF: Partial<Record<NotificationTarget['kind']
   bot: botChatPath,
   calendar: () => ({ pathname: ROUTES.myTab, params: { tab: 'activity', sub: 'calendar' } }),
   activity: () => ({ pathname: ROUTES.myTab, params: { tab: 'activity', sub: 'applications' } }),
+  notice: () => NOTICE_LEGAL_ROUTE,
 }
 
 export const NOTIFICATION_GROUP_HEADER_LAYOUT = { headerPaddingTop: 22 }
@@ -51,3 +56,5 @@ export const NOTIFICATION_ROW_LAYOUT = { rowGap: 14, rowPaddingVertical: 14, dot
 
 export const NOTIFICATIONS_EMPTY_LAYOUT = { skeletonWidth: 40, skeletonHeight: 12, errorMarginTop: 40 }
 
+
+export const NOTICE_BANNER_LAYOUT = { iconSize: 20, closeIconSize: 18, bannerGap: 10, bannerPaddingVertical: 10, bannerPaddingLeft: 14, bannerPaddingRight: 10, bannerBorderRadius: 18, messageFontSize: 14, messageLineHeight: 20, actionHeight: 36, actionPaddingHorizontal: 14, actionBorderRadius: 18, actionLabelFontSize: 14, closeSize: 28 } as const

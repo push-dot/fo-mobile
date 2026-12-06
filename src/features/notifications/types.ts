@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router'
-import type { AppNotification } from '@push/api-client'
+import type { AppNotification, CurrentNotice } from '@push/api-client'
 import type { NOTIFICATION_GROUPS } from './constants'
 
 export type PushPermission = 'granted' | 'denied' | 'undetermined'
@@ -40,6 +40,10 @@ export type PushDeviceRegistration = { token: string; platform: PushPlatform }
 export type TokenClaim = { gen: number; token: string }
 
 export type PushOpenState = { handledId: string | null }
+
+export type NoticeDismissState = { dismissed: string | null }
+
+export type NoticeBannerProps = { notice: CurrentNotice; onOpen: () => void; onClose: () => void }
 
 export type NotificationTitleFields = { type: string; title: string }
 
