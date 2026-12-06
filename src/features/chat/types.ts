@@ -700,8 +700,6 @@ export type ThreadCellProps = ThreadCellCallbacks & {
   last: boolean
 }
 
-export type ConversationRow = Conversation & { status?: 'NEEDS_APPROVAL' | 'RUNNING' | 'DONE' | null; lastLine?: string | null; company?: string | null }
-
 export type ChatDoc = { id: string; fileName: string; size: number; createdAt: string; aiMade?: boolean }
 
 export type Account = {

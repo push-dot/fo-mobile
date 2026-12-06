@@ -212,7 +212,6 @@ export const COPY_SUFFIX = localized({ ko: ' 사본', en: ' copy' })
 export const COPY_DEFAULT_TEMPLATE = 'SIMPLE'
 export const COPY_DEFAULT_LANGUAGE = 'ko'
 export const DOC_TITLE_MAX = 40
-export const PUSH_PREVIEW = 3
 
 export const MY_ROUTES = {
   pushDocs: '/docs/push',
