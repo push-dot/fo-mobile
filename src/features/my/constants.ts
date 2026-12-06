@@ -1,8 +1,8 @@
-import { LOCALE, localized, plural } from '@/shared/i18n'
+import { localized, plural } from '@/shared/i18n'
 import { MONTH_NAMES } from '@/shared/utils/constants'
 import { withObjectParticle } from '@/shared/utils/korean'
 import type { ApplicationStage, MyPostsSort, Settings, Tone } from '@push/api-client'
-import { LEGAL_OPERATOR, OFFER_MENU_COPIES, businessLines } from '@push/shared'
+import { LEGAL_OPERATOR, OFFER_MENU_COPY, businessLines } from '@push/shared'
 import { TOAST_CTA_OFFSET, TOAST_MS } from '@/shared/components/constants'
 import type { ThemeChoice } from '@/theme'
 import { palette, radius, spacing, type as fontScale } from '@/theme/tokens'
@@ -321,7 +321,20 @@ export const OFFER_BLOCKED_COMPOSER = localized({ ko: '이 대화에는 더 이�
 export const OFFER_ARCHIVED_NOTE = localized({ ko: '보관한 제안은 받은 제안 목록과 알림에서 빠져요. 열어서 보관을 풀 수 있어요.', en: 'Archived offers are removed from your offers list and notifications. Open one to unarchive it.' })
 export const OFFER_ARCHIVED_ROW = localized({ ko: '보관한 제안', en: 'Archived offers' })
 export const OFFER_ARCHIVED_BADGE = localized({ ko: '보관함', en: 'Archive' })
-const OFFER_COPY = OFFER_MENU_COPIES[LOCALE]
+const OFFER_COPY = localized({
+  ko: OFFER_MENU_COPY,
+  en: {
+    profile: 'View hub profile',
+    archive: 'Archive offer',
+    unarchive: 'Unarchive',
+    report: 'Report',
+    block: 'Block',
+    archived: 'Offer archived',
+    undo: 'Undo',
+    reported: 'Report received',
+    failed: 'Please try again in a moment.',
+  },
+})
 export const OFFER_FAILED = OFFER_COPY.failed
 export const OFFER_UNDO = OFFER_COPY.undo
 export const PROFILE_COUNT_BOX = { following: 'following', followers: 'followers', posts: 'mine' } as const
