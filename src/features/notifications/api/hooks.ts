@@ -2,12 +2,16 @@ import { queryOptions, skipToken, useMutation, useQuery, useQueryClient, type Qu
 import type { AppNotification } from '@push/api-client'
 import { QUERY_KEYS } from '@/shared/infrastructure/query-keys'
 import { countUnread } from '../utils'
-import { fetchNotifications, readNotifications, registerPushDevice, removePushDevice } from './fetchers'
+import { fetchNotice, fetchNotifications, readNotifications, registerPushDevice, removePushDevice } from './fetchers'
 import type { PushDeviceRegistration } from '../types'
 
 export const notificationsQuery = queryOptions({ queryKey: QUERY_KEYS.notifications.all, queryFn: fetchNotifications })
 
 export const useNotifications = () => useQuery(notificationsQuery)
+
+export const noticeQuery = queryOptions({ queryKey: QUERY_KEYS.notifications.notice, queryFn: fetchNotice })
+
+export const useNotice = () => useQuery(noticeQuery)
 
 const unreadSeedQuery = queryOptions<number>({ queryKey: QUERY_KEYS.notifications.unreadSeed, queryFn: skipToken })
 

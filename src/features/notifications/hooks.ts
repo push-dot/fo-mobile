@@ -11,13 +11,14 @@ import {
   readPushToken,
   requestNotificationPermission,
   subscribePushOpens,
+  writeSecureNow,
 } from '@/shared/infrastructure'
 import type { AppNotification } from '@push/api-client'
-import { useNotifications, useReadNotifications, useRegisterPushDevice, useRemovePushDevice } from './api/hooks'
-import { NOTIFICATION_CHANNEL_NAME } from './constants'
-import { usePushOpenStore } from './stores'
+import { useNotice, useNotifications, useReadNotifications, useRegisterPushDevice, useRemovePushDevice } from './api/hooks'
+import { NOTICE_DISMISSED_KEY, NOTICE_LEGAL_ROUTE, NOTIFICATION_CHANNEL_NAME } from './constants'
+import { useNoticeDismissStore, usePushOpenStore } from './stores'
 import type { PushDevicePorts, PushPermission, PushPlatform, TokenClaim } from './types'
-import { hasUnread, notificationHref, notificationHrefFromPush, notificationRows, permissionSnapshotOf, pushPermissionOf, showNotificationSettings } from './utils'
+import { hasUnread, notificationHref, notificationHrefFromPush, notificationRows, permissionSnapshotOf, pushPermissionOf, showNotificationSettings, visibleNotice } from './utils'
 
 const createPushDevice = (ports: PushDevicePorts) => {
   let userId: string | null = null
@@ -233,4 +234,20 @@ export const useNotificationList = () => {
   const q = useNotifications()
   const items = q.data?.data ?? []
   return { q, rows: notificationRows(items, new Date()), readAllOff: !q.isPending && !hasUnread(items) }
+}
+
+export const useNoticeBanner = () => {
+  const { data } = useNotice()
+  const dismissed = useNoticeDismissStore((s) => s.dismissed)
+  const notice = visibleNotice(data, dismissed)
+  const close = () => {
+    if (!notice) return
+    useNoticeDismissStore.setState({ dismissed: notice.key })
+    try {
+      writeSecureNow(NOTICE_DISMISSED_KEY, notice.key)
+    } catch {
+      return
+    }
+  }
+  return { notice, open: () => router.push(NOTICE_LEGAL_ROUTE), close }
 }

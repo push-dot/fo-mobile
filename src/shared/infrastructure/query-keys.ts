@@ -42,7 +42,7 @@ export const QUERY_KEYS = {
   bots: { all: ['bots'], list: ['bots', 'list'] },
   billing: { recovery: ['billing', 'recovery'] },
   materials: { all: ['materials'], list: ['materials', 'list'] },
-  notifications: { all: ['notifications'], unreadSeed: ['notifications', 'unread-seed'] },
+  notifications: { all: ['notifications'], unreadSeed: ['notifications', 'unread-seed'], notice: ['notifications', 'notice'] },
   my: {
     offer: (id: string) => ['me', 'offer', id],
     offerMessages: (id: string) => ['me', 'offer', id, 'messages'],
