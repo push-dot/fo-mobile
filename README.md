@@ -62,7 +62,6 @@ src/theme/          색·타이포·간격 토큰, Unistyles 설정
 src/dev/            개발 환경 설치 도우미 스크립트
 src/mock/           목업 API와 Bot 대화 스크립트
 src/providers/      Query Client, 포커스·네트워크 프로바이더
-modules/push-a2ui/  A2UI 카드 네이티브 뷰, iOS·Android
 assets/             아이콘, 탭 이미지, Noto Sans KR 글꼴
 plugins/            탭 아이콘 Expo 설정 플러그인
 scripts/            아이콘 비교, 타입 라우트, Bot 문구 생성
