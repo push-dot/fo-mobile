@@ -1,4 +1,4 @@
-import { ALLOWED_ROW, ALWAYS_LABEL, COLOR_ROW, COMPANIES_ROW, DELETE_ROW, FIT_LABEL, MATERIALS_LABEL, NOTIFY_LABEL, POSTING_LABEL, REVOKE_LABEL, SCHEDULES_ROW, SITE_KIND, BOT_TEXT as T } from '../constants'
+import { ALLOWED_ROW, ALWAYS_LABEL, COLOR_ROW, COMPANIES_ROW, DELETE_ROW, FIT_LABEL, MATERIALS_LABEL, NOTIFY_LABEL, POSTING_LABEL, SCHEDULES_ROW, SITE_KIND, BOT_TEXT as T } from '../constants'
 import { formatMonthDay } from '@/shared/utils'
 import type { ProfileGroupsInput, ProfileRow } from '../types'
 import { schedulesValue } from './schedules'
@@ -18,14 +18,10 @@ export const deleteTitle = (name: string) => T.deleteConfirm(name)
 
 export const allowedValue = (count: number) => T.count(count)
 
-export const allowedA11y = (count: number) => `${ALLOWED_ROW} ${T.count(count)}`
-
 export const allowedTitle = (count: number) => `${ALLOWED_ROW} ${count}`
 
 export const allowedLine = (at: Date, kind: keyof typeof SITE_KIND | 'other') =>
   [T.allowedOn(formatMonthDay(at)), kind === 'other' ? '' : SITE_KIND[kind]].filter((part) => part !== '').join(' · ')
-
-export const revokeA11y = (host: string) => `${host} ${REVOKE_LABEL}`
 
 export const colorA11y = (index: number) => T.color(index + 1)
 

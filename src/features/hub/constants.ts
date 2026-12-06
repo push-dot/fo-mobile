@@ -18,7 +18,6 @@ export const OFFER_ERRORS = {
 export const OFFER_FAILED = localized({ ko: '제안을 보내지 못했어요. 잠시 후 다시 시도해 주세요.', en: 'Couldn’t send the offer. Please try again in a moment.' })
 
 export const EMPTY_SHEET: SheetFilters = { tenure: [], status: [], explore: 'recommended' }
-export const DEFAULT_EXPLORE: Explore = 'recommended'
 
 export const TENURE_CHIPS: TenureChip[] = [
   { label: localized({ ko: '0–2년', en: '0–2 yrs' }), keys: ['0', '1-2'] },

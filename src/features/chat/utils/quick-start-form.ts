@@ -1,4 +1,4 @@
-import { CALENDAR_TASKS, DEFAULT_DOC, HUB_DOC_ID, QS_COPY, QS_LIST_LAYOUTS, QS_MARK_SIZE, QS_ROW_HEIGHT, QS_ROW_NO_PARTS, QS_ROW_PARTS } from '../constants'
+import { CALENDAR_TASKS, DEFAULT_DOC, HUB_DOC_ID, QS_COPY, QS_MARK_SIZE, QS_ROW_HEIGHT, QS_ROW_NO_PARTS, QS_ROW_PARTS } from '../constants'
 import type { QsDocChoice, QsDocOption, QuickStart, RowA11y, QsData, QsItem } from '../types'
 
 const LINK = /^https?:\/\/\S+$/
@@ -28,8 +28,6 @@ export const actionLabelOf = (qs: Pick<QuickStart, 'action' | 'layout'>, task: n
     : 'tasks' in qs.action
       ? CALENDAR_TASKS[task]
       : qs.action.countLabel(count)
-
-export const isListLayout = (layout: string) => QS_LIST_LAYOUTS.includes(layout)
 
 export const copiedLink = (text: string) => {
   const trimmed = text.trim()

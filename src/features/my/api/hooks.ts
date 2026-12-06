@@ -502,13 +502,6 @@ export const useUploadSourceFile = () => {
   })
 }
 
-export const useRefreshSources = () => {
-  const qc = useQueryClient()
-  return () => {
-    void qc.invalidateQueries({ queryKey: QUERY_KEYS.me.sources })
-  }
-}
-
 export const useSourceFileActions = () => {
   const qc = useQueryClient()
   const jobs = useSourceJobs()

@@ -29,7 +29,7 @@ import { useFetchConsents, useSaveReconsent, useSaveTerms, useSendPhoneCode } fr
 import { ROUTES } from '@/shared/navigation/routes'
 import { AUTH_REDIRECT_URI, CLOSE, DEV_USER, PHONE_ROUTE, RECONSENT_TERMS_ROUTE, SECOND_MS, SIGN_IN_ROUTE, SIGNUP_TERMS_ROUTE, TRY_AGAIN, VERIFY_PHONE_ROUTE } from './constants'
 import { usePhoneAuth, useTermsConsent } from './stores'
-import type { LoginProvider, OAuthProvider, OtpError, PhoneVerifyBody, SessionChangeListener, SignInOutcome, TermKey, TermsViewRoute } from './types'
+import type { LoginProvider, OAuthProvider, OtpError, PhoneVerifyBody, SignInOutcome, TermKey, TermsViewRoute } from './types'
 import {
   cooldownEnd,
   formatNational,
@@ -158,26 +158,6 @@ export const useSessionUserId = () => useSession((s) => s.session?.user.id ?? nu
 export const useSessionUser = () => useSession((s) => s.session?.user)
 
 export const useAccessToken = () => useSession((s) => s.session?.accessToken ?? null)
-
-const readSessionUserId = () => useSession.getState().session?.user.id ?? null
-
-export const useReadSessionUserId = () => readSessionUserId
-
-export const useOnSessionChange = (listener: SessionChangeListener) => {
-  const latest = useRef(listener)
-  useEffect(() => {
-    latest.current = listener
-  })
-  useEffect(
-    () =>
-      useSession.subscribe((next, prev) => {
-        const userId = next.session?.user.id ?? null
-        const prevUserId = prev.session?.user.id ?? null
-        if (userId !== prevUserId) latest.current(userId, prevUserId)
-      }),
-    [],
-  )
-}
 
 export const useColdStartTermsCheck = () => {
   const fetchConsents = useFetchConsents()
