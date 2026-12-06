@@ -62,18 +62,12 @@ src/theme/          색·타이포·간격 토큰, Unistyles 설정
 src/dev/            개발 환경 설치 도우미 스크립트
 src/mock/           목업 API와 Bot 대화 스크립트
 src/providers/      Query Client, 포커스·네트워크 프로바이더
-modules/push-a2ui/  A2UI 카드 네이티브 뷰, iOS·Android
 assets/             아이콘, 탭 이미지, Noto Sans KR 글꼴
 plugins/            탭 아이콘 Expo 설정 플러그인
 scripts/            아이콘 비교, 타입 라우트, Bot 문구 생성
 eslint/             디자인 토큰·허용 목록 린트 규칙
 .maestro/           Maestro E2E 로그인 시나리오
 .github/            PR과 develop CI 워크플로
-app.json            Expo 앱 설정과 번들 ID
-eas.json            EAS 빌드와 배포 프로필
-metro.config.js     Metro 번들러와 모노레포 설정
-babel.config.js     Babel 트랜스파일 설정과 플러그인
-package.json        의존성과 실행 스크립트 정의
 ```
 
 ## 테스트와 CI
