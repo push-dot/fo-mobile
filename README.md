@@ -1,136 +1,77 @@
 # fo-mobile
 
-Push의 iOS·Android 앱입니다. Expo Router로 화면을 구성하고, 탭은 홈, 허브, 소셜, 봇, 마이이고 탭 바에는 아이콘만 보입니다. 공고 상세와 허브 프로필 상세는 네이티브 크롬 안의 WebView로 fo-web을 엽니다.
+Push의 모바일 앱이에요. iOS를 기준으로 만들고 Android도 같은 코드로 빌드해요. 번들 ID는 두 플랫폼 모두 `app.push.mobile`이고 URL 스킴은 `push`예요.
 
-화면 문구는 한국어이고, 글꼴은 Noto Sans KR입니다. 번들 ID는 iOS·Android 모두 `app.push.mobile`이고, URL 스킴은 `push`입니다.
+Push는 근거 수집부터 문서 작성, 지원, 면접, 오퍼까지 구직 과정을 한 작업공간에서 관리하는 서비스예요. fo-mobile은 그 서비스의 모바일 클라이언트로, 이동 중에 공고를 찾고 저장하고, Bot과 대화해 서류를 만들고, 지원 현황과 일정을 확인하려는 개인 구직자와 재직자를 위한 앱이에요. 화면은 한국어와 English를 지원하고 글꼴은 Noto Sans KR이에요.
 
-## 주요 기능
+탭은 홈·허브·소셜·Bot·마이 다섯 개이고 글자 없이 아이콘만 보여요. Bot 채팅과 Bot 프로필에서는 탭 바를 숨겨요.
 
-- 홈·공고: 공고 목록과 섹션, 필터, 지원
-- 허브: 프로필 탐색과 제안
-- 소셜: 게시물 작성과 열람
-- 봇: AI 채팅. 메시지는 SSE로 받고, 진행 중인 응답은 이어 받을 수 있습니다.
-- 마이: 프로필, 서류, 활동, 북마크, 팔로우, 게시물, 제안, 설정
-- 검색, 알림, 제안함, 설정(차단·공개 범위·약관)
-- 로그인: Google, Apple(iOS만), GitHub, 휴대폰 번호. OAuth는 PKCE이고 콜백은 `push://auth/callback`입니다. `__DEV__` 빌드에서만 `EXPO_PUBLIC_DEV_AUTH_TOKEN`으로 들어갈 수 있습니다
+## 주요 기능과 화면
 
-기능 코드는 `src/features/`에 있고, 화면 컴포넌트는 `src/screens/`에 있습니다. 기능 디렉터리는 `auth`, `billing`, `bots`, `chat`, `home`, `hub`, `jobs`, `my`, `notifications`, `search`, `social`입니다.
+- **홈·채용공고** — 새로 올라온 공고, 마감 임박 공고, 이번 주 많이 본 공고를 가로 섹션으로 보여 주고, 직군·기술 스택·경력·지역·고용형태 필터와 2열 무한 스크롤로 공고를 찾아요. 북마크, 통합 검색, 알림함이 홈 헤더에 있어요.
+- **공고 상세·지원** — 공고 상세는 fo-web을 WebView로 열어 적합도와 요건을 보여 주고, 북마크·공유·Bot한테 보내기로 이어져요. 지원할 때는 서류 하나와 포트폴리오를 골라 제출하고, 기업이 연락할 휴대폰 번호와 이메일을 먼저 확인해요. 지원 단계는 마이 › 내 활동에서 추적해요.
+- **허브** — 이름·직무·기술 검색과 재직 기간·커리어 상태 필터로 프로필을 찾고, 팔로우하거나 500자 제안을 보내요. 상대가 제안을 수락하면 1:1 메시지로 이어져요.
+- **소셜** — 직장 생활·개발·일상·커리어 같은 카테고리 피드에서 글을 읽고, 사진을 최대 4장 붙여 글을 쓰고, 댓글과 답글을 남겨요. 마음에 드는 글은 저장해요.
+- **Bot** — Push Bot과 회사마다 Bot 하나를 써요. 메시지는 SSE로 받고 연결이 끊겨도 이어 받아요. 상태 줄·할 일·diff·승인 카드로 작업 과정을 보여 주고, A2UI 카드, 퀵스타트, 실행 방식(항상 묻기·자동·바로 실행), 기억, 예약한 일, 자료함을 갖춰요.
+- **마이** — 프로필·서류·내 활동 세 탭이에요. Push 서류는 모바일에서 섹션별로 고치고, 올린 PDF·DOCX는 미리보기·공유·Bot 전송·지원용 프로필 전환으로 이어져요. 캘린더와 Google Calendar 연동 상태, 플랜·사용량·크레딧 구매, 알림·공개 범위·언어·테마 설정도 여기 있어요.
+- **알림과 접근성** — 마감 임박·제안·댓글·Bot 작업 완료·지원 상태 변경 알림을 APNs로 받고, 알림함과 딥링크로 해당 화면에 바로 가요. 다크 모드, Dynamic Type, 투명도·움직임 줄이기, 한국어·English를 지원해요.
 
-## 기술 스택
+## 요구 사항
 
-| 영역 | 선택 |
-| --- | --- |
-| 앱 | Expo SDK 58, React Native 0.88, React 19.3, Expo Router 58 (Native Tabs, Stack) |
-| 상태 | Zustand 5, TanStack Query 5 |
-| UI | `@expo/ui`, `@push/design-system`, Noto Sans KR (`NotoSansKR-Regular`·`Medium`·`SemiBold`·`Bold`·`ExtraBold`) |
-| HTTP | `@push/api-client` (ky) |
-| 공통 | `@push/shared` |
-| WebView | react-native-webview 14 |
-| 테스트 | Vitest. 린트는 `expo lint` |
-| 언어 | TypeScript 6.0 |
+- Node.js 22.13 이상과 pnpm 11.0.4
+- Xcode와 iOS 17 이상 시뮬레이터 (Android는 Android Studio와 에뮬레이터)
+- Expo/EAS 계정과 서명 권한 (클라우드 빌드·배포할 때)
+- 이 폴더는 `push-fe` 모노레포의 `apps/fo-mobile` 서브모듈이라, 저장소만 따로 받아서는 설치되지 않아요
 
-## 폴더 구조
+## 시작하기
 
-```
-src/
-  app/            Expo Router 파일. 로그인 전 화면은 루트, 로그인 뒤는 (app)/(stack)
-  screens/        화면 컴포넌트
-  features/       기능 단위 코드
-  shared/         컴포넌트, 인프라, 내비게이션
-  providers/      Query Client
-  theme/          토큰과 글꼴
-  mock/           목업 API
-assets/           아이콘, 탭 PNG, Noto Sans KR
-app.json
-package.json
-```
+`pnpm-lock.yaml`과 `expo-router` 패치는 `push-fe` 루트에 있어요. 서브모듈을 함께 받아 설치해요.
 
-로그인 전 화면(`sign-in`, `phone`, `verify-phone`, `signup-terms`)은 `src/app/` 루트에 있습니다. 로그인 뒤 화면은 `(app)/(stack)` 아래에 있습니다. 그룹은 URL에 들어가지 않지만, typed routes 때문에 그룹을 쓰는 href는 `/(app)/(stack)/(tabs)/…` 전체를 적습니다.
-
-탭 다섯 개 밖에 검색, 알림, 제안, 설정, 대화(`bots/[botId]`), 게시물, 서류(`docs/[id]`)가 있습니다. 필터, 지원, 제안하기, 확인, 일정 추가, 실행 방식, 빠른 시작, 자료 같은 시트는 네이티브 폼 시트 라우트입니다.
-
-## 개발 환경
-
-이 저장소만으로는 설치하지 않습니다. 패키지 설치, 실행, 테스트는 [push-fe](https://github.com/push-dot/push-fe) 워크스페이스 루트에서 합니다. `pnpm-lock.yaml`과 `patches/expo-router@58.0.24.patch`는 push-fe 루트에만 있습니다.
-
-```bash
+```sh
 git clone --recurse-submodules https://github.com/push-dot/push-fe.git
 cd push-fe
 pnpm install
-pnpm --filter @push/fo-mobile start
+pnpm --filter @push/fo-mobile start        # Metro 개발 서버
+pnpm --filter @push/fo-mobile ios          # iOS 시뮬레이터에 개발 빌드
+pnpm --filter @push/fo-mobile start:test   # 스테이징 API로 실행
 ```
 
-Expo 패키지를 더할 때는 이 앱 디렉터리에서 `npx expo install <package>`를 씁니다. 이어서 push-fe 루트에서 `pnpm install`하고 `pnpm-lock.yaml`을 커밋합니다. 규칙이 더 있으면 `AGENTS.md`에 있습니다.
+`ios`는 `expo run:ios`라서 처음 실행할 때 `ios/`를 생성하고 CocoaPods를 설치한 뒤 시뮬레이터를 띄워요. Expo 패키지를 더할 때는 `apps/fo-mobile`에서 `npx expo install <package>`로 버전을 맞추고, `push-fe` 루트에서 `pnpm install`한 뒤 잠금 파일을 함께 커밋해요.
 
-의존성을 바꾸면 이 저장소의 `package.json`과 push-fe의 `pnpm-lock.yaml`을 각각 커밋합니다. 잠금 파일을 바꾼 push-fe 브랜치나 커밋은 PR 본문에 한 줄로 적습니다.
+클라우드 빌드는 `apps/fo-mobile`에서 실행해요.
 
-    push-fe-ref: <branch-or-sha>
+```sh
+pnpm eas:build --platform ios --profile preview
+pnpm eas:build --platform ios --profile production
+```
 
-`workflow_dispatch` 입력 `push-fe-ref`가 이 줄을 덮어씁니다. 기본값은 `develop`입니다. 패키지 매니저는 pnpm 11.0.4입니다.
+## 구조
 
-`expo-router` 58.0.24에는 push-fe의 pnpm 패치(`patches/expo-router@58.0.24.patch`)가 있습니다. Android 탭 아이콘이 `renderingMode="original"`이면 색을 입히지 않게 하는 한 줄입니다.
+```
+src/app/          Expo Router 라우트. 로그인 전 화면과 로그인 뒤 (app)/(stack)
+src/screens/      화면 컴포넌트. 플랫폼별 분리는 여기서
+src/features/     auth, home, jobs, hub, social, bots, chat, materials, my, billing 등
+src/shared/       디자인 시스템, 내비게이션, i18n, API·저장소 인프라
+src/theme/        색·타이포·간격 토큰, Unistyles, 글꼴
+modules/push-a2ui A2UI 카드 네이티브 뷰 (iOS Swift, Android Kotlin)
+assets/           아이콘, 탭 이미지, Noto Sans KR
+```
 
-### 환경 변수
+## 테스트와 CI
 
-예시는 `.env.example`이고, 복사 대상은 `.env.local`입니다. 값은 적지 않습니다. 비우면 `src/shared/infrastructure/config.ts`의 기본 주소를 씁니다.
-
-| 이름 | 읽는 곳 |
+| 무엇 | 명령 |
 | --- | --- |
-| `EXPO_PUBLIC_API_BASE_URL` | `src/shared/infrastructure/config.ts` |
-| `EXPO_PUBLIC_WEB_BASE_URL` | 같은 파일. WebView로 여는 fo-web 주소 |
-| `EXPO_PUBLIC_API_MOCK` | `1`이면 `src/mock`을 사용 |
-| `EXPO_PUBLIC_DEV_AUTH_TOKEN` | `__DEV__` 빌드의 개발 로그인 |
+| 단위 테스트와 화면·접근성 테스트 | `pnpm --filter @push/fo-mobile test` |
+| 린트 | `pnpm --filter @push/fo-mobile lint` |
+| 타입 검사 | `pnpm --filter @push/fo-mobile typecheck` |
+| E2E (Maestro) | `maestro test .maestro/sign-in.yaml` |
 
-## 스크립트
+`test`는 Vitest `unit`과 `screen` 프로젝트를 함께 돌려요. 화면 테스트는 `react-native-web`으로 jsdom에서 렌더링하고 axe-core로 버튼 이름·역할·라벨을 확인해요. `.github/workflows/ci.yml`은 PR과 `develop`·`main` push에서 push-fe를 받아 `pnpm install --frozen-lockfile` 후 turbo로 typecheck·lint·test를 실행해요.
 
-워크스페이스 루트에서 실행합니다.
+## 관련 링크
 
-```bash
-pnpm --filter @push/fo-mobile start      # Expo 개발 서버 (기본 API 주소)
-pnpm --filter @push/fo-mobile start:test # 스테이징 API로 개발 서버
-pnpm --filter @push/fo-mobile ios        # expo run:ios
-pnpm --filter @push/fo-mobile android    # expo run:android
-pnpm --filter @push/fo-mobile test
-pnpm --filter @push/fo-mobile lint       # expo lint
-pnpm --filter @push/fo-mobile typecheck
-```
-
-## 테스트
-
-단위 테스트는 Vitest입니다.
-
-```bash
-pnpm --filter @push/fo-mobile test
-pnpm --filter @push/fo-mobile lint
-pnpm --filter @push/fo-mobile typecheck
-```
-
-화면 테스트는 `*.test.tsx`입니다. Vitest `screen` 프로젝트가 `react-native`를 `react-native-web`으로 바꿔 jsdom에서 렌더링하고, 네이티브 모듈은 `vitest.screen.setup.ts`에서 대체합니다. 화면마다 `src/shared/__tests__/axe.ts`의 `violationsOf`로 axe-core 접근성 검사(버튼 이름·역할·라벨)를 돌립니다. 색 대비는 jsdom이 레이아웃을 몰라 검사하지 않습니다. 단위 테스트는 `unit` 프로젝트이고 `pnpm test`가 둘 다 돌립니다.
-
-E2E는 [Maestro](https://maestro.mobile.dev)입니다. `.maestro/sign-in.yaml`은 로그인 없이 되는 흐름(로그인 화면 → 휴대폰 번호 화면)입니다. 개발 빌드를 시뮬레이터에 올린 뒤 실행합니다.
-
-```bash
-maestro test .maestro/sign-in.yaml
-```
-
-화면 문구는 `에이전트`나 `봇` 대신 `Bot`을 씁니다. `src`에 `에이전트`나 `봇`이 남아 있으면 `src/shared/__tests__/bot-copy.test.ts`가 실패합니다. `node scripts/bot-copy.mjs`는 조사까지 맞춰 바꾸고, `--check`를 붙이면 남은 줄만 보여 줍니다. 약관 원문은 push-fe `packages/shared`에 있어 이 검사 밖입니다. 같은 원문을 앱 렌더링은 `Bot`으로, 웹 렌더링은 `에이전트`로 보여 줍니다.
-
-
-## CI/배포
-
-`.github/workflows/ci.yml`은 PR과 `develop`·`main` push, `workflow_dispatch`에서 돌아갑니다. 워크플로는 [push-fe](https://github.com/push-dot/push-fe)를 받고(기본 `develop`), `apps/fo-web` 서브모듈을 초기화한 뒤, 검사 대상 커밋을 `apps/fo-mobile`에 둡니다. 이어서 push-fe 루트에서 `pnpm install --frozen-lockfile`, 운영 의존성만 보는 `pnpm audit --prod --audit-level high`(실패해도 빌드는 통과하고 경고만 남김)와 `pnpm exec turbo run typecheck lint test --filter=@push/fo-mobile...`를 실행합니다. `@push/fo-mobile`에는 `build` 스크립트가 없어서 이 워크플로는 빌드하지 않습니다.
-
-의존성이 바뀌었는데 잠금 파일이 없으면 frozen install이 실패합니다. 그때는 위의 `push-fe-ref` 줄을 사용합니다. 이 저장소에는 스토어 제출 워크플로가 없습니다.
-
-## 브랜치 규칙
-
-기본 브랜치는 `develop`입니다. 작업 브랜치는 `develop`에서 만들고, PR은 `develop`으로 엽니다. `main`에는 릴리스 PR로만 반영합니다.
-
-## 관련 저장소
-
-- [push-be](https://github.com/push-dot/push-be) — API
+- [제품 문서](https://github.com/push-dot/push-workspace/tree/main/docs) — PRD, 기능 명세, 기능 맵
 - [push-fe](https://github.com/push-dot/push-fe) — 웹·모바일 모노레포
-- [fo-web](https://github.com/push-dot/fo-web) — 웹 앱
-- [fo-mobile](https://github.com/push-dot/fo-mobile) — 이 저장소
-- [push-workspace](https://github.com/push-dot/push-workspace) — 통합 워크스페이스와 제품 문서
-- [push-langdig](https://github.com/push-dot/push-langdig) — 랜딩 페이지
+- [push-be](https://github.com/push-dot/push-be) — API
+- [fo-web](https://github.com/push-dot/fo-web) — 웹 앱, 공고·프로필 상세 WebView
+- [push-bot](https://github.com/push-dot/push-bot) — Bot 기능을 따로 떼어 낸 iOS 앱
