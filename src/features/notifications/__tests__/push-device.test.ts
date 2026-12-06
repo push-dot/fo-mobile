@@ -6,8 +6,8 @@ vi.mock('react', () => ({ useState: <T>(init: () => T) => [init()], useEffect: v
 vi.mock('react-native', () => ({ AppState: { addEventListener: vi.fn() } }))
 vi.mock('@/features/auth', () => ({ useSessionUserId: vi.fn() }))
 vi.mock('@/features/chat', () => ({ onBotSend: vi.fn() }))
-vi.mock('@/shared/infrastructure', () => ({ readPushToken: vi.fn(), pushPlatform: vi.fn() }))
-vi.mock('../api/fetchers', () => ({ fetchNotifications: vi.fn(), readNotifications: vi.fn(), registerPushDevice: vi.fn(), removePushDevice: vi.fn() }))
+vi.mock('@/shared/infrastructure', () => ({ readPushToken: vi.fn(), pushPlatform: vi.fn(), readSecureNow: vi.fn(() => null), writeSecureNow: vi.fn() }))
+vi.mock('../api/fetchers', () => ({ fetchNotice: vi.fn(), fetchNotifications: vi.fn(), readNotifications: vi.fn(), registerPushDevice: vi.fn(), removePushDevice: vi.fn() }))
 vi.mock('@/features/bots', () => ({}))
 
 const { usePushDeviceController: createPushDevice } = await import('../hooks')
