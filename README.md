@@ -8,36 +8,32 @@ Push는 근거 수집부터 문서 작성, 지원, 면접, 오퍼까지 구직 �
 
 ## 화면
 
-| 탭 | 라우트 | 설명 |
-| --- | --- | --- |
-| 홈 | `(tabs)/(home)` | 최신·마감 임박·인기 공고 섹션과 바로가기, 검색·알림 진입 |
-| 허브 | `(tabs)/(hub)` | 사람 프로필 피드를 넘기고 팔로우·제안으로 이어져요 |
-| 소셜 | `(tabs)/(social)` | 카테고리별 피드에서 글을 읽고 반응해요 |
-| Bot | `(tabs)/(bots)` | 내 Bot과 회사 Bot을 모아 보여 주고 Bot 홈으로 들어가요 |
-| 마이 | `(tabs)/(my)` | 프로필·서류·내 활동 세 탭을 오가요 |
+- 홈(`(tabs)/(home)`): 공고·북마크·내 활동·알림
+- 허브(`(tabs)/(hub)`): 프로필·필터·제안
+- 소셜(`(tabs)/(social)`): 피드·게시글·글쓰기
+- Bot(`(tabs)/(bots)`): Bot 목록, 채팅, 프로필, 자료함
+- 마이(`(tabs)/(my)`): 프로필·서류·내 활동·설정
 
 ## 기능
 
 `src/features`의 모듈 16개예요. 화면은 `src/screens`에서 이 모듈의 훅·컴포넌트를 조립해요.
 
-| 모듈 | 하는 일 |
-| --- | --- |
-| `auth` | OAuth와 휴대폰 OTP 로그인, 세션 복원, 약관 동의, 로그아웃·계정 삭제 |
-| `billing` | App Store·Play 구독(PRO·ULTRA)과 크레딧 충전, 구매 복구 |
-| `bots` | Bot 목록·프로필, 회사 Bot, 색·허용 범위·예약 설정 |
-| `chat` | Bot 채팅 SSE 스트림, 상태 줄·승인 카드·A2UI, 계정·플랜·사용량·기억 페이지 |
-| `consent` | 참고 자료·마케팅 선택 동의 조회와 변경 |
-| `home` | 홈 최신·마감·인기 섹션, 바로가기, 스냅샷 동기화 |
-| `hub` | 프로필 탐색·필터, 팔로우, 500자 제안 |
-| `jobs` | 공고 목록·필터·정렬, 공고 상세 WebView, 지원, 연락처 인증 |
-| `materials` | 자료함(서류·북마크·링크), 링크 추가, Bot 전송 |
-| `my` | 마이 프로필·서류·내 활동·설정, 프로필 편집 |
-| `notifications` | APNs 등록, 알림함, 공지 배너, 알림 딥링크 |
-| `search` | 공고·사람·게시글 통합 검색, 최근·인기 검색어 |
-| `social` | 소셜 피드, 글쓰기(사진 4장), 댓글·좋아요·저장 |
-| `sources` | 업로드한 이력서 파일 소스 조회 |
-| `verification` | 재직·회사 인증 배지 |
-| `web-detail` | fo-web 상세 WebView 예열·열기·뒤로 처리 |
+- `auth`: OAuth와 휴대폰 OTP 로그인, 세션 복원, 약관 동의, 로그아웃·계정 삭제
+- `billing`: App Store·Play 구독(PRO·ULTRA)과 크레딧 충전, 구매 복구
+- `bots`: Bot 목록·프로필, 회사 Bot, 색·허용 범위·예약 설정
+- `chat`: Bot 채팅 SSE 스트림, 상태 줄·승인 카드·A2UI, 계정·플랜·사용량·기억 페이지
+- `consent`: 참고 자료·마케팅 선택 동의 조회와 변경
+- `home`: 홈 최신·마감·인기 섹션, 바로가기, 스냅샷 동기화
+- `hub`: 프로필 탐색·필터, 팔로우, 500자 제안
+- `jobs`: 공고 목록·필터·정렬, 공고 상세 WebView, 지원, 연락처 인증
+- `materials`: 자료함(서류·북마크·링크), 링크 추가, Bot 전송
+- `my`: 마이 프로필·서류·내 활동·설정, 프로필 편집
+- `notifications`: APNs 등록, 알림함, 공지 배너, 알림 딥링크
+- `search`: 공고·사람·게시글 통합 검색, 최근·인기 검색어
+- `social`: 소셜 피드, 글쓰기(사진 4장), 댓글·좋아요·저장
+- `sources`: 업로드한 이력서 파일 소스 조회
+- `verification`: 재직·회사 인증 배지
+- `web-detail`: fo-web 상세 WebView 예열·열기·뒤로 처리
 
 ## 요구 사항
 
@@ -70,7 +66,7 @@ pnpm eas:build --platform ios --profile production
 
 ## 구조
 
-```
+```text
 src/app/          Expo Router 라우트. 로그인 전 화면과 로그인 뒤 (app)/(stack)
 src/screens/      화면 컴포넌트. 플랫폼별 분리는 여기서
 src/features/     auth, home, jobs, hub, social, bots, chat, materials, my, billing 등
